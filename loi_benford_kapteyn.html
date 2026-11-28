@@ -71,7 +71,7 @@
             <h2 class="text-xs font-bold uppercase tracking-wider text-[#5b6b60]">
               1. Machine de Kapteyn (X) ↔ Planche de Galton (log<sub>10</sub> X)
             </h2>
-            <!-- Bascule animée X <-> log10(X) -->
+            <!-- Bascule animée X <-> log10(X) + Zoom horizontal & Recentrage -->
             <div class="flex flex-wrap items-center gap-2">
               <div class="inline-flex bg-[#f3f7f2] border border-[#dfe6dc] rounded-xl p-0.5">
                 <button id="btn-mode-kapteyn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition-all bg-[#008080] text-white shadow-sm">
@@ -86,15 +86,28 @@
                 <input id="slider-morph" type="range" min="0" max="100" step="1" value="100" aria-label="Transition entre échelle log10(X) et échelle linéaire X" class="w-20 sm:w-24 accent-[#228b22] cursor-pointer" />
                 <span class="text-[11px] font-semibold text-[#008080]">X</span>
               </div>
+              <!-- Contrôles Zoom horizontal & Recentrer -->
+              <div class="flex items-center gap-1 pl-1 border-l border-[#dfe6dc]">
+                <button id="btn-zoom-out" type="button" title="Dézoomer horizontalement" class="px-2 py-0.5 rounded-lg text-xs font-bold bg-[#f6f9f5] hover:bg-[#e9f7e9] text-[#5b6b60] hover:text-[#143c1e] border border-[#dfe6dc] transition-colors">
+                  −
+                </button>
+                <span id="val-zoom" class="text-[11px] font-mono text-[#5b6b60] min-w-[40px] text-center">100 %</span>
+                <button id="btn-zoom-in" type="button" title="Zoomer horizontalement" class="px-2 py-0.5 rounded-lg text-xs font-bold bg-[#f6f9f5] hover:bg-[#e9f7e9] text-[#5b6b60] hover:text-[#143c1e] border border-[#dfe6dc] transition-colors">
+                  +
+                </button>
+                <button id="btn-reset-view" type="button" title="Recentrer et réinitialiser le zoom (ou double-clic)" class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-[#f6f9f5] hover:bg-[#e9f7e9] text-[#5b6b60] hover:text-[#143c1e] border border-[#dfe6dc] transition-colors">
+                  Recentrer
+                </button>
+              </div>
             </div>
           </div>
 
           <!-- Légende dynamique des ordres de grandeur -->
           <div id="legK" class="flex flex-wrap items-center gap-x-2.5 gap-y-1 px-2.5 py-1.5 rounded-xl bg-[#f8faf7] border border-[#e9efe7] text-[11px] text-[#5b6b60]"></div>
 
-          <!-- Canvas Machine de Kapteyn -->
+          <!-- Canvas Machine de Kapteyn (zoom horizontal + translation) -->
           <div class="relative w-full rounded-xl overflow-hidden border border-[#eef2ec] bg-[#fcfdfb]">
-            <canvas id="cKapteyn" height="390" class="block w-full"></canvas>
+            <canvas id="cKapteyn" height="390" class="block w-full cursor-grab active:cursor-grabbing touch-none"></canvas>
             <!-- Badge persistant de la dernière bille arrêtée -->
             <div id="last-ball-badge" class="hidden pointer-events-none absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg text-[11px] bg-white/95 text-[#14301e] border border-[#dfe6dc] shadow-sm font-mono flex items-center gap-1.5">
               <span id="lb-dot" class="w-2.5 h-2.5 rounded-full shrink-0"></span>
@@ -106,12 +119,12 @@
             </div>
             <!-- Note si sigma est grand en échelle linéaire -->
             <div id="kapteyn-note" class="hidden pointer-events-none absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#fff8eb]/95 text-[#9a6318] border border-[#f1d49b] shadow-sm">
-              σ grand : passez en log<sub>10</sub> X pour voir toutes les tranches
+              σ grand : passez en log<sub>10</sub> X ou zoomez
             </div>
           </div>
 
           <p class="text-xs text-[#5b6b60]">
-            Chaque bille subit <i>n</i> chocs multiplicatifs, s'arrête uniformément dans l'intervalle entre les deux derniers clous, et prend la couleur de son ordre de grandeur [10<sup>k</sup> ; 10<sup>k+1</sup>[. À son arrivée, sa valeur <strong>X</strong> s'affiche au-dessus du bac.
+            Chaque bille subit <i>n</i> chocs multiplicatifs, s'arrête uniformément dans l'intervalle entre les deux derniers clous, et prend la couleur de son ordre de grandeur [10<sup>k</sup> ; 10<sup>k+1</sup>[. À son arrivée, sa valeur <strong>X</strong> s'affiche au-dessus du bac. <strong>Molette ou −/+</strong> : zoom horizontal · <strong>Glisser</strong> : translater · <strong>Double-clic</strong> : recentrer.
           </p>
         </section>
 
@@ -322,6 +335,8 @@
       const COLS = ['#2e8b57', '#008080', '#da9132', '#cd5c5c', '#6a8f2f', '#3f7fbf', '#b8742a', '#8e5aa8', '#4a9d8f', '#c0504d'];
       const BENF = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => Math.log10(1 + 1 / d));
       const M_BINS = 20; // Classes de même largeur (0,05) sur [0 ; 1[
+      const MIN_ZOOM_X = 0.2;
+      const MAX_ZOOM_X = 20.0;
 
       const $ = id => document.getElementById(id);
 
@@ -336,6 +351,8 @@
         speed: 5,
         morph: 1.0,            // 0 = échelle log10(X), 1 = échelle linéaire X (par défaut)
         targetMorph: 1.0,
+        zoomX: 1.0,            // Zoom horizontal de la figure 1 (0,2 à 20)
+        panX: 0.0,             // Translation horizontale de la figure 1 (en fraction de largeur de base)
         soundEnabled: true,
         volume: 0.60,
         running: false,
@@ -600,7 +617,7 @@
       }
 
       // =========================================================================
-      // 3. GÉOMÉTRIE DE LA MACHINE DE KAPTEYN (log10 X <-> X)
+      // 3. GÉOMÉTRIE DE LA MACHINE DE KAPTEYN (log10 X <-> X) + ZOOM / PAN
       // =========================================================================
       function setupCanvas(c) {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -633,7 +650,7 @@
         gK.pw = Math.max(160, w - gK.L - gK.R);
         gK.ph = Math.max(180, h - gK.T - gK.B);
 
-        // Fenêtre en y = log10(X) : couvre tous les picots ou ±3.6σ
+        // Fenêtre en y = log10(X) : couvre tous les picots ou ±4,2σ
         const yPegMin = Math.min(y0, y0 + st.n * lD) - 0.6 * delta;
         const yPegMax = Math.max(y0, y0 + st.n * lU) + 0.6 * delta;
         gK.yMin = Math.max(yPegMin, mu - 4.2 * sig);
@@ -663,20 +680,73 @@
         gK.ballR = Math.max(1.7, Math.min(4.0, minSp * 0.24));
       }
 
-      /** Convertit y = log10(X) en coordonnée écran s(y, alpha). */
-      function yToScreenX(y, alpha) {
+      /** Position normalisée uBase(y) ∈ [0 ; 1] avant zoom et translation horizontale. */
+      function yToBaseU(y, alpha) {
         const a = alpha !== undefined ? alpha : st.morph;
-        const sLog = gK.L + ((y - gK.yMin) / (gK.yMax - gK.yMin)) * gK.pw;
-        const sLin = gK.L + (Math.pow(10, y) / gK.xMaxLin) * gK.pw;
-        return (1 - a) * sLog + a * sLin;
+        const uLog = (y - gK.yMin) / (gK.yMax - gK.yMin);
+        const uLin = Math.pow(10, y) / gK.xMaxLin;
+        return (1 - a) * uLog + a * uLin;
+      }
+
+      /** Convertit y = log10(X) en coordonnée écran s(y, alpha) avec zoom et translation. */
+      function yToScreenX(y, alpha) {
+        const uBase = yToBaseU(y, alpha);
+        return gK.L + (uBase - st.panX) * st.zoomX * gK.pw;
       }
 
       /** Dérivée ds/dy > 0 pour conserver l'aire = 1 de la densité théorique. */
       function dScreenX_dy(y, alpha) {
         const a = alpha !== undefined ? alpha : st.morph;
-        const dLog = gK.pw / (gK.yMax - gK.yMin);
-        const dLin = (gK.pw / gK.xMaxLin) * Math.pow(10, y) * Math.LN10;
-        return (1 - a) * dLog + a * dLin;
+        const dLog = 1 / (gK.yMax - gK.yMin);
+        const dLin = (Math.pow(10, y) * Math.LN10) / gK.xMaxLin;
+        return ((1 - a) * dLog + a * dLin) * st.zoomX * gK.pw;
+      }
+
+      /** Inverse numérique de yToScreenX(y) par dichotomie (strictement croissante). */
+      function screenXToY(px) {
+        let lo = Math.min(gK.yMin - 8, -14);
+        let hi = Math.max(gK.yMax + 8, 18);
+        if (px <= yToScreenX(lo)) return lo;
+        if (px >= yToScreenX(hi)) return hi;
+        for (let i = 0; i < 28; i++) {
+          const mid = 0.5 * (lo + hi);
+          if (yToScreenX(mid) < px) lo = mid;
+          else hi = mid;
+        }
+        return 0.5 * (lo + hi);
+      }
+
+      function updateViewControlsUI() {
+        $('val-zoom').textContent = Math.round(st.zoomX * 100) + ' %';
+        const moved = Math.abs(st.zoomX - 1) > 1e-4 || Math.abs(st.panX) > 1e-4;
+        const btn = $('btn-reset-view');
+        if (moved) {
+          btn.className = 'px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-[#ecf8ec] hover:bg-[#d8f1d8] text-[#228b22] border border-[#a7d7a7] transition-colors';
+        } else {
+          btn.className = 'px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-[#f6f9f5] hover:bg-[#e9f7e9] text-[#5b6b60] hover:text-[#143c1e] border border-[#dfe6dc] transition-colors';
+        }
+      }
+
+      /** Applique un zoom horizontal centré sur la position normalisée uNorm ∈ [0 ; 1] dans le graphe. */
+      function applyZoomK(factor, uNorm) {
+        const newZx = Math.max(MIN_ZOOM_X, Math.min(MAX_ZOOM_X, st.zoomX * factor));
+        if (Math.abs(newZx - st.zoomX) < 1e-6) return;
+        const ratio = newZx / st.zoomX;
+        st.panX = st.panX + uNorm * (1 / st.zoomX - 1 / newZx);
+        st.zoomX = newZx;
+        // Ajuste immédiatement l'échelle verticale (densité en proba/pixel) pour éviter tout rebond visuel
+        st.displayMaxDensityK /= ratio;
+        updateViewControlsUI();
+        drawKapteyn();
+      }
+
+      function resetViewK() {
+        const oldZx = st.zoomX;
+        st.zoomX = 1.0;
+        st.panX = 0.0;
+        if (oldZx > 0) st.displayMaxDensityK *= oldZx;
+        updateViewControlsUI();
+        drawKapteyn();
       }
 
       function getPegPos(r, c) {
@@ -696,16 +766,16 @@
 
       function maxTheoDensityK() {
         const { mu, sig } = getLog10Params();
+        const yA = Math.min(gK.yMin, mu - 4.2 * sig);
+        const yB = Math.max(gK.yMax, mu + 4.2 * sig);
         let maxD = 0;
-        const steps = 160;
+        const steps = 180;
         for (let i = 0; i <= steps; i++) {
-          const y = gK.yMin + (i / steps) * (gK.yMax - gK.yMin);
-          const sx = yToScreenX(y);
-          if (sx < gK.L || sx > gK.L + gK.pw) continue;
+          const y = yA + (i / steps) * (yB - yA);
           const d = fY(y, mu, sig) / dScreenX_dy(y);
           if (d > maxD && Number.isFinite(d)) maxD = d;
         }
-        return Math.max(1e-6, maxD);
+        return Math.max(1e-7, maxD);
       }
 
       // =========================================================================
@@ -971,14 +1041,34 @@
         ctx.restore();
       }
 
-      /** Graphique 1 : Machine de Kapteyn <-> Planche de Galton (log10 X). */
+      /** Graphique 1 : Machine de Kapteyn <-> Planche de Galton (log10 X) avec zoom & translation. */
       function drawKapteyn() {
         const { ctx } = setupCanvas($('cKapteyn'));
         const { y0, mu, sig } = getLog10Params();
         const L = gK.L, T = gK.T, pw = gK.pw, ph = gK.ph;
 
-        // Note si σ est grand en échelle linéaire
-        $('kapteyn-note').classList.toggle('hidden', !(st.morph > 0.65 && sig > 0.55));
+        // Note si σ est grand en échelle linéaire (au zoom par défaut)
+        $('kapteyn-note').classList.toggle('hidden', !(st.morph > 0.65 && sig > 0.55 && st.zoomX < 1.5));
+
+        // Bornes visibles dynamiques selon le mode, le zoom et la translation
+        const yVis0 = gK.yMin + st.panX * (gK.yMax - gK.yMin);
+        const yVis1 = gK.yMin + (st.panX + 1 / st.zoomX) * (gK.yMax - gK.yMin);
+        const ySpan = yVis1 - yVis0;
+
+        const xVis0 = st.panX * gK.xMaxLin;
+        const xVis1 = (st.panX + 1 / st.zoomX) * gK.xMaxLin;
+        const xSpan = xVis1 - xVis0;
+
+        let kMinVis, kMaxVis;
+        if (st.morph < 0.5) {
+          kMinVis = Math.floor(yVis0) - 1;
+          kMaxVis = Math.ceil(yVis1) + 1;
+        } else {
+          const xHi = Math.max(1e-9, xVis1);
+          const xLo = Math.max(xHi / 2000, xVis0);
+          kMaxVis = Math.ceil(Math.log10(xHi)) + 1;
+          kMinVis = Math.max(Math.floor(Math.log10(xLo)) - 1, kMaxVis - 14);
+        }
 
         ctx.save();
         ctx.beginPath();
@@ -986,8 +1076,6 @@
         ctx.clip();
 
         // 1. Bandes colorées légères en fond pour chaque ordre de grandeur [10^k ; 10^(k+1)[
-        const kMinVis = Math.floor(gK.yMin) - 1;
-        const kMaxVis = Math.ceil(gK.yMax) + 1;
         for (let k = kMinVis; k <= kMaxVis; k++) {
           const xA = yToScreenX(k);
           const xB = yToScreenX(k + 1);
@@ -1051,26 +1139,30 @@
           }
         }
 
-        // 4. Courbe théorique exacte (Normale en log10 X, Log-normale en X)
-        ctx.beginPath();
-        let started = false;
-        const steps = 240;
-        for (let i = 0; i <= steps; i++) {
-          const y = gK.yMin + (i / steps) * (gK.yMax - gK.yMin);
-          const px = yToScreenX(y);
-          if (px < L - 8 || px > L + pw + 8) continue;
-          const dens = fY(y, mu, sig) / dScreenX_dy(y);
-          const py = gK.binBot - Math.min(gK.binH, (dens / st.displayMaxDensityK) * gK.binH);
-          if (!started) {
-            ctx.moveTo(px, py);
-            started = true;
-          } else {
-            ctx.lineTo(px, py);
+        // 4. Courbe théorique exacte (échantillonnée sur la fenêtre visible pour rester lisse au fort zoom)
+        const yCurveLo = Math.max(mu - 5.5 * sig, screenXToY(L - 8));
+        const yCurveHi = Math.min(mu + 5.5 * sig, screenXToY(L + pw + 8));
+        if (yCurveHi > yCurveLo) {
+          ctx.beginPath();
+          let started = false;
+          const steps = 260;
+          for (let i = 0; i <= steps; i++) {
+            const y = yCurveLo + (i / steps) * (yCurveHi - yCurveLo);
+            const px = yToScreenX(y);
+            if (px < L - 12 || px > L + pw + 12) continue;
+            const dens = fY(y, mu, sig) / dScreenX_dy(y);
+            const py = gK.binBot - Math.min(gK.binH, (dens / st.displayMaxDensityK) * gK.binH);
+            if (!started) {
+              ctx.moveTo(px, py);
+              started = true;
+            } else {
+              ctx.lineTo(px, py);
+            }
           }
+          ctx.strokeStyle = '#143c1e';
+          ctx.lineWidth = 2.0;
+          ctx.stroke();
         }
-        ctx.strokeStyle = '#143c1e';
-        ctx.lineWidth = 2.0;
-        ctx.stroke();
 
         // 5. Picots
         const rP = gK.pegR;
@@ -1129,7 +1221,7 @@
 
         ctx.restore();
 
-        // Axes & graduations
+        // Axes & graduations adaptées au zoom et à la translation
         ctx.strokeStyle = '#94a39a';
         ctx.lineWidth = 1;
         ctx.beginPath();
@@ -1146,7 +1238,7 @@
           for (let k = kMinVis; k <= kMaxVis; k++) {
             const px = yToScreenX(k);
             if (px < L - 2 || px > L + pw + 2) continue;
-            if (px - lastBot >= 24) {
+            if (ySpan >= 2 && px - lastBot >= 24) {
               ctx.fillStyle = '#5b6b60';
               ctx.fillText(String(k).replace('-', '−'), px, gK.binBot + 14);
               lastBot = px;
@@ -1158,18 +1250,36 @@
               lastTop = lx;
             }
           }
+          // Graduations décimales sur log10(X) lors d'un fort zoom
+          if (ySpan < 2) {
+            const subStep = niceStep(ySpan / 6);
+            const subStart = Math.ceil((yVis0 - 1e-12) / subStep) * subStep;
+            ctx.fillStyle = '#5b6b60';
+            for (let v = subStart; v <= yVis1 + subStep * 0.01; v += subStep) {
+              const px = yToScreenX(v);
+              if (px < L - 2 || px > L + pw + 2) continue;
+              if (px - lastBot >= 36) {
+                ctx.fillText(fmtTick(v, subStep), px, gK.binBot + 14);
+                lastBot = px;
+              }
+            }
+          }
           ctx.fillStyle = '#14301e';
           ctx.textAlign = 'right';
           ctx.fillText('y = log₁₀ X', L + pw, gK.binBot + 28);
         } else {
-          const xStep = niceStep(gK.xMaxLin / 5);
+          const xStep = niceStep(xSpan / 5);
+          const vStart = Math.max(0, Math.ceil((xVis0 - 1e-12) / xStep) * xStep);
           let lastX = -Infinity;
-          for (let v = 0; v <= gK.xMaxLin + xStep * 0.01; v += xStep) {
-            const px = L + (v / gK.xMaxLin) * pw;
+          for (let v = vStart; v <= xVis1 + xStep * 0.01; v += xStep) {
+            const cleanV = Math.abs(v) < xStep * 1e-6 ? 0 : v;
+            const px = cleanV === 0
+              ? L + (0 - st.panX) * st.zoomX * pw
+              : L + (cleanV / gK.xMaxLin - st.panX) * st.zoomX * pw;
             if (px < L - 2 || px > L + pw + 2) continue;
             if (px - lastX >= 44) {
               ctx.fillStyle = '#5b6b60';
-              ctx.fillText(fmtTick(v, xStep), px, gK.binBot + 14);
+              ctx.fillText(fmtTick(cleanV, xStep), px, gK.binBot + 14);
               lastX = px;
             }
           }
@@ -1534,6 +1644,8 @@
         st.lastBall = null;
         st.queuedBalls = 0;
         st.spawnTimer = 0;
+        st.zoomX = 1.0;
+        st.panX = 0.0;
         st.bins = new Array(st.n + 1).fill(0);
         st.totalBalls = 0;
         st.mStacks = Array.from({ length: M_BINS }, () => ({}));
@@ -1542,6 +1654,7 @@
         computeGeomK();
         st.displayMaxDensityK = maxTheoDensityK() * 1.2;
         syncSliderLabels();
+        updateViewControlsUI();
         updateLastBallBadge();
         updateLegends();
         updateResultsUI();
@@ -1567,15 +1680,102 @@
       }
 
       // =========================================================================
-      // 7. ÉVÉNEMENTS UTILISATEUR
+      // 7. INTERACTIONS ZOOM HORIZONTAL & TRANSLATION SUR LA FIGURE 1
       // =========================================================================
+      function attachPanZoomKapteyn() {
+        const c = $('cKapteyn');
+        let dragging = false;
+        let lastX = 0;
+        let pinchDist = 0;
+
+        // Glisser-déposer souris : translation horizontale
+        c.addEventListener('mousedown', e => {
+          if (e.button !== 0) return;
+          dragging = true;
+          lastX = e.clientX;
+        });
+
+        window.addEventListener('mousemove', e => {
+          if (!dragging) return;
+          const dxPx = e.clientX - lastX;
+          lastX = e.clientX;
+          st.panX -= (dxPx / Math.max(1, gK.pw)) / st.zoomX;
+          updateViewControlsUI();
+          drawKapteyn();
+        });
+
+        window.addEventListener('mouseup', () => {
+          dragging = false;
+        });
+
+        // Double-clic : recentrer et réinitialiser le zoom
+        c.addEventListener('dblclick', resetViewK);
+
+        // Molette : zoom horizontal centré sous le curseur
+        c.addEventListener('wheel', e => {
+          e.preventDefault();
+          const rect = c.getBoundingClientRect();
+          const u = Math.max(0, Math.min(1, (e.clientX - rect.left - gK.L) / Math.max(1, gK.pw)));
+          const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
+          applyZoomK(factor, u);
+        }, { passive: false });
+
+        // Tactile : 1 doigt = translation horizontale, 2 doigts = pincement zoom horizontal
+        c.addEventListener('touchstart', e => {
+          if (e.touches.length === 1) {
+            dragging = true;
+            lastX = e.touches[0].clientX;
+          } else if (e.touches.length === 2) {
+            dragging = false;
+            pinchDist = Math.abs(e.touches[0].clientX - e.touches[1].clientX);
+          }
+        }, { passive: true });
+
+        c.addEventListener('touchmove', e => {
+          if (e.touches.length === 1 && dragging) {
+            e.preventDefault();
+            const dxPx = e.touches[0].clientX - lastX;
+            lastX = e.touches[0].clientX;
+            st.panX -= (dxPx / Math.max(1, gK.pw)) / st.zoomX;
+            updateViewControlsUI();
+            drawKapteyn();
+          } else if (e.touches.length === 2) {
+            e.preventDefault();
+            const newDist = Math.abs(e.touches[0].clientX - e.touches[1].clientX);
+            if (pinchDist > 10 && newDist > 10) {
+              const rect = c.getBoundingClientRect();
+              const midX = 0.5 * (e.touches[0].clientX + e.touches[1].clientX);
+              const u = Math.max(0, Math.min(1, (midX - rect.left - gK.L) / Math.max(1, gK.pw)));
+              applyZoomK(newDist / pinchDist, u);
+            }
+            pinchDist = newDist;
+          }
+        }, { passive: false });
+
+        c.addEventListener('touchend', () => {
+          dragging = false;
+          pinchDist = 0;
+        });
+      }
+
+      // =========================================================================
+      // 8. ÉVÉNEMENTS UTILISATEUR
+      // =========================================================================
+      attachPanZoomKapteyn();
+
+      $('btn-zoom-in').addEventListener('click', () => applyZoomK(1.35, 0.5));
+      $('btn-zoom-out').addEventListener('click', () => applyZoomK(1 / 1.35, 0.5));
+      $('btn-reset-view').addEventListener('click', resetViewK);
+
       $('btn-mode-galton').addEventListener('click', () => {
         st.targetMorph = 0.0;
+        resetViewK();
         updateMorphButtons();
       });
 
       $('btn-mode-kapteyn').addEventListener('click', () => {
         st.targetMorph = 1.0;
+        resetViewK();
         updateMorphButtons();
       });
 
@@ -1688,7 +1888,7 @@
       });
 
       // =========================================================================
-      // 8. BOUCLE D'ANIMATION PRINCIPALE
+      // 9. BOUCLE D'ANIMATION PRINCIPALE
       // =========================================================================
       function animate(ts) {
         try {
