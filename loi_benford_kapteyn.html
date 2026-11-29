@@ -1166,6 +1166,22 @@
 
         // 5. Picots
         const rP = gK.pegR;
+        // Trait pointillé très léger reliant les clous d'une même rangée
+        ctx.save();
+        ctx.setLineDash([1.5, 4]);
+        ctx.lineWidth = 0.9;
+        ctx.strokeStyle = 'rgba(76, 95, 82, 0.2)';
+        for (let r = 1; r < st.n; r++) {
+          const pA = getPegPos(r, 0), pB = getPegPos(r, r);
+          const xa = Math.max(L - 6, Math.min(pA.x, pB.x));
+          const xb = Math.min(L + pw + 6, Math.max(pA.x, pB.x));
+          if (xb <= xa) continue;
+          ctx.beginPath();
+          ctx.moveTo(xa, pA.y);
+          ctx.lineTo(xb, pA.y);
+          ctx.stroke();
+        }
+        ctx.restore();
         for (let r = 0; r < st.n; r++) {
           for (let c = 0; c <= r; c++) {
             const pos = getPegPos(r, c);
