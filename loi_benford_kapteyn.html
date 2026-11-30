@@ -126,7 +126,7 @@
           </div>
 
           <p class="text-xs text-[#5b6b60]">
-            Chaque bille subit <i>n</i> chocs multiplicatifs, s'arrête uniformément dans l'intervalle entre les deux derniers clous, et prend la couleur de son ordre de grandeur [10<sup>k</sup> ; 10<sup>k+1</sup>[. <strong>Molette ou −/+</strong> : zoom horizontal (ancré à gauche) · <strong>Glisser</strong> : translater · <strong>Double-clic</strong> : recentrer.
+            Chaque bille subit <i>n</i> chocs multiplicatifs, s'arrête uniformément dans l'intervalle entre les deux derniers clous, et prend la couleur de son ordre de grandeur [10<sup>k</sup> ; 10<sup>k+1</sup>[. <strong>Molette ou −/+</strong> : zoom horizontal (ancré à gauche) · <strong>Glisser</strong> : translater · <strong>Double-clic</strong> : recentrer · <strong>Survol d'une barre</strong> : limites et effectif de la classe.
           </p>
         </section>
 
@@ -155,7 +155,7 @@
           </div>
 
           <p class="text-xs text-[#5b6b60]">
-            Même chute en échelle <strong>Y = log<sub>10</sub> X</strong> : les chocs multiplicatifs deviennent des pas additifs réguliers (+log<sub>10</sub> u ou +log<sub>10</sub> d). Les histogrammes des figures 1 et 2 utilisent des classes de largeur constante <strong>h = <span id="cap-h">0,10</span></strong> en log<sub>10</sub> X, exactement alignées sur chaque ordre de grandeur [10<sup>k</sup> ; 10<sup>k+1</sup>[.
+            Même chute en échelle <strong>Y = log<sub>10</sub> X</strong> : les chocs multiplicatifs deviennent des pas additifs réguliers (+log<sub>10</sub> u ou +log<sub>10</sub> d). Les histogrammes des figures 1 et 2 utilisent des classes de largeur constante <strong>h = <span id="cap-h">0,10</span></strong> en log<sub>10</sub> X, exactement alignées sur chaque ordre de grandeur [10<sup>k</sup> ; 10<sup>k+1</sup>[. Survolez une barre pour lire ses limites et son effectif.
           </p>
         </section>
 
@@ -178,7 +178,7 @@
             <canvas id="cM" height="250" class="block w-full"></canvas>
           </div>
           <p class="text-xs text-[#5b6b60]">
-            Chaque bille tombe simultanément ici à l'abscisse de sa partie fractionnaire M et s'empile dans des classes de même largeur h sur [0 ; 1[ (hauteur = densité), en conservant la couleur de son ordre de grandeur. En haut : zones du premier chiffre de X.
+            Chaque bille tombe simultanément ici à l'abscisse de sa partie fractionnaire M et s'empile dans des classes de même largeur h sur [0 ; 1[ (hauteur = densité), en conservant la couleur de son ordre de grandeur. En haut : zones du premier chiffre de X. Survolez une barre pour lire ses limites, son effectif et sa répartition par ordre de grandeur.
           </p>
         </section>
 
@@ -198,7 +198,7 @@
             <canvas id="cD" height="225" class="block w-full"></canvas>
           </div>
           <p class="text-xs text-[#5b6b60]">
-            Barres bleues : fréquences observées des billes arrivées. Cadres verts : probabilités théoriques du modèle log-normal. Points rouges : loi de Benford P(D = d) = log<sub>10</sub>(1 + 1/d).
+            Barres bleues : fréquences observées des billes arrivées. Cadres verts : probabilités théoriques du modèle log-normal. Points rouges : loi de Benford P(D = d) = log<sub>10</sub>(1 + 1/d). Survolez un chiffre pour lire les valeurs.
           </p>
         </section>
 
@@ -443,6 +443,10 @@
         displayMaxDensityK: 0.01,
         displayMaxDensityLog: 0.01,
         lastTimestamp: 0,
+        hoverK: null,          // Position du curseur sur la figure 1 (survol d'une classe)
+        hoverLog: null,        // Position du curseur sur la figure 2
+        hoverM: null,          // Position du curseur sur la figure 3
+        hoverD: null,          // Position du curseur sur la figure 4
       };
 
       const gK = {
@@ -1347,6 +1351,91 @@
         ctx.restore();
       }
 
+      /** Survol d'une classe : surligne la classe sous le curseur et affiche ses limites et son effectif. */
+      function drawClassTooltip(ctx, hov, g, pxToY, yToPx, maxDens) {
+        if (!hov) return;
+        const { x, y } = hov;
+        if (x < g.L || x > g.L + g.pw || y < g.binTop || y > g.binBot) return;
+        const yv = pxToY(x);
+        const j = Math.floor(yv / st.h + 1e-12);
+        const yA = j * st.h, yB = (j + 1) * st.h;
+        const xA = yToPx(yA), xB = yToPx(yB);
+        const width = Math.max(1.0, xB - xA);
+        const cnt = st.logBins[j] || 0;
+        const dens = st.totalBalls > 0 ? (cnt / st.totalBalls) / width : 0;
+        const barH = Math.min(g.binH, (dens / maxDens) * g.binH);
+
+        // Surlignage de la colonne et contour de la barre
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(g.L, g.T, g.pw, g.ph);
+        ctx.clip();
+        ctx.fillStyle = 'rgba(20, 60, 30, 0.07)';
+        ctx.fillRect(xA, g.binTop, width, g.binBot - g.binTop);
+        if (barH > 0) {
+          ctx.strokeStyle = '#143c1e';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(xA + 0.5, g.binBot - barH, Math.max(1, width - 1), barH);
+        }
+        ctx.restore();
+
+        // Bulle d'information
+        const dLog = st.h === 0.025 ? 3 : 2;
+        drawTooltipBox(ctx, x, y, [
+          { text: 'X ∈ [' + fmtX(Math.pow(10, yA)) + ' ; ' + fmtX(Math.pow(10, yB)) + '[' },
+          { text: 'log₁₀ X ∈ [' + fmt(yA, dLog) + ' ; ' + fmt(yB, dLog) + '[' },
+          { text: 'Effectif : ' + fmtCount(cnt) + fmtPct(cnt), bold: true },
+        ], g.L, g.L + g.pw, g.T, g.binBot);
+      }
+
+      function fmtCount(n) {
+        return n.toLocaleString('fr-FR') + (n > 1 ? ' billes' : ' bille');
+      }
+
+      function fmtPct(n) {
+        return st.totalBalls > 0 ? ' (' + fmt(100 * n / st.totalBalls, 1) + ' %)' : '';
+      }
+
+      /** Bulle d'information générique : lignes { text, bold, color } (color = petit carré coloré). */
+      function drawTooltipBox(ctx, x, y, lines, xMin, xMax, yMin, yMax) {
+        ctx.save();
+        let tw = 0;
+        for (const l of lines) {
+          ctx.font = (l.bold ? '700' : '500') + ' 11px Inter, sans-serif';
+          tw = Math.max(tw, ctx.measureText(l.text).width + (l.color ? 14 : 0));
+        }
+        const bw = tw + 16, lh = 15, bh = lines.length * lh + 10;
+        let bx = x + 14;
+        if (bx + bw > xMax) bx = x - 14 - bw;
+        bx = Math.max(xMin + 2, bx);
+        const by = Math.max(yMin + 2, Math.min(yMax - bh - 2, y - bh - 10));
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+        ctx.strokeStyle = '#143c1e';
+        ctx.lineWidth = 1;
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        lines.forEach((l, i) => {
+          const cy = by + 5 + lh * (i + 0.5);
+          let tx = bx + 8;
+          if (l.color) {
+            ctx.fillStyle = l.color;
+            ctx.fillRect(tx, cy - 4.5, 9, 9);
+            tx += 14;
+          }
+          ctx.font = (l.bold ? '700' : '500') + ' 11px Inter, sans-serif';
+          ctx.fillStyle = '#14301e';
+          ctx.fillText(l.text, tx, cy);
+        });
+        ctx.restore();
+      }
+
+      /** Inverse de yToScreenXLog (Figure 2). */
+      function screenXToYLog(px) {
+        return gLog.yMin + ((px - gLog.L) / (st.zoomLogX * gLog.pw) + st.panLogX) * (gLog.yMax - gLog.yMin);
+      }
+
       /** Graphique 1 : Machine de Kapteyn (X) <-> Planche de Galton (log10 X). */
       function drawKapteyn() {
         const { ctx } = setupCanvas($('cKapteyn'));
@@ -1620,6 +1709,7 @@
         }
 
         drawYAxisTitle(ctx, st.morph < 0.5 ? 'densité de log₁₀ X' : 'densité de X', T, ph);
+        drawClassTooltip(ctx, st.hoverK, gK, screenXToY, yToScreenX, st.displayMaxDensityK);
       }
 
       /** Graphique 2 : Échelle logarithmique — Planche de Galton (Y = log10 X), sans tracé de trajectoire. */
@@ -1907,6 +1997,7 @@
         ctx.textAlign = 'right';
         ctx.fillText('y = log₁₀ X', L + pw, gLog.binBot + 29);
         drawYAxisTitle(ctx, 'densité de log₁₀ X', T, ph);
+        drawClassTooltip(ctx, st.hoverLog, gLog, screenXToYLog, yToScreenXLog, st.displayMaxDensityLog);
       }
 
       /** Graphique 3 : Empilement des billes sur [0 ; 1[ en st.mBins classes + chute synchronisée. */
@@ -2179,6 +2270,39 @@
           ctx.fillText('M = partie fractionnaire log₁₀ X', L + pw, T + ph + 28);
         }
         drawYAxisTitle(ctx, 'densité de M', T, ph, Math.max(14, L - 42));
+
+        // Survol d'une classe de M : limites, effectif et répartition par ordre de grandeur
+        if (st.hoverM) {
+          const { x: hx, y: hy } = st.hoverM;
+          if (hx >= L && hx <= L + pw && hy >= T && hy <= T + ph) {
+            const i = Math.min(st.mBins - 1, Math.max(0, Math.floor((hx - L) / binW)));
+            const map = st.mStacks[i] || {};
+            const decs = Object.keys(map).map(Number).filter(k => map[k] > 0).sort((a, b) => a - b);
+            let tot = 0;
+            for (const k of decs) tot += map[k];
+            ctx.save();
+            ctx.fillStyle = 'rgba(20, 60, 30, 0.07)';
+            ctx.fillRect(L + i * binW, T, binW, ph);
+            if (tot > 0) {
+              const yTop = Yp((tot / st.totalBalls) * st.mBins);
+              ctx.strokeStyle = '#143c1e';
+              ctx.lineWidth = 1.5;
+              ctx.strokeRect(L + i * binW + 0.5, yTop, Math.max(1, binW - 1), T + ph - yTop);
+            }
+            ctx.restore();
+            const dM = st.mBins === 40 ? 3 : 2;
+            const lines = [
+              { text: 'M ∈ [' + fmt(i / st.mBins, dM) + ' ; ' + fmt((i + 1) / st.mBins, dM) + '[' },
+              { text: 'Effectif : ' + fmtCount(tot) + fmtPct(tot), bold: true },
+            ];
+            const shownDecs = decs.length > 7 ? decs.slice().sort((a, b) => map[b] - map[a]).slice(0, 7).sort((a, b) => a - b) : decs;
+            for (const k of shownDecs) {
+              lines.push({ text: 'X ∈ ' + fmtDecade(k) + ' : ' + map[k].toLocaleString('fr-FR'), color: sliceColor(k) + 'cc' });
+            }
+            if (decs.length > shownDecs.length) lines.push({ text: '(+ ' + (decs.length - shownDecs.length) + ' autres ordres de grandeur)' });
+            drawTooltipBox(ctx, hx, hy, lines, L, L + pw, 0, h);
+          }
+        }
       }
 
       /** Graphique 4 : Loi du premier chiffre de X. */
@@ -2263,6 +2387,26 @@
         ctx.fillStyle = '#14301e';
         ctx.fillText('premier chiffre de X', L + pw, T + ph + 28);
         drawYAxisTitle(ctx, 'probabilité', T, ph);
+
+        // Survol d'un chiffre : effectif observé, modèle et Benford
+        if (st.hoverD) {
+          const { x: hx, y: hy } = st.hoverD;
+          if (hx >= L && hx <= L + pw && hy >= T && hy <= T + ph) {
+            const d = Math.min(9, Math.max(1, Math.floor((hx - L) / bw) + 1));
+            ctx.save();
+            ctx.fillStyle = 'rgba(20, 60, 30, 0.07)';
+            ctx.fillRect(L + (d - 1) * bw, T, bw, ph);
+            ctx.restore();
+            const nObs = st.digitCounts[d - 1];
+            drawTooltipBox(ctx, hx, hy, [
+              { text: 'Premier chiffre de X : ' + d, bold: true },
+              { text: 'X commence par ' + d + ' ⇔ M ∈ [' + fmt(Math.log10(d), 3) + ' ; ' + (d === 9 ? '1' : fmt(Math.log10(d + 1), 3)) + '[' },
+              { text: 'Observé : ' + fmtCount(nObs) + fmtPct(nObs), color: '#2f6fbfcc' },
+              { text: 'Modèle log-normal : ' + fmt(100 * pMod[d - 1], 1) + ' %', color: '#228b22' },
+              { text: 'Benford : ' + fmt(100 * BENF[d - 1], 1) + ' %', color: '#cd5c5c' },
+            ], L, L + pw, 0, h);
+          }
+        }
       }
 
       // =========================================================================
@@ -2465,6 +2609,13 @@
 
         c.addEventListener('dblclick', resetViewK);
 
+        // Survol : mémorise la position du curseur (hors glissement)
+        c.addEventListener('mousemove', e => {
+          const r = c.getBoundingClientRect();
+          st.hoverK = dragging ? null : { x: e.clientX - r.left, y: e.clientY - r.top };
+        });
+        c.addEventListener('mouseleave', () => { st.hoverK = null; });
+
         c.addEventListener('wheel', e => {
           e.preventDefault();
           const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
@@ -2533,6 +2684,13 @@
 
         c.addEventListener('dblclick', resetViewLog);
 
+        // Survol : mémorise la position du curseur (hors glissement)
+        c.addEventListener('mousemove', e => {
+          const r = c.getBoundingClientRect();
+          st.hoverLog = dragging ? null : { x: e.clientX - r.left, y: e.clientY - r.top };
+        });
+        c.addEventListener('mouseleave', () => { st.hoverLog = null; });
+
         c.addEventListener('wheel', e => {
           e.preventDefault();
           const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
@@ -2587,6 +2745,20 @@
       $('btn-zoom-in-log').addEventListener('click', () => applyZoomLog(1.35));
       $('btn-zoom-out-log').addEventListener('click', () => applyZoomLog(1 / 1.35));
       $('btn-reset-view-log').addEventListener('click', resetViewLog);
+
+      // Survol des figures 3 et 4
+      [['cM', 'hoverM', () => drawM()], ['cD', 'hoverD', () => drawD()]].forEach(([id, key, redraw]) => {
+        const c = $(id);
+        c.addEventListener('mousemove', e => {
+          const r = c.getBoundingClientRect();
+          st[key] = { x: e.clientX - r.left, y: e.clientY - r.top };
+          redraw();
+        });
+        c.addEventListener('mouseleave', () => {
+          st[key] = null;
+          redraw();
+        });
+      });
 
       $('chk-match-width').addEventListener('change', e => {
         st.matchBarWidthM = e.target.checked;
