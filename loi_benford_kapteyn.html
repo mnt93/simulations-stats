@@ -108,9 +108,10 @@
           <!-- Canvas Machine de Kapteyn (zoom horizontal ancré à gauche + translation) -->
           <div class="relative w-full rounded-xl overflow-hidden border border-[#eef2ec] bg-[#fcfdfb]">
             <canvas id="cKapteyn" height="390" class="block w-full cursor-grab active:cursor-grabbing touch-none"></canvas>
-            <!-- Badge persistant de la dernière bille arrêtée (X, log10 X, M, D) -->
+            <!-- Badge persistant de la dernière bille arrêtée -->
             <div id="last-ball-badge" class="hidden pointer-events-none absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg text-[11px] bg-white/95 text-[#14301e] border border-[#dfe6dc] shadow-sm font-mono flex flex-wrap items-center gap-x-1.5 gap-y-0.5 max-w-[calc(100%-20px)]">
               <span id="lb-dot" class="w-2.5 h-2.5 rounded-full shrink-0"></span>
+              <span id="lb-x0-wrap" class="hidden">X<sub>0</sub> = <strong id="lb-x0">—</strong> <span class="text-[#5b6b60]">→</span></span>
               <span>X = <strong id="lb-x">—</strong></span>
               <span class="text-[#5b6b60]">·</span>
               <span>log<sub>10</sub> X = <strong id="lb-y">—</strong></span>
@@ -126,7 +127,7 @@
           </div>
 
           <p class="text-xs text-[#5b6b60]">
-            Chaque bille subit <i>n</i> chocs multiplicatifs, s'arrête uniformément dans l'intervalle entre les deux derniers clous, et prend la couleur de son ordre de grandeur [10<sup>k</sup> ; 10<sup>k+1</sup>[. <strong>Molette ou −/+</strong> : zoom horizontal (ancré à gauche) · <strong>Glisser</strong> : translater · <strong>Double-clic</strong> : recentrer · <strong>Survol d'une barre</strong> : limites et effectif de la classe.
+            <span id="cap-source-k">Chaque bille part de l'entonnoir unique <strong>X<sub>0</sub></strong></span>, subit <i>n</i> chocs multiplicatifs, s'arrête uniformément dans l'intervalle entre les deux derniers clous, et prend la couleur de son ordre de grandeur [10<sup>k</sup> ; 10<sup>k+1</sup>[. <strong>Molette ou −/+</strong> : zoom horizontal (ancré à gauche) · <strong>Glisser</strong> : translater · <strong>Double-clic</strong> : recentrer · <strong>Survol d'une barre</strong> : limites et effectif.
           </p>
         </section>
 
@@ -190,7 +191,7 @@
             </h2>
             <div class="flex flex-wrap items-center gap-3 text-[11px] font-medium text-[#5b6b60]">
               <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-[#2f6fbf] inline-block"></span>Billes observées</span>
-              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm border-2 border-[#228b22] bg-transparent inline-block"></span>Modèle log-normal</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm border-2 border-[#228b22] bg-transparent inline-block"></span>Modèle théorique</span>
               <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#cd5c5c] inline-block"></span>Loi de Benford</span>
             </div>
           </div>
@@ -198,7 +199,7 @@
             <canvas id="cD" height="225" class="block w-full"></canvas>
           </div>
           <p class="text-xs text-[#5b6b60]">
-            Barres bleues : fréquences observées des billes arrivées. Cadres verts : probabilités théoriques du modèle log-normal. Points rouges : loi de Benford P(D = d) = log<sub>10</sub>(1 + 1/d). Survolez un chiffre pour lire les valeurs.
+            Barres bleues : fréquences observées des billes arrivées. Cadres verts : probabilités théoriques du modèle. Points rouges : loi de Benford P(D = d) = log<sub>10</sub>(1 + 1/d). Survolez un chiffre pour lire les valeurs.
           </p>
         </section>
 
@@ -260,6 +261,60 @@
             <button id="p-benf" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#f3f7f2] hover:bg-[#e9f7e9] text-[#143c1e] border border-[#dfe6dc] transition-colors">
               Fortes fluctuations (Benford)
             </button>
+            <button id="p-slit" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#f3f7f2] hover:bg-[#e9f7e9] text-[#008080] border border-[#b8dede] transition-colors">
+              Fente uniforme [1 ; 10]
+            </button>
+          </div>
+
+          <!-- Source de départ : Entonnoir unique X0 vs Fente uniforme [a, b] -->
+          <div class="pt-2.5 border-t border-[#eef2ec] space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-[#143c1e]">Lâcher de départ</span>
+              <div class="inline-flex bg-[#f3f7f2] border border-[#dfe6dc] rounded-xl p-0.5">
+                <button id="btn-src-point" type="button" class="px-2 py-0.5 rounded-lg text-[11px] font-semibold transition-all bg-[#228b22] text-white shadow-sm">
+                  Entonnoir X<sub>0</sub>
+                </button>
+                <button id="btn-src-slit" type="button" class="px-2 py-0.5 rounded-lg text-[11px] font-semibold transition-all text-[#5b6b60] hover:text-[#143c1e]">
+                  Fente [a, b]
+                </button>
+              </div>
+            </div>
+
+            <!-- Panneau des bornes [a, b] de la fente uniforme -->
+            <div id="slit-controls" class="hidden bg-[#f6f9f5] border border-[#dfe6dc] rounded-xl p-2.5 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-1">
+                <span class="text-[11px] font-semibold text-[#5b6b60]">Fente uniforme 𝒰([a, b]) :</span>
+                <div class="flex items-center gap-1">
+                  <button id="btn-slit-1-10" type="button" class="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-white hover:bg-[#e9f7e9] text-[#143c1e] border border-[#dfe6dc]">[1 ; 10]</button>
+                  <button id="btn-slit-05-5" type="button" class="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-white hover:bg-[#e9f7e9] text-[#143c1e] border border-[#dfe6dc]">[0,5 ; 5]</button>
+                  <button id="btn-slit-2-8" type="button" class="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-white hover:bg-[#e9f7e9] text-[#143c1e] border border-[#dfe6dc]">[2 ; 8]</button>
+                </div>
+              </div>
+
+              <!-- Borne basse a -->
+              <div>
+                <div class="flex justify-between items-baseline text-xs font-semibold mb-0.5">
+                  <label for="s-a" class="inline-flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#008080] inline-block shrink-0"></span>
+                    <span>Borne basse (a)</span>
+                  </label>
+                  <span id="v-a" class="font-mono text-[#008080] bg-white border border-[#dfe6dc] px-2 py-0.5 rounded-full">1,00</span>
+                </div>
+                <input id="s-a" type="range" min="0.1" max="20.0" step="0.1" value="1.0" class="w-full accent-[#008080] cursor-pointer" />
+              </div>
+
+              <!-- Borne haute b -->
+              <div>
+                <div class="flex justify-between items-baseline text-xs font-semibold mb-0.5">
+                  <label for="s-b" class="inline-flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#d97706] inline-block shrink-0"></span>
+                    <span>Borne haute (b)</span>
+                  </label>
+                  <span id="v-b" class="font-mono text-[#d97706] bg-white border border-[#dfe6dc] px-2 py-0.5 rounded-full">10,0</span>
+                </div>
+                <input id="s-b" type="range" min="0.2" max="25.0" step="0.1" value="10.0" class="w-full accent-[#d97706] cursor-pointer" />
+              </div>
+            </div>
           </div>
 
           <div class="pt-2 border-t border-[#eef2ec] space-y-3">
@@ -314,9 +369,9 @@
                 <span>1</span>
                 <span>10<sup>3</sup></span>
               </div>
-              <div class="mt-1.5 flex items-center justify-between text-[11px] bg-[#f6f9f5] border border-[#dfe6dc] rounded-lg px-2.5 py-1">
-                <span class="text-[#5b6b60]">Départ de X (entonnoir) :</span>
-                <span class="font-mono font-bold text-[#143c1e]">X<sub>0</sub> × c = <span id="v-xstart" class="text-[#008080]">2,72</span> <span class="font-normal text-[#5b6b60]">(log<sub>10</sub> = <span id="v-ystart">0,43</span>)</span></span>
+              <div class="mt-1.5 flex flex-wrap items-center justify-between gap-1 text-[11px] bg-[#f6f9f5] border border-[#dfe6dc] rounded-lg px-2.5 py-1">
+                <span id="lbl-xstart-title" class="text-[#5b6b60]">Départ de X (entonnoir) :</span>
+                <span id="val-xstart-box" class="font-mono font-bold text-[#143c1e]">X<sub>0</sub> × c = <span id="v-xstart" class="text-[#008080]">2,72</span> <span class="font-normal text-[#5b6b60]">(log<sub>10</sub> = <span id="v-ystart">0,43</span>)</span></span>
               </div>
               <p class="text-[11px] text-[#5b6b60] mt-1">Décale log<sub>10</sub> X sans changer les rebonds : teste l'invariance d'échelle.</p>
             </div>
@@ -355,7 +410,7 @@
 
           <div class="grid grid-cols-2 gap-2 text-xs">
             <div class="bg-[#f6f9f5] border border-[#dfe6dc] rounded-xl p-2.5">
-              <div class="text-[10px] text-[#5b6b60]">Sur log<sub>10</sub> X ~ 𝒩(μ, σ²)</div>
+              <div class="text-[10px] text-[#5b6b60]">Sur log<sub>10</sub> X (moy. et écart-type)</div>
               <div class="font-mono font-bold text-[#143c1e] mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5">
                 <span>μ = <span id="o-mu">—</span></span>
                 <span>σ = <span id="o-sig" class="text-[#228b22]">—</span></span>
@@ -378,9 +433,8 @@
           <div id="verdict" class="p-2.5 rounded-xl text-xs border"></div>
 
           <ul class="text-[11px] text-[#5b6b60] list-disc pl-4 space-y-1">
-            <li>Lancez <strong>+500 billes</strong> en mode <em>Fortes fluctuations</em> : les tranches colorées se compensent sur [0 ; 1[ et les barres bleues se rapprochent des points rouges de Benford, d'autant mieux que N est grand.</li>
-            <li>Le mode <em>Cloche intermédiaire</em> (σ ≈ 0,3) montre l'entre-deux : le chiffre 1 est déjà le plus fréquent, mais l'écart à Benford reste visible.</li>
-            <li>Comparez avec <em>Hormone</em> : une seule tranche domine, et le changement d'unité (<strong>c</strong>) déplace le chiffre dominant.</li>
+            <li>Activez <strong>Fente [a, b]</strong> (par ex. <em>[1 ; 10]</em>) : en échelle <strong>X</strong>, les billes tombent uniformément sur tout le segment ; en <strong>log<sub>10</sub> X</strong>, elles se concentrent vers la droite. Après les chocs, log<sub>10</sub> X suit un mélange continu de lois normales, donc X un mélange de lois log-normales.</li>
+            <li>Augmentez ensuite le nombre d'étapes <strong>n</strong> : l'étalement multiplicatif absorbe la largeur initiale de la fente et fait converger la distribution vers une loi log-normale puis vers Benford.</li>
           </ul>
         </section>
 
@@ -405,12 +459,15 @@
       const $ = id => document.getElementById(id);
 
       const st = {
-        // Valeurs par défaut : n = 8, u = 1,650, p = 0,50, c = 1, h = 0,10
+        // Valeurs par défaut : entonnoir unique X0 = e, n = 8, u = 1,650, p = 0,50, c = 1, h = 0,10
         n: 8,
         u: 1.650,
         d: 0.883,
         p: 0.50,
         x0: Math.E,
+        slitMode: false,       // false = entonnoir unique X0, true = fente uniforme [a, b]
+        a: 1.0,                // Borne basse de la fente uniforme U([a, b])
+        b: 10.0,               // Borne haute de la fente uniforme U([a, b])
         logc: 0,
         h: 0.1,                // Largeur constante des classes en log10(X) et sur M
         mBins: 10,             // Nombre de classes par ordre de grandeur (1 / h)
@@ -490,7 +547,6 @@
         const xr = Number(x.toPrecision(3));
         const axr = Math.abs(xr);
         const d = axr >= 100 ? 0 : Math.max(0, 2 - Math.floor(Math.log10(axr) + 1e-12));
-        // Espace des milliers sur la partie entière seulement
         const parts = fmt(xr, d).split(',');
         parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
         return parts.join(',');
@@ -567,39 +623,117 @@
         return z >= 0 ? 0.5 * (1 + y) : 0.5 * (1 - y);
       }
 
-      /** Paramètres exacts de Y = log10(X) pour le processus multiplicatif. */
+      /**
+       * Paramètres exacts de Y = log10(X) :
+       * - Si slitMode est actif (a < b), X0 ~ U([a*c, b*c]) et Y = log10(X0) + W
+       *   est représenté par un mélange exact de Gaussiennes (32 points sur [yA, yB]).
+       * - Sinon, X0 est ponctuel en x0*c et Y ~ N(mu, sig^2).
+       */
       function getLog10Params() {
         const lU = Math.log10(st.u);
         const lD = Math.log10(st.d);
         const delta = Math.max(1e-6, lU - lD);
-        const y0 = Math.log10(st.x0) + st.logc;
-        const mu = y0 + st.n * (st.p * lU + (1 - st.p) * lD);
-        // Variance binomiale des chocs + variance δ²/12 du tirage uniforme entre les deux derniers clous
-        const sig = Math.max(0.02, Math.sqrt(st.n * st.p * (1 - st.p) * delta * delta + delta * delta / 12));
-        return { lU, lD, delta, y0, mu, sig };
+        const cVal = Math.pow(10, st.logc);
+        const muWalk = st.n * (st.p * lU + (1 - st.p) * lD);
+        const sigWalk = Math.max(0.02, Math.sqrt(st.n * st.p * (1 - st.p) * delta * delta + delta * delta / 12));
+
+        const isSlit = st.slitMode && (st.b - st.a > 1e-6);
+        const xA = (isSlit ? st.a : st.x0) * cVal;
+        const xB = (isSlit ? st.b : st.x0) * cVal;
+        const yA = Math.log10(xA);
+        const yB = Math.log10(xB);
+
+        if (!isSlit) {
+          const mu = yA + muWalk;
+          return {
+            lU, lD, delta, isSlit: false,
+            xA, xB, yA, yB, y0: yA,
+            muWalk, sigWalk,
+            mu, sig: sigWalk,
+            mixture: [{ u: yA, w: 1 }],
+          };
+        }
+
+        // Moyenne et variance analytiques de log10(U([xA, xB]))
+        const lnA = Math.log(xA), lnB = Math.log(xB);
+        const spanX = xB - xA;
+        const eLn = (xB * lnB - xA * lnA) / spanX - 1;
+        const eLn2 = (xB * lnB * lnB - xA * lnA * lnA) / spanX - 2 * eLn;
+        const varLn = Math.max(0, eLn2 - eLn * eLn);
+        const mu0 = eLn / Math.LN10;
+        const var0 = varLn / (Math.LN10 * Math.LN10);
+
+        const mu = mu0 + muWalk;
+        const sig = Math.max(0.02, Math.sqrt(var0 + sigWalk * sigWalk));
+
+        // Quadrature normalisée sur [yA, yB] avec densité f_{Y0}(u) ∝ 10^u
+        const M = 32;
+        const du = (yB - yA) / M;
+        const mixture = new Array(M);
+        let wSum = 0;
+        for (let i = 0; i < M; i++) {
+          const u = yA + (i + 0.5) * du;
+          const w = Math.pow(10, u - yB);
+          mixture[i] = { u, w };
+          wSum += w;
+        }
+        for (let i = 0; i < M; i++) mixture[i].w /= wSum;
+
+        return {
+          lU, lD, delta, isSlit: true,
+          xA, xB, yA, yB, y0: 0.5 * (yA + yB),
+          muWalk, sigWalk,
+          mu, sig,
+          mixture,
+        };
       }
 
-      function fY(y, mu, sig) {
-        return phi((y - mu) / sig) / sig;
+      /** Densité f_Y(y) exacte (normale simple ou mélange continu de normales pour la fente [a, b]). */
+      function fY(y, params) {
+        const p = params || getLog10Params();
+        const sw = p.sigWalk, mw = p.muWalk;
+        let sum = 0;
+        for (let i = 0; i < p.mixture.length; i++) {
+          const comp = p.mixture[i];
+          sum += comp.w * phi((y - (comp.u + mw)) / sw);
+        }
+        return sum / sw;
       }
 
-      function kRange(mu, sig) {
-        return [Math.floor(mu - 5 * sig) - 1, Math.ceil(mu + 5 * sig)];
+      /** Fonction de répartition F_Y(y) exacte. */
+      function FY(y, params) {
+        const p = params || getLog10Params();
+        const sw = p.sigWalk, mw = p.muWalk;
+        let sum = 0;
+        for (let i = 0; i < p.mixture.length; i++) {
+          const comp = p.mixture[i];
+          sum += comp.w * Phi((y - (comp.u + mw)) / sw);
+        }
+        return sum;
       }
 
-      function sliceMass(k, mu, sig) {
-        return Phi((k + 1 - mu) / sig) - Phi((k - mu) / sig);
+      function kRange(params) {
+        const p = params || getLog10Params();
+        const lo = Math.min(p.yA + p.muWalk - 5 * p.sigWalk, p.mu - 5 * p.sig);
+        const hi = Math.max(p.yB + p.muWalk + 5 * p.sigWalk, p.mu + 5 * p.sig);
+        return [Math.floor(lo) - 1, Math.ceil(hi)];
       }
 
-      function modelDigitProbs(mu, sig) {
-        const [k0, k1] = kRange(mu, sig);
-        const p = new Array(9).fill(0);
+      function sliceMass(k, params) {
+        const p = params || getLog10Params();
+        return FY(k + 1, p) - FY(k, p);
+      }
+
+      function modelDigitProbs(params) {
+        const p = params || getLog10Params();
+        const [k0, k1] = kRange(p);
+        const probs = new Array(9).fill(0);
         for (let k = k0; k <= k1; k++) {
           for (let d = 1; d <= 9; d++) {
-            p[d - 1] += Phi((k + Math.log10(d + 1) - mu) / sig) - Phi((k + Math.log10(d) - mu) / sig);
+            probs[d - 1] += FY(k + Math.log10(d + 1), p) - FY(k + Math.log10(d), p);
           }
         }
-        return p;
+        return probs;
       }
 
       // =========================================================================
@@ -753,19 +887,21 @@
       }
 
       function computeGeomK() {
-        const { lU, lD, delta, y0, mu, sig } = getLog10Params();
+        const params = getLog10Params();
+        const { lU, lD, delta, yA, yB, mu, sig, muWalk, sigWalk } = params;
 
-        // Fenêtre commune en y = log10(X)
-        const yPegMin = Math.min(y0, y0 + st.n * lD) - 0.6 * delta;
-        const yPegMax = Math.max(y0, y0 + st.n * lU) + 0.6 * delta;
-        let yMin = Math.max(yPegMin, mu - 4.2 * sig);
-        let yMax = Math.min(yPegMax, mu + 4.2 * sig);
+        // Fenêtre commune en y = log10(X) : englobe la fente [yA, yB] et tout l'éventail des picots
+        const yPegMin = Math.min(yA, yA + st.n * lD) - 0.6 * delta;
+        const yPegMax = Math.max(yB, yB + st.n * lU) + 0.6 * delta;
+        let yMin = Math.max(yPegMin, Math.min(yA + muWalk - 4.2 * sigWalk, mu - 4.2 * sig));
+        let yMax = Math.min(yPegMax, Math.max(yB + muWalk + 4.2 * sigWalk, mu + 4.2 * sig));
         if (yMax - yMin < 1.2) {
           yMin = mu - 0.8;
           yMax = mu + 0.8;
         }
-        yMin = Math.min(yMin, y0 - 0.35);
-        yMax = Math.max(yMax, y0 + 0.35);
+        // Inclut toujours l'intégralité de la fente [yA, yB]
+        yMin = Math.min(yMin, yA - 0.35);
+        yMax = Math.max(yMax, yB + 0.35);
 
         // Géométrie Figure 1 (Kapteyn)
         const c1 = $('cKapteyn');
@@ -781,7 +917,8 @@
         gK.ph = Math.max(180, h1 - gK.T - gK.B);
         gK.yMin = yMin;
         gK.yMax = yMax;
-        gK.xMaxLin = Math.pow(10, mu + 1.64485 * sig);
+        // Borne droite linéaire : englobe le 95e centile et la borne droite b*c de la fente
+        gK.xMaxLin = Math.max(Math.pow(10, mu + 1.64485 * sig), params.xB * 1.18);
 
         gK.funnelTop = gK.T + 2;
         gK.funnelMouth = gK.T + 26;
@@ -928,36 +1065,46 @@
         if (st.matchBarWidthM) drawM();
       }
 
-      function getPegPos(r, c) {
-        const { lU, lD, y0 } = getLog10Params();
-        const y = y0 + c * lU + (r - c) * lD;
+      /** Position du picot/rail (r, c) pour une ordonnée de départ yStart donnée. */
+      function getPegPosForStart(r, c, yStart) {
+        const { lU, lD } = getLog10Params();
+        const y = yStart + c * lU + (r - c) * lD;
         return { x: yToScreenX(y), y: gK.pegStartY + r * gK.dy, yVal: y };
       }
 
-      function getPegPosLog(r, c) {
-        const { lU, lD, y0 } = getLog10Params();
-        const y = y0 + c * lU + (r - c) * lD;
+      function getPegPosLogForStart(r, c, yStart) {
+        const { lU, lD } = getLog10Params();
+        const y = yStart + c * lU + (r - c) * lD;
         return { x: yToScreenXLog(y), y: gLog.pegStartY + r * gLog.dy, yVal: y };
       }
 
       function maxTheoDensityK() {
-        const { mu, sig } = getLog10Params();
-        const yA = Math.min(gK.yMin, mu - 4.2 * sig);
-        const yB = Math.max(gK.yMax, mu + 4.2 * sig);
+        const params = getLog10Params();
+        const yA = Math.min(gK.yMin, params.mu - 4.2 * params.sig);
+        const yB = Math.max(gK.yMax, params.mu + 4.2 * params.sig);
         let maxD = 0;
         const steps = 180;
         for (let i = 0; i <= steps; i++) {
           const y = yA + (i / steps) * (yB - yA);
-          const d = fY(y, mu, sig) / dScreenX_dy(y);
+          const d = fY(y, params) / dScreenX_dy(y);
           if (d > maxD && Number.isFinite(d)) maxD = d;
         }
         return Math.max(1e-7, maxD);
       }
 
       function maxTheoDensityLog() {
-        const { mu, sig } = getLog10Params();
-        const peakY = fY(mu, mu, sig);
-        return Math.max(1e-7, peakY / dScreenXLog_dy());
+        const params = getLog10Params();
+        const yA = Math.min(gLog.yMin, params.mu - 4.2 * params.sig);
+        const yB = Math.max(gLog.yMax, params.mu + 4.2 * params.sig);
+        const dLog = dScreenXLog_dy();
+        let maxD = 0;
+        const steps = 160;
+        for (let i = 0; i <= steps; i++) {
+          const y = yA + (i / steps) * (yB - yA);
+          const d = fY(y, params) / dLog;
+          if (d > maxD && Number.isFinite(d)) maxD = d;
+        }
+        return Math.max(1e-7, maxD);
       }
 
       // =========================================================================
@@ -978,7 +1125,13 @@
       }
 
       function spawnBall() {
-        const { lD, delta, y0 } = getLog10Params();
+        const params = getLog10Params();
+        const { lD, delta, isSlit, xA, xB } = params;
+
+        // Tirage uniforme sur [xA, xB] si fente active, sinon valeur unique xA
+        const xStart = isSlit ? (xA + Math.random() * (xB - xA)) : xA;
+        const yStart = Math.log10(xStart);
+
         const path = new Array(st.n);
         let k = 0;
         for (let r = 0; r < st.n; r++) {
@@ -986,8 +1139,9 @@
           path[r] = goR;
           k += goR;
         }
+
         // Distribution uniforme dans l'intervalle [y_centre - Δ/2 ; y_centre + Δ/2[ entre les 2 derniers clous
-        const yCenter = y0 + st.n * lD + k * delta;
+        const yCenter = yStart + st.n * lD + k * delta;
         const yFinal = yCenter + (Math.random() - 0.5) * delta;
         const xFinal = Math.pow(10, yFinal);
         const decade = Math.floor(yFinal);
@@ -1000,6 +1154,8 @@
           col: 0,
           path,
           finalBin: k,
+          xStart,
+          yStart,
           yFinal,
           xFinal,
           decade,
@@ -1007,23 +1163,22 @@
           digit,
           color: sliceColor(decade),
           t: 0,
-          x: yToScreenX(y0),
+          x: yToScreenX(yStart),
           y: gK.funnelTop,
-          xLog: yToScreenXLog(y0),
+          xLog: yToScreenXLog(yStart),
           yLog: gLog.funnelTop,
           hop: 0.28 + Math.random() * 0.12,
         });
       }
 
       function updateBall(b, dt, speedMult) {
-        const { y0 } = getLog10Params();
         const offY = gK.pegR + gK.ballR;
         const offYLog = gLog.pegR + gLog.ballR;
 
         if (b.phase === 'funnel') {
           b.t += dt / (0.14 / speedMult);
-          const x0 = yToScreenX(y0);
-          const x0Log = yToScreenXLog(y0);
+          const x0 = yToScreenX(b.yStart);
+          const x0Log = yToScreenXLog(b.yStart);
           const endY = gK.pegStartY - offY;
           const endYLog = gLog.pegStartY - offYLog;
           if (b.t >= 1) {
@@ -1049,8 +1204,8 @@
         if (b.phase === 'pegs') {
           const baseDur = Math.max(0.065, 0.19 - Math.max(0, st.n - 10) * 0.004);
           b.t += dt / (baseDur / speedMult);
-          const pStart = getPegPos(b.step, b.col);
-          const pStartLog = getPegPosLog(b.step, b.col);
+          const pStart = getPegPosForStart(b.step, b.col, b.yStart);
+          const pStartLog = getPegPosLogForStart(b.step, b.col, b.yStart);
           const nextCol = b.col + b.path[b.step];
 
           const sx = pStart.x;
@@ -1060,8 +1215,8 @@
 
           let ex, ey, exLog, eyLog;
           if (b.step + 1 < st.n) {
-            const pNext = getPegPos(b.step + 1, nextCol);
-            const pNextLog = getPegPosLog(b.step + 1, nextCol);
+            const pNext = getPegPosForStart(b.step + 1, nextCol, b.yStart);
+            const pNextLog = getPegPosLogForStart(b.step + 1, nextCol, b.yStart);
             ex = pNext.x;
             ey = pNext.y - offY;
             exLog = pNextLog.x;
@@ -1139,8 +1294,9 @@
         // Premier chiffre observé
         st.digitCounts[b.digit - 1] += 1;
 
-        // Badge persistant de la dernière bille arrêtée (X, log10 X, M, D)
+        // Badge persistant de la dernière bille arrêtée
         st.lastBall = {
+          x0: b.xStart,
           x: b.xFinal,
           y: b.yFinal,
           M: b.M,
@@ -1216,6 +1372,9 @@
         }
         badge.classList.remove('hidden');
         $('lb-dot').style.backgroundColor = st.lastBall.color;
+        const showX0 = st.slitMode && (st.b - st.a > 1e-6);
+        $('lb-x0-wrap').classList.toggle('hidden', !showX0);
+        if (showX0) $('lb-x0').textContent = fmtX(st.lastBall.x0);
         $('lb-x').textContent = fmtX(st.lastBall.x);
         $('lb-y').textContent = fmt(st.lastBall.y, 3);
         $('lb-m').textContent = fmt(st.lastBall.M, 3);
@@ -1351,6 +1510,142 @@
         ctx.restore();
       }
 
+      /** Dessine l'entonnoir unique ou la fente uniforme [yA, yB] en haut des figures 1 et 2. */
+      function drawHopperOrSlit(ctx, params, g, mapY) {
+        const xa = mapY(params.yA);
+        const xb = mapY(params.yB);
+        if (xb < g.L - 30 || xa > g.L + g.pw + 30) return;
+
+        if (!params.isSlit || Math.abs(xb - xa) < 2) {
+          const cx = 0.5 * (xa + xb);
+          const mouthW = Math.max(g.ballR + 3, 6);
+          ctx.strokeStyle = '#7e9084';
+          ctx.lineWidth = 2.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(cx - 20, g.funnelTop);
+          ctx.lineTo(cx - mouthW, g.funnelMouth);
+          ctx.lineTo(cx - mouthW, g.funnelMouth + 4);
+          ctx.moveTo(cx + 20, g.funnelTop);
+          ctx.lineTo(cx + mouthW, g.funnelMouth);
+          ctx.lineTo(cx + mouthW, g.funnelMouth + 4);
+          ctx.stroke();
+        } else {
+          // Fente uniforme [a*c ; b*c] : bord gauche (a) en bleu-canard et bord droit (b) en ambre
+          ctx.save();
+          const grad = ctx.createLinearGradient(xa, 0, xb, 0);
+          grad.addColorStop(0, 'rgba(0, 128, 128, 0.11)');
+          grad.addColorStop(1, 'rgba(217, 119, 6, 0.11)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(xa - 14, g.funnelTop);
+          ctx.lineTo(xb + 14, g.funnelTop);
+          ctx.lineTo(xb, g.funnelMouth);
+          ctx.lineTo(xa, g.funnelMouth);
+          ctx.closePath();
+          ctx.fill();
+
+          // Paroi gauche : borne inférieure a
+          ctx.strokeStyle = '#008080';
+          ctx.lineWidth = 2.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(xa - 14, g.funnelTop);
+          ctx.lineTo(xa, g.funnelMouth);
+          ctx.lineTo(xa, g.funnelMouth + 4);
+          ctx.stroke();
+
+          // Paroi droite : borne supérieure b
+          ctx.strokeStyle = '#d97706';
+          ctx.lineWidth = 2.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(xb + 14, g.funnelTop);
+          ctx.lineTo(xb, g.funnelMouth);
+          ctx.lineTo(xb, g.funnelMouth + 4);
+          ctx.stroke();
+
+          // Ouverture horizontale de la fente
+          ctx.strokeStyle = 'rgba(91, 107, 96, 0.55)';
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(xa, g.funnelMouth);
+          ctx.lineTo(xb, g.funnelMouth);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      /** Dessine les picots (entonnoir unique) ou les segments de déflexion (fente uniforme [a, b]). */
+      function drawPegsOrSlitRails(ctx, params, g, getPosFn) {
+        const L = g.L, pw = g.pw, rP = g.pegR;
+
+        // Trait pointillé léger reliant la rangée
+        ctx.save();
+        ctx.setLineDash([1.5, 4]);
+        ctx.lineWidth = 0.9;
+        ctx.strokeStyle = 'rgba(76, 95, 82, 0.2)';
+        for (let r = 1; r < st.n; r++) {
+          const pA = getPosFn(r, 0, params.yA);
+          const pB = getPosFn(r, r, params.yB);
+          const xa = Math.max(L - 6, Math.min(pA.x, pB.x));
+          const xb = Math.min(L + pw + 6, Math.max(pA.x, pB.x));
+          if (xb <= xa) continue;
+          ctx.beginPath();
+          ctx.moveTo(xa, pA.y);
+          ctx.lineTo(xb, pA.y);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        if (!params.isSlit) {
+          for (let r = 0; r < st.n; r++) {
+            for (let c = 0; c <= r; c++) {
+              const pos = getPosFn(r, c, params.y0);
+              if (pos.x < L - 6 || pos.x > L + pw + 6) continue;
+              ctx.beginPath();
+              ctx.arc(pos.x, pos.y, rP, 0, Math.PI * 2);
+              ctx.fillStyle = '#4c5f52';
+              ctx.fill();
+            }
+          }
+        } else {
+          // Chaque picot devient un segment horizontal entre la borne inférieure a (bleu-canard) et la borne supérieure b (ambre)
+          const endR = Math.max(1.4, rP * 0.95);
+          for (let r = 0; r < st.n; r++) {
+            for (let c = 0; c <= r; c++) {
+              const posA = getPosFn(r, c, params.yA);
+              const posB = getPosFn(r, c, params.yB);
+              if (posB.x < L - 6 || posA.x > L + pw + 6) continue;
+
+              ctx.strokeStyle = 'rgba(110, 128, 118, 0.48)';
+              ctx.lineWidth = Math.max(1.4, rP * 0.8);
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.moveTo(posA.x, posA.y);
+              ctx.lineTo(posB.x, posB.y);
+              ctx.stroke();
+
+              // Clou de borne inférieure a (bleu-canard)
+              if (posA.x >= L - 6 && posA.x <= L + pw + 6) {
+                ctx.beginPath();
+                ctx.arc(posA.x, posA.y, endR, 0, Math.PI * 2);
+                ctx.fillStyle = '#008080';
+                ctx.fill();
+              }
+              // Clou de borne supérieure b (ambre)
+              if (posB.x >= L - 6 && posB.x <= L + pw + 6) {
+                ctx.beginPath();
+                ctx.arc(posB.x, posB.y, endR, 0, Math.PI * 2);
+                ctx.fillStyle = '#d97706';
+                ctx.fill();
+              }
+            }
+          }
+        }
+      }
+
       /** Survol d'une classe : surligne la classe sous le curseur et affiche ses limites et son effectif. */
       function drawClassTooltip(ctx, hov, g, pxToY, yToPx, maxDens) {
         if (!hov) return;
@@ -1365,7 +1660,6 @@
         const dens = st.totalBalls > 0 ? (cnt / st.totalBalls) / width : 0;
         const barH = Math.min(g.binH, (dens / maxDens) * g.binH);
 
-        // Surlignage de la colonne et contour de la barre
         ctx.save();
         ctx.beginPath();
         ctx.rect(g.L, g.T, g.pw, g.ph);
@@ -1379,7 +1673,6 @@
         }
         ctx.restore();
 
-        // Bulle d'information
         const dLog = st.h === 0.025 ? 3 : 2;
         drawTooltipBox(ctx, x, y, [
           { text: 'X ∈ [' + fmtX(Math.pow(10, yA)) + ' ; ' + fmtX(Math.pow(10, yB)) + '[' },
@@ -1396,7 +1689,7 @@
         return st.totalBalls > 0 ? ' (' + fmt(100 * n / st.totalBalls, 1) + ' %)' : '';
       }
 
-      /** Bulle d'information générique : lignes { text, bold, color } (color = petit carré coloré). */
+      /** Bulle d'information générique : lignes { text, bold, color }. */
       function drawTooltipBox(ctx, x, y, lines, xMin, xMax, yMin, yMax) {
         ctx.save();
         let tw = 0;
@@ -1431,7 +1724,6 @@
         ctx.restore();
       }
 
-      /** Inverse de yToScreenXLog (Figure 2). */
       function screenXToYLog(px) {
         return gLog.yMin + ((px - gLog.L) / (st.zoomLogX * gLog.pw) + st.panLogX) * (gLog.yMax - gLog.yMin);
       }
@@ -1439,7 +1731,8 @@
       /** Graphique 1 : Machine de Kapteyn (X) <-> Planche de Galton (log10 X). */
       function drawKapteyn() {
         const { ctx } = setupCanvas($('cKapteyn'));
-        const { y0, mu, sig } = getLog10Params();
+        const params = getLog10Params();
+        const { mu, sig } = params;
         const L = gK.L, T = gK.T, pw = gK.pw, ph = gK.ph;
 
         $('kapteyn-note').classList.toggle('hidden', !(st.morph > 0.65 && sig > 0.55 && st.zoomX < 1.5));
@@ -1490,22 +1783,8 @@
           }
         }
 
-        // 2. Entonnoir
-        const cx0 = yToScreenX(y0);
-        if (cx0 >= L - 30 && cx0 <= L + pw + 30) {
-          const mouthW = Math.max(gK.ballR + 3, 6);
-          ctx.strokeStyle = '#7e9084';
-          ctx.lineWidth = 2.2;
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.moveTo(cx0 - 20, gK.funnelTop);
-          ctx.lineTo(cx0 - mouthW, gK.funnelMouth);
-          ctx.lineTo(cx0 - mouthW, gK.funnelMouth + 4);
-          ctx.moveTo(cx0 + 20, gK.funnelTop);
-          ctx.lineTo(cx0 + mouthW, gK.funnelMouth);
-          ctx.lineTo(cx0 + mouthW, gK.funnelMouth + 4);
-          ctx.stroke();
-        }
+        // 2. Entonnoir unique ou fente uniforme [a*c, b*c]
+        drawHopperOrSlit(ctx, params, gK, yToScreenX);
 
         // 3. Barres de l'histogramme : classes [j*h ; (j+1)*h[ en log10 X projetées en X
         if (st.totalBalls > 0) {
@@ -1544,7 +1823,7 @@
             const y = yCurveLo + (i / steps) * (yCurveHi - yCurveLo);
             const px = yToScreenX(y);
             if (px < L - 12 || px > L + pw + 12) continue;
-            const dens = fY(y, mu, sig) / dScreenX_dy(y);
+            const dens = fY(y, params) / dScreenX_dy(y);
             const py = gK.binBot - Math.min(gK.binH, (dens / st.displayMaxDensityK) * gK.binH);
             if (!started) {
               ctx.moveTo(px, py);
@@ -1558,34 +1837,8 @@
           ctx.stroke();
         }
 
-        // 5. Picots + trait pointillé très léger reliant les clous d'une même rangée
-        const rP = gK.pegR;
-        ctx.save();
-        ctx.setLineDash([1.5, 4]);
-        ctx.lineWidth = 0.9;
-        ctx.strokeStyle = 'rgba(76, 95, 82, 0.2)';
-        for (let r = 1; r < st.n; r++) {
-          const pA = getPegPos(r, 0), pB = getPegPos(r, r);
-          const xa = Math.max(L - 6, Math.min(pA.x, pB.x));
-          const xb = Math.min(L + pw + 6, Math.max(pA.x, pB.x));
-          if (xb <= xa) continue;
-          ctx.beginPath();
-          ctx.moveTo(xa, pA.y);
-          ctx.lineTo(xb, pA.y);
-          ctx.stroke();
-        }
-        ctx.restore();
-
-        for (let r = 0; r < st.n; r++) {
-          for (let c = 0; c <= r; c++) {
-            const pos = getPegPos(r, c);
-            if (pos.x < L - 6 || pos.x > L + pw + 6) continue;
-            ctx.beginPath();
-            ctx.arc(pos.x, pos.y, rP, 0, Math.PI * 2);
-            ctx.fillStyle = '#4c5f52';
-            ctx.fill();
-          }
-        }
+        // 5. Picots ou rails horizontaux correspondant à la fente [a, b]
+        drawPegsOrSlitRails(ctx, params, gK, getPegPosForStart);
 
         // 6. Billes en chute
         const rB = gK.ballR;
@@ -1712,10 +1965,11 @@
         drawClassTooltip(ctx, st.hoverK, gK, screenXToY, yToScreenX, st.displayMaxDensityK);
       }
 
-      /** Graphique 2 : Échelle logarithmique — Planche de Galton (Y = log10 X), sans tracé de trajectoire. */
+      /** Graphique 2 : Échelle logarithmique — Planche de Galton (Y = log10 X). */
       function drawLog() {
         const { ctx } = setupCanvas($('cLog'));
-        const { y0, mu, sig } = getLog10Params();
+        const params = getLog10Params();
+        const { mu, sig } = params;
         const L = gLog.L, T = gLog.T, pw = gLog.pw, ph = gLog.ph;
 
         const yVis0 = gLog.yMin + st.panLogX * (gLog.yMax - gLog.yMin);
@@ -1752,22 +2006,8 @@
           }
         }
 
-        // 2. Entonnoir
-        const cx0 = yToScreenXLog(y0);
-        if (cx0 >= L - 30 && cx0 <= L + pw + 30) {
-          const mouthW = Math.max(gLog.ballR + 3, 6);
-          ctx.strokeStyle = '#7e9084';
-          ctx.lineWidth = 2.1;
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.moveTo(cx0 - 18, gLog.funnelTop);
-          ctx.lineTo(cx0 - mouthW, gLog.funnelMouth);
-          ctx.lineTo(cx0 - mouthW, gLog.funnelMouth + 4);
-          ctx.moveTo(cx0 + 18, gLog.funnelTop);
-          ctx.lineTo(cx0 + mouthW, gLog.funnelMouth);
-          ctx.lineTo(cx0 + mouthW, gLog.funnelMouth + 4);
-          ctx.stroke();
-        }
+        // 2. Entonnoir unique ou fente uniforme [log10(a*c), log10(b*c)]
+        drawHopperOrSlit(ctx, params, gLog, yToScreenXLog);
 
         // 3. Barres de l'histogramme : classes [j*h ; (j+1)*h[ de largeur constante h
         if (st.totalBalls > 0) {
@@ -1793,7 +2033,7 @@
           }
         }
 
-        // 4. Densité normale théorique de Y = log10(X)
+        // 4. Densité théorique de Y = log10(X)
         const dLog = dScreenXLog_dy();
         const yCurveLo = Math.max(mu - 5.5 * sig, yVis0 - 0.1);
         const yCurveHi = Math.min(mu + 5.5 * sig, yVis1 + 0.1);
@@ -1804,7 +2044,7 @@
           for (let i = 0; i <= steps; i++) {
             const y = yCurveLo + (i / steps) * (yCurveHi - yCurveLo);
             const px = yToScreenXLog(y);
-            const dens = fY(y, mu, sig) / dLog;
+            const dens = fY(y, params) / dLog;
             const py = gLog.binBot - Math.min(gLog.binH, (dens / st.displayMaxDensityLog) * gLog.binH);
             if (!started) {
               ctx.moveTo(px, py);
@@ -1818,34 +2058,8 @@
           ctx.stroke();
         }
 
-        // 5. Picots + trait pointillé très léger reliant les clous d'une même rangée
-        const rP = gLog.pegR;
-        ctx.save();
-        ctx.setLineDash([1.5, 4]);
-        ctx.lineWidth = 0.9;
-        ctx.strokeStyle = 'rgba(76, 95, 82, 0.2)';
-        for (let r = 1; r < st.n; r++) {
-          const pA = getPegPosLog(r, 0), pB = getPegPosLog(r, r);
-          const xa = Math.max(L - 6, Math.min(pA.x, pB.x));
-          const xb = Math.min(L + pw + 6, Math.max(pA.x, pB.x));
-          if (xb <= xa) continue;
-          ctx.beginPath();
-          ctx.moveTo(xa, pA.y);
-          ctx.lineTo(xb, pA.y);
-          ctx.stroke();
-        }
-        ctx.restore();
-
-        for (let r = 0; r < st.n; r++) {
-          for (let c = 0; c <= r; c++) {
-            const pos = getPegPosLog(r, c);
-            if (pos.x < L - 6 || pos.x > L + pw + 6) continue;
-            ctx.beginPath();
-            ctx.arc(pos.x, pos.y, rP, 0, Math.PI * 2);
-            ctx.fillStyle = '#4c5f52';
-            ctx.fill();
-          }
-        }
+        // 5. Picots ou rails horizontaux correspondant à la fente [a, b]
+        drawPegsOrSlitRails(ctx, params, gLog, getPegPosLogForStart);
 
         // 6. Billes en chute (synchronisées avec la figure 1)
         const rB = gLog.ballR;
@@ -2025,7 +2239,6 @@
           const ySpanLog = (gLog.yMax - gLog.yMin) / st.zoomLogX;
           decadePxW = gLog.pw / Math.max(1e-6, ySpanLog);
           const pxPerUnitY = gLog.binH / Math.max(1e-7, st.displayMaxDensityLog * decadePxW);
-          // Marge de 25 % au-dessus de la plus haute pile
           const neededPh = Math.max(140, Math.ceil(Math.max(1.2, obsPeakDens) * pxPerUnitY * 1.25));
           targetH = Math.max(hDefault, Math.min(900, T + B + neededPh));
         }
@@ -2033,15 +2246,14 @@
         const { ctx, w, h } = setupCanvas(cM, targetH);
         const ph = h - T - B;
 
-        // Largeur horizontale et centrage lorsque l'option est cochée
         let L = 56, pw = w - 56 - 16;
         if (st.matchBarWidthM) {
           pw = Math.max(36, Math.min(w - 72, decadePxW));
           L = Math.max(56, Math.round((w - pw) / 2));
         }
 
-        const { mu, sig } = getLog10Params();
-        const [k0, k1] = kRange(mu, sig);
+        const params = getLog10Params();
+        const [k0, k1] = kRange(params);
 
         // Densité théorique f_M(m) = Σ_k f_Y(k + m)
         const theoVals = new Array(201);
@@ -2049,14 +2261,13 @@
         for (let i = 0; i <= 200; i++) {
           const m = i / 200;
           let sum = 0;
-          for (let k = k0; k <= k1; k++) sum += fY(k + m, mu, sig);
+          for (let k = k0; k <= k1; k++) sum += fY(k + m, params);
           theoVals[i] = sum;
           if (sum > theoPeak) theoPeak = sum;
         }
 
         let ymax, yStep;
         if (st.matchBarWidthM) {
-          // Même hauteur que Fig. 2 : 1 unité de densité sur M vaut gLog.binH / (displayMaxDensityLog * decadePxW) pixels
           const pxPerUnitY = gLog.binH / Math.max(1e-7, st.displayMaxDensityLog * decadePxW);
           ymax = Math.max(0.25, ph / Math.max(1e-6, pxPerUnitY));
           yStep = niceStep(ymax / 4);
@@ -2309,8 +2520,8 @@
       function drawD() {
         const { ctx, w, h } = setupCanvas($('cD'));
         const L = 56, R = 16, T = 14, B = 32, pw = w - L - R, ph = h - T - B;
-        const { mu, sig } = getLog10Params();
-        const pMod = modelDigitProbs(mu, sig);
+        const params = getLog10Params();
+        const pMod = modelDigitProbs(params);
         const fObs = st.totalBalls > 0 ? st.digitCounts.map(c => c / st.totalBalls) : null;
 
         const peak = Math.max(0.32, ...pMod, ...(fObs || [0]));
@@ -2402,7 +2613,7 @@
               { text: 'Premier chiffre de X : ' + d, bold: true },
               { text: 'X commence par ' + d + ' ⇔ M ∈ [' + fmt(Math.log10(d), 3) + ' ; ' + (d === 9 ? '1' : fmt(Math.log10(d + 1), 3)) + '[' },
               { text: 'Observé : ' + fmtCount(nObs) + fmtPct(nObs), color: '#2f6fbfcc' },
-              { text: 'Modèle log-normal : ' + fmt(100 * pMod[d - 1], 1) + ' %', color: '#228b22' },
+              { text: 'Modèle théorique : ' + fmt(100 * pMod[d - 1], 1) + ' %', color: '#228b22' },
               { text: 'Benford : ' + fmt(100 * BENF[d - 1], 1) + ' %', color: '#cd5c5c' },
             ], L, L + pw, 0, h);
           }
@@ -2413,14 +2624,14 @@
       // 6. LÉGENDES, RÉSULTATS & CONTRÔLES UI
       // =========================================================================
       function updateLegends() {
-        const { mu, sig } = getLog10Params();
-        const [k0, k1] = kRange(mu, sig);
+        const params = getLog10Params();
+        const [k0, k1] = kRange(params);
         const active = [];
         for (let k = k0; k <= k1; k++) {
-          const m = sliceMass(k, mu, sig);
+          const m = sliceMass(k, params);
           if (m >= 0.005) active.push({ k, m });
         }
-        if (!active.length) active.push({ k: Math.floor(mu), m: 1 });
+        if (!active.length) active.push({ k: Math.floor(params.mu), m: 1 });
         let shown = active.slice(), extra = 0;
         if (shown.length > 6) {
           shown.sort((a, b) => b.m - a.m);
@@ -2431,14 +2642,22 @@
           '<span class="inline-flex items-center gap-1 whitespace-nowrap"><span class="w-2.5 h-2.5 rounded-sm inline-block border border-black/15" style="background:' + sliceColor(o.k) + 'cc"></span>' + fmtDecade(o.k) + '</span>'
         ).join('') + (extra ? '<span>(+' + extra + ' autres)</span>' : '');
 
+        const slitLegend = params.isSlit
+          ? '<span class="w-full sm:w-auto sm:ml-auto inline-flex items-center gap-2.5 pt-1 sm:pt-0 border-t sm:border-t-0 border-[#e9efe7]">'
+            + '<span class="inline-flex items-center gap-1 whitespace-nowrap"><span class="w-2 h-2 rounded-full bg-[#008080] inline-block"></span>Clous borne a</span>'
+            + '<span class="inline-flex items-center gap-1 whitespace-nowrap"><span class="w-2 h-2 rounded-full bg-[#d97706] inline-block"></span>Clous borne b</span>'
+            + '</span>'
+          : '';
+
         const html = '<span class="font-bold text-[#143c1e] mr-0.5">Ordre de grandeur de X :</span>' + items;
-        $('legK').innerHTML = html;
+        $('legK').innerHTML = html + slitLegend;
         $('legM').innerHTML = html;
       }
 
       function updateResultsUI() {
-        const { mu, sig } = getLog10Params();
-        const pMod = modelDigitProbs(mu, sig);
+        const params = getLog10Params();
+        const { mu, sig } = params;
+        const pMod = modelDigitProbs(params);
         const devMod = Math.max(...pMod.map((v, i) => Math.abs(v - BENF[i])));
 
         $('o-N').textContent = st.totalBalls.toLocaleString('fr-FR');
@@ -2467,8 +2686,8 @@
           v.className = 'p-2.5 rounded-xl text-xs border bg-[#fcefef] border-[#eebcbc] text-[#7a1e1e]';
           const dmax = pMod.indexOf(Math.max(...pMod)) + 1;
           const why = sig < 0.25
-            ? 'la cloche est trop étroite (σ = ' + fmt(sig, 2) + '), une ou deux tranches dominent.'
-            : 'la cloche est encore trop étroite (σ = ' + fmt(sig, 2) + ') pour que les tranches se compensent.';
+            ? 'la distribution est trop étroite (σ = ' + fmt(sig, 2) + '), une ou deux tranches dominent.'
+            : 'la dispersion est encore trop faible (σ = ' + fmt(sig, 2) + ') pour que les tranches se compensent.';
           v.innerHTML = '<b>Pas Benford :</b> ' + why + ' Chiffre dominant : ' + dmax + ' (' + Math.round(pMod[dmax - 1] * 100) + ' %).';
         }
       }
@@ -2481,6 +2700,27 @@
         $('btn-mode-kapteyn').className = isLin
           ? 'px-2.5 py-1 rounded-lg text-xs font-semibold transition-all bg-[#008080] text-white shadow-sm'
           : 'px-2.5 py-1 rounded-lg text-xs font-semibold transition-all text-[#5b6b60] hover:text-[#143c1e]';
+      }
+
+      function updateSourceUI() {
+        $('slit-controls').classList.toggle('hidden', !st.slitMode);
+        $('btn-src-point').className = !st.slitMode
+          ? 'px-2 py-0.5 rounded-lg text-[11px] font-semibold transition-all bg-[#228b22] text-white shadow-sm'
+          : 'px-2 py-0.5 rounded-lg text-[11px] font-semibold transition-all text-[#5b6b60] hover:text-[#143c1e]';
+        $('btn-src-slit').className = st.slitMode
+          ? 'px-2 py-0.5 rounded-lg text-[11px] font-semibold transition-all bg-[#008080] text-white shadow-sm'
+          : 'px-2 py-0.5 rounded-lg text-[11px] font-semibold transition-all text-[#5b6b60] hover:text-[#143c1e]';
+
+        $('v-a').textContent = fmtX(st.a);
+        $('v-b').textContent = fmtX(st.b);
+        $('s-a').value = String(st.a);
+        $('s-b').value = String(st.b);
+
+        if (st.slitMode) {
+          $('cap-source-k').innerHTML = 'Chaque bille est lâchée uniformément sur la fente <strong>[a·c ; b·c]</strong>';
+        } else {
+          $('cap-source-k').innerHTML = 'Chaque bille part de l\'entonnoir unique <strong>X<sub>0</sub></strong>';
+        }
       }
 
       function updateStatusBadge() {
@@ -2516,15 +2756,24 @@
 
       function syncSliderLabels() {
         const cVal = Math.pow(10, st.logc);
-        const xStart = st.x0 * cVal;
-        const yStart = Math.log10(st.x0) + st.logc;
         $('v-n').textContent = String(st.n);
         $('v-u').textContent = '×' + fmt(st.u, 3);
         $('v-d').textContent = '×' + fmt(st.d, 3);
         $('v-p').textContent = fmt(st.p, 2);
         $('v-c').textContent = 'c = ' + fmtC(cVal);
-        $('v-xstart').textContent = fmtX(xStart);
-        $('v-ystart').textContent = fmt(yStart, 2);
+
+        if (st.slitMode) {
+          const xa = st.a * cVal;
+          const xb = st.b * cVal;
+          $('lbl-xstart-title').textContent = 'Fente de départ [a·c ; b·c] :';
+          $('val-xstart-box').innerHTML = '[' + fmtX(xa) + ' ; ' + fmtX(xb) + '] <span class="font-normal text-[#5b6b60]">(log<sub>10</sub> ∈ [' + fmt(Math.log10(xa), 2) + ' ; ' + fmt(Math.log10(xb), 2) + '])</span>';
+        } else {
+          const xStart = st.x0 * cVal;
+          const yStart = Math.log10(st.x0) + st.logc;
+          $('lbl-xstart-title').textContent = 'Départ de X (entonnoir) :';
+          $('val-xstart-box').innerHTML = 'X<sub>0</sub> × c = <span class="text-[#008080]">' + fmtX(xStart) + '</span> <span class="font-normal text-[#5b6b60]">(log<sub>10</sub> = ' + fmt(yStart, 2) + ')</span>';
+        }
+
         $('v-speed').textContent = getSpeedLabel(st.speed);
         const hStr = st.h === 0.025 ? fmt(st.h, 3) : fmt(st.h, 2);
         $('v-h').textContent = hStr;
@@ -2552,6 +2801,7 @@
         computeGeomK();
         st.displayMaxDensityK = maxTheoDensityK() * 1.2;
         st.displayMaxDensityLog = maxTheoDensityLog() * 1.2;
+        updateSourceUI();
         syncSliderLabels();
         updateViewControlsUI();
         updateLastBallBadge();
@@ -2564,13 +2814,20 @@
         drawD();
       }
 
-      function applyPreset(n, u, d, p, x0) {
+      function applyPreset(n, u, d, p, x0, slitOpts) {
         st.n = n;
         st.u = u;
         st.d = d;
         st.p = p;
         st.x0 = x0;
         st.logc = 0;
+        if (slitOpts) {
+          st.slitMode = true;
+          st.a = slitOpts.a;
+          st.b = slitOpts.b;
+        } else {
+          st.slitMode = false;
+        }
         $('s-n').value = String(n);
         $('s-u').value = String(u);
         $('s-d').value = String(d);
@@ -2609,7 +2866,6 @@
 
         c.addEventListener('dblclick', resetViewK);
 
-        // Survol : mémorise la position du curseur (hors glissement)
         c.addEventListener('mousemove', e => {
           const r = c.getBoundingClientRect();
           st.hoverK = dragging ? null : { x: e.clientX - r.left, y: e.clientY - r.top };
@@ -2684,7 +2940,6 @@
 
         c.addEventListener('dblclick', resetViewLog);
 
-        // Survol : mémorise la position du curseur (hors glissement)
         c.addEventListener('mousemove', e => {
           const r = c.getBoundingClientRect();
           st.hoverLog = dragging ? null : { x: e.clientX - r.left, y: e.clientY - r.top };
@@ -2784,6 +3039,49 @@
         updateMorphButtons();
       });
 
+      // Contrôles de la source de départ : Entonnoir X0 vs Fente uniforme [a, b]
+      $('btn-src-point').addEventListener('click', () => {
+        if (!st.slitMode) return;
+        st.slitMode = false;
+        resetSim();
+      });
+
+      $('btn-src-slit').addEventListener('click', () => {
+        if (st.slitMode) return;
+        st.slitMode = true;
+        if (st.b <= st.a + 0.1) st.b = Number((st.a + 1.0).toFixed(1));
+        resetSim();
+      });
+
+      $('s-a').addEventListener('input', e => {
+        st.slitMode = true;
+        st.a = parseFloat(e.target.value);
+        if (st.b < st.a + 0.1) {
+          st.b = Math.min(25.0, Number((st.a + 0.1).toFixed(1)));
+        }
+        resetSim();
+      });
+
+      $('s-b').addEventListener('input', e => {
+        st.slitMode = true;
+        st.b = parseFloat(e.target.value);
+        if (st.a > st.b - 0.1) {
+          st.a = Math.max(0.1, Number((st.b - 0.1).toFixed(1)));
+        }
+        resetSim();
+      });
+
+      function setSlitRange(aVal, bVal) {
+        st.slitMode = true;
+        st.a = aVal;
+        st.b = bVal;
+        resetSim();
+      }
+
+      $('btn-slit-1-10').addEventListener('click', () => setSlitRange(1.0, 10.0));
+      $('btn-slit-05-5').addEventListener('click', () => setSlitRange(0.5, 5.0));
+      $('btn-slit-2-8').addEventListener('click', () => setSlitRange(2.0, 8.0));
+
       $('btn-toggle').addEventListener('click', () => {
         ensureAudio();
         st.running = !st.running;
@@ -2830,9 +3128,10 @@
         syncVolume();
       });
 
-      $('p-horm').addEventListener('click', () => applyPreset(16, 1.133, 0.883, 0.50, Math.E));
-      $('p-mid').addEventListener('click', () => applyPreset(20, 1.165, 0.855, 0.50, 10));
-      $('p-benf').addEventListener('click', () => applyPreset(34, 1.44, 0.70, 0.50, 10));
+      $('p-horm').addEventListener('click', () => applyPreset(16, 1.133, 0.883, 0.50, Math.E, null));
+      $('p-mid').addEventListener('click', () => applyPreset(20, 1.165, 0.855, 0.50, 10, null));
+      $('p-benf').addEventListener('click', () => applyPreset(34, 1.44, 0.70, 0.50, 10, null));
+      $('p-slit').addEventListener('click', () => applyPreset(10, 1.35, 0.741, 0.50, Math.E, { a: 1.0, b: 10.0 }));
 
       $('s-n').addEventListener('input', e => {
         st.n = parseInt(e.target.value, 10);
