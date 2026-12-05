@@ -73,7 +73,7 @@
   <main class="w-full px-3 sm:px-5 lg:px-6 py-4 flex-1">
     <div class="grid grid-cols-1 lg:grid-cols-10 gap-5 items-start">
 
-      <!-- Colonne Gauche (6/10 = 60 %) : Scène 3D & Visibilité -->
+      <!-- Colonne Gauche (6/10 = 60 %) : Scène 3D -->
       <div class="lg:col-span-6 space-y-5">
 
         <!-- Carte Scène 3D -->
@@ -92,6 +92,10 @@
               </button>
               <button id="cam-center" type="button" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors" title="Recentrer la vue sur l'origine">
                 Recentrer
+              </button>
+              <button id="btn-open-vis-menu" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition-colors inline-flex items-center gap-1" title="Afficher ou masquer les vecteurs et plans (ou clic droit sur la scène)">
+                <span>Éléments</span>
+                <span class="text-[10px]">▾</span>
               </button>
             </div>
           </div>
@@ -122,132 +126,8 @@
           </div>
 
           <p class="mt-2 text-xs text-slate-500 text-center">
-            Clic gauche : rotation · Clic droit ou Maj + glisser (2 doigts sur tactile) : translation · Molette : zoom.
+            Clic gauche : rotation · <span class="font-medium text-slate-700">Clic droit : menu d'affichage</span> · Clic droit / Maj + glisser : translation · Molette : zoom.
           </p>
-        </section>
-
-        <!-- Carte Visibilité individuelle des éléments (3 colonnes) -->
-        <section class="bg-white border border-slate-200 rounded-2xl shadow-sm p-4">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <h2 class="text-xs font-semibold text-slate-900 uppercase tracking-wider">Éléments affichés</h2>
-            <div class="flex items-center gap-1.5">
-              <button id="btn-vis-all" type="button" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 transition-colors">
-                Tout
-              </button>
-              <button id="btn-vis-none" type="button" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-700 transition-colors">
-                Aucun
-              </button>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-            <!-- Colonne 1 : Vecteurs dans l'espace 3D -->
-            <div class="bg-slate-50/70 border border-slate-200/70 rounded-xl p-3 space-y-1">
-              <h3 class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-2">Vecteurs dans ℝ³</h3>
-              <label class="flex items-center gap-2 p-1 rounded-lg hover:bg-white cursor-pointer select-none">
-                <input type="checkbox" data-vis="vec1" checked class="vis-chk w-3.5 h-3.5 rounded accent-[#9a3412] cursor-pointer" />
-                <span class="text-slate-700">Vecteur <b>1</b></span>
-              </label>
-              <label class="flex items-center gap-2 p-1 rounded-lg hover:bg-white cursor-pointer select-none">
-                <input type="checkbox" data-vis="vecX" checked class="vis-chk w-3.5 h-3.5 rounded accent-[#1e3a8a] cursor-pointer" />
-                <span class="text-slate-700">Vecteur <b>x</b></span>
-              </label>
-              <label class="flex items-center gap-2 p-1 rounded-lg hover:bg-white cursor-pointer select-none">
-                <input type="checkbox" data-vis="b0" checked class="vis-chk w-3.5 h-3.5 rounded accent-orange-500 cursor-pointer" />
-                <span class="text-slate-700">b₀<b>1</b></span>
-              </label>
-              <label class="flex items-center gap-2 p-1 rounded-lg hover:bg-white cursor-pointer select-none">
-                <input type="checkbox" data-vis="b1" checked class="vis-chk w-3.5 h-3.5 rounded accent-sky-600 cursor-pointer" />
-                <span class="text-slate-700">b₁<b>x</b></span>
-              </label>
-              <label class="flex items-center gap-2 p-1 rounded-lg hover:bg-white cursor-pointer select-none">
-                <input type="checkbox" data-vis="yhat" checked class="vis-chk w-3.5 h-3.5 rounded accent-emerald-700 cursor-pointer" />
-                <span class="text-slate-700"><b>ŷ</b> prédit</span>
-              </label>
-              <label class="flex items-center gap-2 p-1 rounded-lg hover:bg-white cursor-pointer select-none">
-                <input type="checkbox" data-vis="y" checked class="vis-chk w-3.5 h-3.5 rounded accent-slate-800 cursor-pointer" />
-                <span class="text-slate-700"><b>y</b> observé</span>
-              </label>
-              <label class="flex items-center gap-2 p-1 rounded-lg hover:bg-white cursor-pointer select-none">
-                <input type="checkbox" data-vis="e" checked class="vis-chk w-3.5 h-3.5 rounded accent-rose-600 cursor-pointer" />
-                <span class="text-slate-700">Résidu <b>e</b></span>
-              </label>
-              <label class="flex items-center gap-2 p-1 rounded-lg hover:bg-white cursor-pointer select-none">
-                <input type="checkbox" data-vis="eOrigin" checked class="vis-chk w-3.5 h-3.5 rounded accent-[#be123c] cursor-pointer" />
-                <span class="text-slate-700">Résidu <b>e</b> (origine)</span>
-              </label>
-            </div>
-
-            <!-- Colonne 2 : Projection dans le plan orthogonal à 1 -->
-            <div class="bg-purple-50/40 border border-purple-200/60 rounded-xl p-3 space-y-1">
-              <h3 class="text-[11px] font-semibold text-purple-700 uppercase tracking-wider mb-2">Projection sur 1<sup>⊥</sup></h3>
-              <label class="flex items-center gap-2 p-1 rounded-lg hover:bg-white cursor-pointer select-none">
-                <input type="checkbox" data-vis="perpPlane" checked class="vis-chk w-3.5 h-3.5 rounded accent-purple-600 cursor-pointer" />
-                <span class="text-slate-700">Plan <b>1</b><sup>⊥</sup></span>
-              </label>
-              <label class="flex items-center gap-2 p-1 rounded-lg hover:bg-white cursor-pointer select-none">
-                <input type="checkbox" data-vis="xCentered" checked class="vis-chk w-3.5 h-3.5 rounded accent-indigo-600 cursor-pointer" />
-                <span class="text-slate-700"><b>x</b> − x̄<b>1</b></span>
-              </label>
-              <label class="flex items-center gap-2 p-1 rounded-lg hover:bg-white cursor-pointer select-none">
-                <input type="checkbox" data-vis="b1xCentered" checked class="vis-chk w-3.5 h-3.5 rounded accent-sky-500 cursor-pointer" />
-                <span class="text-slate-700">b₁(<b>x</b> − x̄<b>1</b>)</span>
-              </label>
-              <label class="flex items-center gap-2 p-1 rounded-lg hover:bg-white cursor-pointer select-none">
-                <input type="checkbox" data-vis="yCentered" checked class="vis-chk w-3.5 h-3.5 rounded accent-fuchsia-700 cursor-pointer" />
-                <span class="text-slate-700"><b>y</b> − ȳ<b>1</b></span>
-              </label>
-              <label class="flex items-center gap-2 p-1 rounded-lg hover:bg-white cursor-pointer select-none">
-                <input type="checkbox" data-vis="yhatCentered" checked class="vis-chk w-3.5 h-3.5 rounded accent-teal-600 cursor-pointer" />
-                <span class="text-slate-700"><b>ŷ</b> − ŷ̄<b>1</b></span>
-              </label>
-              <label class="flex items-center gap-2 p-1 rounded-lg hover:bg-white cursor-pointer select-none">
-                <input type="checkbox" data-vis="eCentered" checked class="vis-chk w-3.5 h-3.5 rounded accent-pink-500 cursor-pointer" />
-                <span class="text-slate-700"><b>e</b> − ē<b>1</b></span>
-              </label>
-              <label class="flex items-center gap-2 p-1 rounded-lg hover:bg-white cursor-pointer select-none">
-                <input type="checkbox" data-vis="projPerp" checked class="vis-chk w-3.5 h-3.5 rounded accent-purple-600 cursor-pointer" />
-                <span class="text-slate-700">Pointillés proj. sur <b>1</b><sup>⊥</sup></span>
-              </label>
-            </div>
-
-            <!-- Colonne 3 : Autres éléments -->
-            <div class="bg-emerald-50/40 border border-emerald-200/60 rounded-xl p-3 space-y-1">
-              <h3 class="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider mb-2">Autres éléments</h3>
-              <label class="flex items-center gap-2 p-1 rounded-lg hover:bg-white cursor-pointer select-none">
-                <input type="checkbox" data-vis="plane" checked class="vis-chk w-3.5 h-3.5 rounded accent-emerald-600 cursor-pointer" />
-                <span class="text-slate-700">Plan du modèle (losange)</span>
-              </label>
-              <label class="flex items-center gap-2 p-1 rounded-lg hover:bg-white cursor-pointer select-none">
-                <input type="checkbox" data-vis="para" checked class="vis-chk w-3.5 h-3.5 rounded accent-emerald-600 cursor-pointer" />
-                <span class="text-slate-700">Pointillés ŷ</span>
-              </label>
-              <label class="flex items-center gap-2 p-1 rounded-lg hover:bg-white cursor-pointer select-none">
-                <input type="checkbox" data-vis="mco" checked class="vis-chk w-3.5 h-3.5 rounded accent-emerald-600 cursor-pointer" />
-                <span class="text-slate-700">Référence <b>ŷ</b><sub>MCO</sub> &amp; pointillés</span>
-              </label>
-              <label class="flex items-center gap-2 p-1 rounded-lg hover:bg-white cursor-pointer select-none">
-                <input type="checkbox" data-vis="rightAngle" checked class="vis-chk w-3.5 h-3.5 rounded accent-slate-700 cursor-pointer" />
-                <span class="text-slate-700">Angles droits</span>
-              </label>
-              <label class="flex items-center gap-2 p-1 rounded-lg hover:bg-white cursor-pointer select-none">
-                <input type="checkbox" data-vis="labels" checked class="vis-chk w-3.5 h-3.5 rounded accent-slate-700 cursor-pointer" />
-                <span class="text-slate-700">Étiquettes 3D</span>
-              </label>
-              <label class="flex items-center gap-2 p-1 rounded-lg hover:bg-white cursor-pointer select-none">
-                <input type="checkbox" data-vis="coord1" checked class="vis-chk w-3.5 h-3.5 rounded accent-[#9a3412] cursor-pointer" />
-                <span class="text-slate-700">Coordonnées de <b>1</b> (axes)</span>
-              </label>
-              <label class="flex items-center gap-2 p-1 rounded-lg hover:bg-white cursor-pointer select-none">
-                <input type="checkbox" data-vis="coordX" checked class="vis-chk w-3.5 h-3.5 rounded accent-[#1e3a8a] cursor-pointer" />
-                <span class="text-slate-700">Coordonnées de <b>x</b> (axes)</span>
-              </label>
-              <label class="flex items-center gap-2 p-1 rounded-lg hover:bg-white cursor-pointer select-none">
-                <input type="checkbox" data-vis="coordY" checked class="vis-chk w-3.5 h-3.5 rounded accent-slate-800 cursor-pointer" />
-                <span class="text-slate-700">Coordonnées de <b>y</b> (axes)</span>
-              </label>
-            </div>
-          </div>
         </section>
 
       </div>
@@ -351,7 +231,7 @@
           </div>
         </div>
 
-        <!-- Carte 2 : Nuage de points 2D (Espace des individus) placé au-dessus de Géométrie du résidu -->
+        <!-- Carte 2 : Nuage de points 2D (Espace des individus) -->
         <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-3.5 sm:p-4 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-1">
             <h2 class="text-xs font-semibold text-slate-900 uppercase tracking-wider">Individus (X, Y)</h2>
@@ -539,6 +419,28 @@
     </section>
   </main>
 
+  <!-- Menu contextuel principal (clic droit sur la scène 3D) -->
+  <div id="vis-context-menu" role="menu" aria-label="Éléments affichés" class="hidden fixed z-50 w-64 bg-white/95 backdrop-blur-md border border-slate-200 rounded-xl shadow-xl py-1.5 text-xs text-slate-700 select-none">
+    <div class="px-3 py-1 flex items-center justify-between border-b border-slate-100">
+      <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Éléments affichés</span>
+      <button id="ctx-close" type="button" class="text-slate-400 hover:text-slate-700 px-1 rounded" title="Fermer (Échap)">✕</button>
+    </div>
+
+    <div class="px-2 py-1.5 flex items-center gap-1.5 border-b border-slate-100">
+      <button id="ctx-vis-all" type="button" class="flex-1 py-1 px-2 rounded-lg text-[11px] font-medium bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 transition-colors">
+        Tout afficher
+      </button>
+      <button id="ctx-vis-none" type="button" class="flex-1 py-1 px-2 rounded-lg text-[11px] font-medium bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-700 transition-colors">
+        Tout masquer
+      </button>
+    </div>
+
+    <div id="ctx-categories" class="py-1"></div>
+  </div>
+
+  <!-- Sous-menu contextuel en cascade -->
+  <div id="vis-context-submenu" role="menu" class="hidden fixed z-50 w-64 bg-white/95 backdrop-blur-md border border-slate-200 rounded-xl shadow-xl py-1.5 text-xs text-slate-700 select-none"></div>
+
   <script>
     (function () {
       'use strict';
@@ -628,30 +530,31 @@
         b0: 1.5,
         b1: 0.5,
         autoMco: true,
+        // Tout est masqué à l'ouverture : uniquement le repère est affiché
         visibility: {
-          plane: true,
-          para: true,
-          vec1: true,
-          vecX: true,
-          b0: true,
-          b1: true,
-          yhat: true,
-          y: true,
-          e: true,
-          eOrigin: true,
-          mco: true,
-          rightAngle: true,
+          plane: false,
+          para: false,
+          vec1: false,
+          vecX: false,
+          b0: false,
+          b1: false,
+          yhat: false,
+          y: false,
+          e: false,
+          eOrigin: false,
+          mco: false,
+          rightAngle: false,
           labels: true,
-          perpPlane: true,
-          xCentered: true,
-          b1xCentered: true,
-          yCentered: true,
-          yhatCentered: true,
-          eCentered: true,
-          projPerp: true,
-          coord1: true,
-          coordX: true,
-          coordY: true
+          perpPlane: false,
+          xCentered: false,
+          b1xCentered: false,
+          yCentered: false,
+          yhatCentered: false,
+          eCentered: false,
+          projPerp: false,
+          coord1: false,
+          coordX: false,
+          coordY: false
         },
         // Coordonnées sphériques de la caméra autour de l'origine du repère (0, 0, 0)
         camTheta: 0.96,
@@ -670,6 +573,9 @@
         dragMode: null,
         lastPointerX: 0,
         lastPointerY: 0,
+        rightDownX: 0,
+        rightDownY: 0,
+        rightMoved: false,
         lastPinchDist: 0,
         lastPinchCenterX: 0,
         lastPinchCenterY: 0
@@ -710,6 +616,7 @@
       const camOrthoBtn = document.getElementById('cam-ortho');
       const camTopBtn = document.getElementById('cam-top');
       const camCenterBtn = document.getElementById('cam-center');
+      const btnOpenVisMenu = document.getElementById('btn-open-vis-menu');
       const orthoBadge = document.getElementById('ortho-badge');
       const orthoDot = document.getElementById('ortho-dot');
       const orthoText = document.getElementById('ortho-text');
@@ -750,9 +657,13 @@
       const tblSumE = document.getElementById('tbl-sum-e');
       const tblSumE2 = document.getElementById('tbl-sum-e2');
 
-      const visCheckboxes = document.querySelectorAll('.vis-chk');
-      const btnVisAll = document.getElementById('btn-vis-all');
-      const btnVisNone = document.getElementById('btn-vis-none');
+      const visContextMenu = document.getElementById('vis-context-menu');
+      const visContextSubmenu = document.getElementById('vis-context-submenu');
+      const ctxCategories = document.getElementById('ctx-categories');
+      const ctxClose = document.getElementById('ctx-close');
+      const ctxVisAll = document.getElementById('ctx-vis-all');
+      const ctxVisNone = document.getElementById('ctx-vis-none');
+
       const sliderFov = document.getElementById('slider-fov');
       const valFov = document.getElementById('val-fov');
       const btnFovOrtho = document.getElementById('btn-fov-ortho');
@@ -762,6 +673,263 @@
       const btnRotStop = document.getElementById('btn-rot-stop');
       const btnRotSlow = document.getElementById('btn-rot-slow');
       const btnRotMed = document.getElementById('btn-rot-med');
+
+      // =========================================================================
+      // 2B. MENU CONTEXTUEL D'AFFICHAGE (CLIC DROIT)
+      // =========================================================================
+      const VIS_MENU_GROUPS = [
+        {
+          id: 'vec3',
+          label: 'Vecteurs dans ℝ³',
+          badgeClass: 'text-slate-800 font-medium',
+          items: [
+            { key: 'vec1', label: '<b>1</b>', color: '#9a3412' },
+            { key: 'vecX', label: '<b>x</b>', color: '#1e3a8a' },
+            { key: 'y', label: '<b>y</b>', color: '#1e293b' },
+            { key: 'b0', label: 'b₀<b>1</b>', color: '#f97316' },
+            { key: 'b1', label: 'b₁<b>x</b>', color: '#0284c7' },
+            { key: 'yhat', label: '<b>ŷ</b> prédit', color: '#047857' },
+            { key: 'e', label: '<b>e</b>', color: '#e11d48' }
+          ]
+        },
+        {
+          id: 'perp1',
+          label: 'Vecteurs orthogonaux à <b>1</b> (<b>1</b><sup>⊥</sup>)',
+          badgeClass: 'text-purple-700 font-medium',
+          separatorBefore: true,
+          items: [
+            { key: 'xCentered', label: '<b>x</b> − x̄<b>1</b>', color: '#4f46e5' },
+            { key: 'b1xCentered', label: 'b₁(<b>x</b> − x̄<b>1</b>)', color: '#0ea5e9' },
+            { key: 'yCentered', label: '<b>y</b> − ȳ<b>1</b>', color: '#a21caf' },
+            { key: 'yhatCentered', label: '<b>ŷ</b> − ŷ̄<b>1</b>', color: '#0d9488' },
+            { key: 'eCentered', label: '<b>e</b> − ē<b>1</b>', color: '#ec4899' },
+            { key: 'eOrigin', label: 'Résidu <b>e</b> (origine)', color: '#be123c' },
+            { key: 'perpPlane', label: 'Plan <b>1</b><sup>⊥</sup>', color: '#9333ea' },
+            { key: 'projPerp', label: 'Pointillés proj. sur <b>1</b><sup>⊥</sup>', color: '#9333ea' }
+          ]
+        },
+        {
+          id: 'others',
+          label: 'Autres éléments',
+          badgeClass: 'text-emerald-700 font-medium',
+          separatorBefore: true,
+          items: [
+            { key: 'plane', label: 'Plan du modèle (losange)', color: '#059669' },
+            { key: 'para', label: 'Pointillés ŷ', color: '#059669' },
+            { key: 'mco', label: 'Référence <b>ŷ</b><sub>MCO</sub> & pointillés', color: '#059669' },
+            { key: 'rightAngle', label: 'Angles droits', color: '#334155' },
+            { key: 'labels', label: 'Étiquettes 3D', color: '#334155' },
+            { key: 'coord1', label: 'Coordonnées de <b>1</b> (axes)', color: '#9a3412' },
+            { key: 'coordX', label: 'Coordonnées de <b>x</b> (axes)', color: '#1e3a8a' },
+            { key: 'coordY', label: 'Coordonnées de <b>y</b> (axes)', color: '#1e293b' }
+          ]
+        }
+      ];
+
+      let activeContextGroupId = null;
+
+      function isContextMenuOpen() {
+        return !visContextMenu.classList.contains('hidden');
+      }
+
+      function closeContextMenu() {
+        visContextMenu.classList.add('hidden');
+        visContextSubmenu.classList.add('hidden');
+        activeContextGroupId = null;
+      }
+
+      function renderContextCategories() {
+        ctxCategories.innerHTML = '';
+        VIS_MENU_GROUPS.forEach(function (group) {
+          if (group.separatorBefore) {
+            const sep = document.createElement('div');
+            sep.className = 'my-1 border-t border-slate-100';
+            ctxCategories.appendChild(sep);
+          }
+
+          const activeCount = group.items.filter(function (it) {
+            return !!state.visibility[it.key];
+          }).length;
+          const isOpen = activeContextGroupId === group.id;
+
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.dataset.groupId = group.id;
+          row.className = 'w-full px-3 py-1.5 flex items-center justify-between gap-2 text-left transition-colors ' +
+            (isOpen ? 'bg-emerald-50 text-emerald-800 font-semibold' : 'hover:bg-slate-100 text-slate-700');
+
+          row.innerHTML =
+            '<span class="' + group.badgeClass + '">' + group.label + '</span>' +
+            '<span class="inline-flex items-center gap-1.5 text-[10px] text-slate-400 tabular-nums shrink-0">' +
+              '<span>' + activeCount + '/' + group.items.length + '</span>' +
+              '<span class="text-slate-400">▸</span>' +
+            '</span>';
+
+          row.addEventListener('mouseenter', function () {
+            openContextSubmenu(group.id, row);
+          });
+          row.addEventListener('click', function (e) {
+            e.stopPropagation();
+            openContextSubmenu(group.id, row);
+          });
+
+          ctxCategories.appendChild(row);
+        });
+      }
+
+      function openContextSubmenu(groupId, anchorRow) {
+        const group = VIS_MENU_GROUPS.find(function (g) { return g.id === groupId; });
+        if (!group) return;
+
+        activeContextGroupId = groupId;
+        renderContextCategories();
+
+        const currentRow = ctxCategories.querySelector('[data-group-id="' + groupId + '"]') || anchorRow;
+        visContextSubmenu.innerHTML = '';
+
+        // Barre rapide de catégorie (Tout / Aucun dans ce groupe)
+        const catHeader = document.createElement('div');
+        catHeader.className = 'px-2.5 py-1 mb-1 border-b border-slate-100 flex items-center justify-between text-[10px] text-slate-500';
+        catHeader.innerHTML =
+          '<span class="font-semibold uppercase tracking-wider truncate pr-2">' + group.label + '</span>' +
+          '<span class="inline-flex items-center gap-1.5 shrink-0">' +
+            '<button type="button" data-cat-action="all" class="hover:text-emerald-700 font-medium">Tout</button>' +
+            '<span>·</span>' +
+            '<button type="button" data-cat-action="none" class="hover:text-rose-700 font-medium">Aucun</button>' +
+          '</span>';
+
+        catHeader.querySelectorAll('button').forEach(function (btn) {
+          btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            const val = btn.dataset.catAction === 'all';
+            group.items.forEach(function (it) {
+              state.visibility[it.key] = val;
+            });
+            updateModel();
+            openContextSubmenu(groupId, currentRow);
+          });
+        });
+        visContextSubmenu.appendChild(catHeader);
+
+        // Éléments cochables du groupe
+        group.items.forEach(function (item) {
+          const checked = !!state.visibility[item.key];
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-full px-2.5 py-1.5 flex items-center justify-between gap-2 text-left hover:bg-slate-100 transition-colors';
+          btn.innerHTML =
+            '<span class="inline-flex items-center gap-2 min-w-0">' +
+              '<span class="w-4 h-4 rounded border flex items-center justify-center text-[10px] font-bold shrink-0 ' +
+                (checked ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-slate-300 text-transparent') + '">' +
+                '✓' +
+              '</span>' +
+              '<span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:' + item.color + '"></span>' +
+              '<span class="truncate text-slate-700">' + item.label + '</span>' +
+            '</span>';
+
+          btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            state.visibility[item.key] = !state.visibility[item.key];
+            updateModel();
+            openContextSubmenu(groupId, currentRow);
+          });
+
+          visContextSubmenu.appendChild(btn);
+        });
+
+        visContextSubmenu.classList.remove('hidden');
+
+        // Positionnement intelligent à droite (ou à gauche si bord d'écran atteint)
+        const mainRect = visContextMenu.getBoundingClientRect();
+        const rowRect = currentRow.getBoundingClientRect();
+        const subW = visContextSubmenu.offsetWidth || 256;
+        const subH = visContextSubmenu.offsetHeight || 240;
+
+        let left = mainRect.right - 2;
+        if (left + subW + 8 > window.innerWidth) {
+          left = Math.max(8, mainRect.left - subW + 2);
+        }
+        let top = Math.min(rowRect.top - 4, window.innerHeight - subH - 8);
+        top = Math.max(8, top);
+
+        visContextSubmenu.style.left = Math.round(left) + 'px';
+        visContextSubmenu.style.top = Math.round(top) + 'px';
+      }
+
+      function openContextMenu(clientX, clientY, defaultGroupId) {
+        activeContextGroupId = defaultGroupId || null;
+        renderContextCategories();
+        visContextSubmenu.classList.add('hidden');
+        visContextMenu.classList.remove('hidden');
+
+        const menuW = visContextMenu.offsetWidth || 256;
+        const menuH = visContextMenu.offsetHeight || 190;
+        const left = Math.max(8, Math.min(clientX, window.innerWidth - menuW - 8));
+        const top = Math.max(8, Math.min(clientY, window.innerHeight - menuH - 8));
+
+        visContextMenu.style.left = Math.round(left) + 'px';
+        visContextMenu.style.top = Math.round(top) + 'px';
+
+        if (defaultGroupId) {
+          const row = ctxCategories.querySelector('[data-group-id="' + defaultGroupId + '"]');
+          if (row) openContextSubmenu(defaultGroupId, row);
+        }
+      }
+
+      ctxClose.addEventListener('click', function (e) {
+        e.stopPropagation();
+        closeContextMenu();
+      });
+
+      ctxVisAll.addEventListener('click', function (e) {
+        e.stopPropagation();
+        Object.keys(state.visibility).forEach(function (k) {
+          state.visibility[k] = true;
+        });
+        updateModel();
+        if (activeContextGroupId) {
+          openContextSubmenu(activeContextGroupId);
+        } else {
+          renderContextCategories();
+        }
+      });
+
+      ctxVisNone.addEventListener('click', function (e) {
+        e.stopPropagation();
+        Object.keys(state.visibility).forEach(function (k) {
+          state.visibility[k] = (k === 'labels');
+        });
+        updateModel();
+        if (activeContextGroupId) {
+          openContextSubmenu(activeContextGroupId);
+        } else {
+          renderContextCategories();
+        }
+      });
+
+      btnOpenVisMenu.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (isContextMenuOpen()) {
+          closeContextMenu();
+          return;
+        }
+        const rect = btnOpenVisMenu.getBoundingClientRect();
+        openContextMenu(rect.left, rect.bottom + 6, 'vec3');
+      });
+
+      window.addEventListener('mousedown', function (e) {
+        if (!isContextMenuOpen()) return;
+        if (visContextMenu.contains(e.target) || visContextSubmenu.contains(e.target) || btnOpenVisMenu.contains(e.target)) {
+          return;
+        }
+        closeContextMenu();
+      });
+
+      window.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && isContextMenuOpen()) {
+          closeContextMenu();
+        }
+      });
 
       // =========================================================================
       // 3. INITIALISATION DE LA SCÈNE THREE.JS
@@ -1061,21 +1229,11 @@
       const arrowE = createArrow(0xe11d48, 0.038);         // e = y - y_hat (rose)
       const arrowEOrigin = createArrow(0xbe123c, 0.034);   // e depuis l'origine
 
-      // Sphères aux extrémités de y, y_hat et y_hat_MCO
-      const sphereY = new THREE.Mesh(
-        new THREE.SphereGeometry(0.08, 16, 16),
-        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 })
-      );
-      const sphereYhat = new THREE.Mesh(
-        new THREE.SphereGeometry(0.08, 16, 16),
-        new THREE.MeshStandardMaterial({ color: 0x047857, roughness: 0.3 })
-      );
+      // Sphère repère à la position de référence y_hat_MCO (sans point sur y ni sur y_hat)
       const sphereMco = new THREE.Mesh(
         new THREE.SphereGeometry(0.075, 16, 16),
         new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.3 })
       );
-      scene.add(sphereY);
-      scene.add(sphereYhat);
       scene.add(sphereMco);
 
       // 5.4 Vecteurs projetés sur le plan 1⊥
@@ -1332,13 +1490,9 @@
         const yhatLen = pYhat.length();
         arrowYhat.group.visible = vis.yhat && yhatLen > 1e-3;
         if (arrowYhat.group.visible) arrowYhat.setEndpoints(origin3, pYhat);
-        sphereYhat.visible = vis.yhat;
-        sphereYhat.position.copy(pYhat);
 
         arrowY.group.visible = vis.y && pY.length() > 1e-3;
         if (arrowY.group.visible) arrowY.setEndpoints(origin3, pY);
-        sphereY.visible = vis.y;
-        sphereY.position.copy(pY);
 
         const eLen = Math.sqrt(normSq3(vE));
         arrowE.group.visible = vis.e && eLen > 1e-3;
@@ -1380,7 +1534,6 @@
         const b1xcLen = pB1Xc.length();
         arrowB1XCentered.group.visible = vis.b1xCentered && b1xcLen > 1e-3;
         if (arrowB1XCentered.group.visible) {
-          // Léger décalage latéral dans 1⊥ si ŷ − ŷ̄1 est aussi affiché, pour rendre les deux vecteurs visibles côte à côte
           if (vis.yhatCentered) {
             const latShift = vecToThree(PERP_U2).multiplyScalar(0.055);
             arrowB1XCentered.setEndpoints(origin3.clone().add(latShift), pB1Xc.clone().add(latShift), rYhatc);
@@ -1413,6 +1566,7 @@
 
         dashProjYhat.line.visible = vis.projPerp && Math.abs(yhatBar) > 1e-3;
         if (vis.projPerp && Math.abs(yhatBar) > 1e-3) dashProjYhat.setEndpoints(pYhat, pYhatc);
+
         // 7b. Pointillés et valeurs des coordonnées de 1, x et y sur les axes des plants
         updateCoordGuides(VEC_1, vis.coord1, coordGuides1, ['coord11', 'coord12', 'coord13'], '1', 0, 0);
         updateCoordGuides(VEC_X, vis.coordX, coordGuidesX, ['coordX1', 'coordX2', 'coordX3'], 'x', 0, -1);
@@ -1714,7 +1868,7 @@
       }
 
       // =========================================================================
-      // 8. CONTRÔLES CAMÉRA (ORBITALE & TRANSLATION)
+      // 8. CONTRÔLES CAMÉRA (ORBITALE, TRANSLATION & MENU CONTEXTUEL CLIC DROIT)
       // =========================================================================
       const panRight = new THREE.Vector3();
       const panUp = new THREE.Vector3();
@@ -1722,7 +1876,6 @@
       /** Translate la cible de la caméra dans le plan de l'écran (gauche/droite/haut/bas). */
       function panCamera(dx, dy) {
         const h = Math.max(200, sceneWrapper.clientHeight);
-        // Maintient une vitesse de translation constante indépendamment de l'angle de perspective (FOV)
         const panScale = (2 * state.camRadius * BASE_TAN_HALF_FOV) / h;
         camera.updateMatrixWorld();
         panRight.setFromMatrixColumn(camera.matrixWorld, 0);
@@ -1744,7 +1897,6 @@
           camera.updateProjectionMatrix();
         }
 
-        // Compense la distance caméra selon le FOV (effet dolly-zoom) pour garder la même taille apparente
         const tanHalfFov = Math.tan((state.camFov * Math.PI) / 360);
         const actualDist = state.camRadius * (BASE_TAN_HALF_FOV / tanHalfFov);
 
@@ -1757,13 +1909,22 @@
         camera.lookAt(state.camTarget);
       }
 
-      // Souris : clic gauche = rotation ; clic droit / molette / Maj+clic gauche = translation
+      // Souris : clic gauche = rotation ; clic droit simple = menu contextuel ; clic droit glissé / molette / Maj+clic = translation
       threeCanvas.addEventListener('contextmenu', function (e) {
         e.preventDefault();
+        if (!state.rightMoved) {
+          openContextMenu(e.clientX, e.clientY);
+        }
       });
 
       threeCanvas.addEventListener('mousedown', function (e) {
-        if (e.button === 2 || e.button === 1 || e.shiftKey) {
+        if (e.button === 2) {
+          e.preventDefault();
+          state.dragMode = 'pan';
+          state.rightDownX = e.clientX;
+          state.rightDownY = e.clientY;
+          state.rightMoved = false;
+        } else if (e.button === 1 || e.shiftKey) {
           e.preventDefault();
           state.dragMode = 'pan';
         } else if (e.button === 0) {
@@ -1781,6 +1942,12 @@
         state.lastPointerX = e.clientX;
         state.lastPointerY = e.clientY;
         if (state.dragMode === 'pan') {
+          if (!state.rightMoved && Math.hypot(e.clientX - state.rightDownX, e.clientY - state.rightDownY) > 5) {
+            state.rightMoved = true;
+            if (isContextMenuOpen()) {
+              closeContextMenu();
+            }
+          }
           panCamera(dx, dy);
         } else {
           state.targetTheta += dx * 0.008;
@@ -1876,7 +2043,7 @@
       });
 
       // =========================================================================
-      // 9. ÉVÉNEMENTS DES CURSEURS & VISIBILITÉ
+      // 9. ÉVÉNEMENTS DES CURSEURS & PERSPECTIVE
       // =========================================================================
 
       /** Met à jour l'apparence du bouton bascule "Projeter MCO". */
@@ -1963,33 +2130,6 @@
         updateModel();
       });
 
-      visCheckboxes.forEach(function (chk) {
-        chk.addEventListener('change', function () {
-          state.visibility[chk.dataset.vis] = chk.checked;
-          updateModel();
-        });
-      });
-
-      btnVisAll.addEventListener('click', function () {
-        Object.keys(state.visibility).forEach(function (k) {
-          state.visibility[k] = true;
-        });
-        visCheckboxes.forEach(function (chk) {
-          chk.checked = true;
-        });
-        updateModel();
-      });
-
-      btnVisNone.addEventListener('click', function () {
-        Object.keys(state.visibility).forEach(function (k) {
-          state.visibility[k] = false;
-        });
-        visCheckboxes.forEach(function (chk) {
-          chk.checked = false;
-        });
-        updateModel();
-      });
-
       function updateFovLabel(fov) {
         const desc = fov <= 10 ? 'Quasi-ortho' : (fov <= 24 ? 'Faible' : (fov <= 40 ? 'Modérée' : 'Forte'));
         valFov.textContent = Math.round(fov) + '° (' + desc + ')';
@@ -2047,7 +2187,10 @@
         updateRotSpeedLabel(35);
       });
 
-      window.addEventListener('resize', resizeScene);
+      window.addEventListener('resize', function () {
+        closeContextMenu();
+        resizeScene();
+      });
 
       // =========================================================================
       // 10. BOUCLE D'ANIMATION PRINCIPALE
