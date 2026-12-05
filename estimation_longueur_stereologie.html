@@ -1,0 +1,2008 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Théâtre d'ombres : estimation stéréologique d'une longueur L</title>
+  <style>
+    :root {
+      --bg-page: #f6f8f5;
+      --bg-card: #ffffff;
+      --bg-subtle: #eef3ec;
+      --border: #dfe6dc;
+      --border-strong: #cfd9cb;
+      --text-main: #143c1e;
+      --text-secondary: #5b6b60;
+      --text-muted: #5b6b60;
+
+      --blue: #228b22;
+      --blue-dark: #1c741c;
+      --blue-soft: #e9f7e9;
+      --bar-blue: #2f6fbf;
+
+      --amber: #da9132;
+      --amber-dark: #a8691a;
+      --amber-soft: #fffbeb;
+
+      --emerald: #228b22;
+      --emerald-dark: #1c741c;
+      --emerald-soft: #e9f7e9;
+
+      --violet: #008080;
+      --violet-dark: #006666;
+      --violet-soft: #e6f4f4;
+
+      --radius-lg: 16px;
+      --radius-md: 10px;
+      --radius-sm: 7px;
+      --shadow: 0 4px 18px rgba(20, 60, 30, 0.05), 0 1px 3px rgba(20, 60, 30, 0.04);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.4;
+      padding: 14px 16px 24px;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .container {
+      max-width: 1540px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 6px 20px;
+    }
+
+    header h1 {
+      color: #143c1e;
+      font-size: clamp(1.18rem, 2.0vw, 1.48rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      padding: 14px 16px;
+    }
+
+    /* Barre de commande supérieure */
+    .command-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 12px;
+    }
+
+    .cmd-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px 9px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 2px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .segmented button.active {
+      background: #ffffff;
+      color: var(--blue);
+      box-shadow: 0 1px 3px rgba(20, 60, 30, 0.12);
+    }
+
+    .slider-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 5px 10px;
+    }
+
+    .slider-pill label {
+      font-size: 0.79rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .slider-pill input[type="range"] {
+      width: 112px;
+      accent-color: var(--blue);
+      cursor: pointer;
+    }
+
+    .slider-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--blue);
+      min-width: 52px;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .source-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--amber-soft);
+      border: 1px solid #fde68a;
+      color: var(--amber-dark);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      white-space: nowrap;
+    }
+
+    .btn {
+      padding: 7px 11px;
+      font-size: 0.81rem;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: #dfe6dc;
+    }
+
+    .btn-primary {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--blue-dark);
+    }
+
+    .btn-auto.running {
+      background: #fbeeee;
+      border-color: #efc4c4;
+      color: #a94444;
+    }
+
+    .btn-mystery {
+      background: var(--violet-soft);
+      border-color: #b3dcdc;
+      color: var(--violet);
+    }
+
+    .btn-mystery.active {
+      background: var(--violet);
+      border-color: var(--violet);
+      color: #ffffff;
+    }
+
+    /* Grille principale */
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 1080px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .view-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .toolbar-cluster {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-view {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-main);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn-view:hover {
+      background: var(--blue-soft);
+      border-color: #c9e3c4;
+      color: var(--blue);
+    }
+
+    .btn-view.active {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #ffffff;
+    }
+
+    .scene-wrapper {
+      position: relative;
+      width: 100%;
+      height: clamp(460px, 64vh, 650px);
+      background: radial-gradient(circle at 42% 48%, #fffdf7 0%, #eef3ec 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #scene3D {
+      cursor: grab;
+    }
+
+    #scene3D.dragging-bar {
+      cursor: grabbing;
+    }
+
+    #scene3D.hover-bar {
+      cursor: pointer;
+    }
+
+    .scene-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px 14px;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .shortcuts-hint {
+      font-size: 0.77rem;
+      color: var(--text-muted);
+    }
+
+    .toggles-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      align-items: center;
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.79rem;
+      color: var(--text-main);
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .checkbox-label input {
+      width: 14px;
+      height: 14px;
+      accent-color: var(--blue);
+      cursor: pointer;
+    }
+
+    /* Panneau droit */
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .card-title {
+      font-size: 0.93rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .card-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--amber-dark);
+      background: var(--amber-soft);
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid #fde68a;
+    }
+
+    .screen-wrapper {
+      width: 100%;
+      height: 185px;
+      background: #1c1917;
+      border: 1px solid #44403c;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .stereo-body {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .section-subtitle {
+      font-size: 0.73rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .stat-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 7px 9px;
+    }
+
+    .aniso-note {
+      font-size: 0.76rem;
+      line-height: 1.35;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      background: #fbeeee;
+      border: 1px solid #efc4c4;
+      color: #8a3333;
+    }
+
+    .aniso-note.ok {
+      background: #e9f7e9;
+      border-color: #bfe3bf;
+      color: #1c741c;
+    }
+
+    .stats-grid.four { grid-template-columns: repeat(4, 1fr); }
+    .stat-box.teal { background: #e6f4f4; border-color: #b3dcdc; }
+    .stat-value.teal { color: #006666; }
+    .stat-box.amber { background: var(--amber-soft); border-color: #fde68a; }
+    .stat-box.emerald { background: var(--emerald-soft); border-color: #bfe3bf; }
+    .stat-box.blue { background: #eaf1fa; border-color: #c4d6ee; }
+    .stat-box.violet { background: var(--violet-soft); border-color: #b3dcdc; }
+
+    .stat-label {
+      font-size: 0.69rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .stat-value {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 1.0rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .stat-value.amber { color: var(--amber-dark); }
+    .stat-value.emerald { color: var(--emerald-dark); }
+    .stat-value.blue { color: var(--bar-blue); }
+    .stat-value.violet { color: var(--violet-dark); }
+
+    .stat-sub {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .formula-math {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .sub-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 8px;
+    }
+
+    .mini-plot-wrapper {
+      width: 100%;
+      height: 195px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Théâtre d'ombres : estimation stéréologique d'une longueur <em>L</em></h1>
+        <p>
+          Source lumineuse à l'infini (rayons parallèles) · Ombre projetée <strong>ℓ = L · cos θ</strong> (θ : angle entre la barre et l'écran) · Orientations tirées au hasard (uniformément sur la sphère <em>S</em>², ou non isotropes) · On estime <em>L</em> à partir des seules ombres
+        </p>
+      </div>
+    </header>
+
+    <!-- Barre de contrôle supérieure -->
+    <section class="card command-bar" aria-label="Paramètres géométriques 3D">
+      <div class="cmd-group">
+        <span class="source-tag" title="Les rayons lumineux provenant de l'infini sont parallèles et orthogonaux à l'écran">
+          ☀ Source à l'infini (rayons ∥)
+        </span>
+
+        <div class="slider-pill">
+          <label for="sliderTheta">Inclinaison θ</label>
+          <input type="range" id="sliderTheta" min="-89" max="89" step="1" value="38">
+          <span class="slider-val" id="valTheta">+38°</span>
+        </div>
+
+        <div class="slider-pill">
+          <label for="sliderPhi">Azimut φ</label>
+          <input type="range" id="sliderPhi" min="-180" max="180" step="1" value="32">
+          <span class="slider-val" id="valPhi">+32°</span>
+        </div>
+      </div>
+
+      <div class="cmd-group">
+        <button type="button" class="btn btn-mystery" id="btnHideBar" title="Masquer les coulisses derrière l'écran pour ne voir que l'ombre">
+          Masquer la barre
+        </button>
+        <button type="button" class="btn btn-primary" id="btnRandom3D" title="Tirer une orientation uniforme (sphère S² en 3D, cercle S¹ en 2D)">
+          Orientation aléatoire (S²)
+        </button>
+      </div>
+    </section>
+
+    <!-- Grille principale -->
+    <main class="layout">
+      <!-- Scène 3D interactive -->
+      <section class="card" aria-label="Scène 3D du théâtre d'ombres">
+        <div class="view-toolbar">
+          <div class="toolbar-cluster" role="group" aria-label="Points de vue prédéfinies">
+            <button type="button" class="btn-view active" id="view3D">Vue 3D libre</button>
+            <button type="button" class="btn-view" id="viewObserver">Spectateur (Face)</button>
+            <button type="button" class="btn-view" id="viewProfile">Vue de profil (Côté)</button>
+            <button type="button" class="btn-view" id="viewTop">Vue de dessus</button>
+          </div>
+
+          <div class="toolbar-cluster">
+            <button type="button" class="btn-view" id="btnRecenter">Recentrer</button>
+            <label class="checkbox-label">
+              <input type="checkbox" id="chkAutoRotate">
+              Auto-rotation
+            </label>
+          </div>
+        </div>
+
+        <div class="scene-wrapper" id="sceneWrapper">
+          <canvas id="scene3D"></canvas>
+        </div>
+
+        <div class="scene-footer">
+          <div class="shortcuts-hint">
+            Glisser A ou B : orienter la barre sur S² · Glisser le fond : tourner la caméra · Molette : zoomer
+          </div>
+          <div class="toggles-row">
+            <label class="checkbox-label">
+              <input type="checkbox" id="chkLight" checked>
+              Source lumineuse
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="chkSphere" checked>
+              Sphère S²
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="chkRays" checked>
+              Rayons lumineux
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="chkTriangle" checked>
+              Triangle (θ)
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="chkLabels" checked>
+              Étiquettes
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Panneau droit -->
+      <aside class="right-col">
+        <!-- Moniteur 2D de l'écran du théâtre d'ombres -->
+        <section class="card" aria-label="Ombre projetée sur l'écran">
+          <div class="card-title-row">
+            <div class="card-title">Ombre sur l'écran (vue du spectateur)</div>
+            <span class="card-badge" id="badgeProj">Ombre ℓ = 2,76 m (φ = +32°)</span>
+          </div>
+          <div class="screen-wrapper" id="screenWrapper">
+            <canvas id="screenCanvas"></canvas>
+          </div>
+        </section>
+
+        <!-- Représentation Stéréologie & Rapport L² / ℓ² -->
+        <section class="card" aria-label="Stéréologie et rapport L² / ℓ²">
+          <div class="card-title-row">
+            <div class="card-title">Estimer L à partir des ombres</div>
+            <span class="formula-math" id="sCountSub" style="font-size:0.78rem;">N = 0 tirage</span>
+          </div>
+
+          <div class="stereo-body">
+            <div class="sub-controls">
+              <div class="segmented">
+                <button type="button" id="iso3D" class="active">3D S² (attendu 3/2)</button>
+                <button type="button" id="iso2D">2D S¹ (attendu 2/1)</button>
+              </div>
+              <button type="button" class="btn btn-primary" id="btnSample1">+1</button>
+              <button type="button" class="btn" id="btnSample50">+50</button>
+              <button type="button" class="btn btn-auto" id="btnSampleAuto">Auto : OFF</button>
+              <button type="button" class="btn" id="btnSampleReset">RAZ</button>
+            </div>
+
+            <div class="sub-controls">
+              <div class="slider-pill" title="0 : orientations isotropes. À gauche : barres plutôt dirigées vers la lumière (ombres courtes). À droite : barres plutôt parallèles à l'écran (ombres longues).">
+                <label for="sliderAniso">Orientations</label>
+                <input type="range" id="sliderAniso" min="-4" max="4" step="1" value="0">
+                <span class="slider-val" id="valAniso" style="min-width:190px; text-align:left;">isotrope</span>
+              </div>
+            </div>
+            <div class="aniso-note" id="anisoNote"></div>
+
+            <div class="section-subtitle">
+              <span>Vérification (demande de connaître L) : rapport L² / moy(ℓ²)</span>
+            </div>
+            <div class="stats-grid">
+              <div class="stat-box amber">
+                <div class="stat-label">Tirage courant (L² / ℓ²)</div>
+                <div class="stat-value amber" id="sRatioObs">—</div>
+                <div class="stat-sub">Leur moyenne est infinie</div>
+              </div>
+              <div class="stat-box emerald">
+                <div class="stat-label">L² / moy(ℓ²)</div>
+                <div class="stat-value emerald" id="sRatioMean">—</div>
+                <div class="stat-sub" id="sRatioMeanSub">Converge vers 3/2</div>
+              </div>
+              <div class="stat-box violet">
+                <div class="stat-label">Valeur attendue</div>
+                <div class="stat-value violet" id="sRatioExp">3/2</div>
+                <div class="stat-sub" id="sRatioExpSub">= 1,50 en 3D isotrope</div>
+              </div>
+            </div>
+
+            <div class="section-subtitle">
+              <span>Deux estimations de L (sans connaître L)</span>
+            </div>
+            <div class="stats-grid four">
+              <div class="stat-box">
+                <div class="stat-label">Ombre moyenne moy(ℓ)</div>
+                <div class="stat-value amber" id="sMeanEll">—</div>
+                <div class="stat-sub" id="sMeanEllSub">En moyenne πL/4 ≈ 0,785 L</div>
+              </div>
+              <div class="stat-box emerald">
+                <div class="stat-label">L estimée (linéaire)</div>
+                <div class="stat-value emerald" id="sLHat">—</div>
+                <div class="stat-sub" id="sFactorSub">(4/π) × moy(ℓ)</div>
+              </div>
+              <div class="stat-box teal">
+                <div class="stat-label">L estimée (quadratique)</div>
+                <div class="stat-value teal" id="sLHatQuad">—</div>
+                <div class="stat-sub" id="sQuadSub">√(3/2 × moy(ℓ²))</div>
+              </div>
+              <div class="stat-box blue">
+                <div class="stat-label">Vraie longueur L</div>
+                <div class="stat-value blue" id="sLTrue">3,50 m</div>
+                <div class="stat-sub">À retrouver</div>
+              </div>
+            </div>
+
+            <div class="mini-plot-wrapper" id="plotStereoWrapper">
+              <canvas id="plotStereo"></canvas>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // État global : Théâtre d'ombres avec source lumineuse à l'infini (rayons //)
+      // =========================================================================
+      const BAR_DEPTH = 2.15;      // Position z = -2.15 de la barre derrière l'écran (z = 0)
+      const LIGHT_Z = -4.55;       // Plan d'entrée du faisceau parallèle venu de l'infini
+      const SPECTATOR_Z = 3.35;    // Position z du spectateur devant l'écran
+
+      const state = {
+        L: 3.50,
+        thetaDeg: 38,
+        phiDeg: 32,
+        isoMode: '3d',      // '3d' (sphère S², attendu 3/2) | '2d' (cercle S¹, attendu 2/1)
+        aniso: 0,           // 0 = isotrope ; < 0 : barres plutôt dirigées vers la lumière ; > 0 : plutôt parallèles à l'écran
+        hideBar: false,
+        showLight: true,
+        showSphere: true,
+        showRays: true,
+        showTriangle: true,
+        showLabels: true,
+        autoRotate: false,
+
+        stereoSamples: [], // { ell, sumEll, sumEllSq, ratioObs, meanEllRunning, ratioMeanRunning, lHatRunning, thetaDeg, phiDeg }
+        stereoAutoTimer: null
+      };
+
+      const DEFAULT_DIST = 11.6;
+      const PRESETS = {
+        view3D:       { yaw: -0.66, pitch: 0.32, dist: DEFAULT_DIST },
+        viewObserver: { yaw: 0.00,  pitch: 0.00, dist: 10.6 },
+        viewProfile:  { yaw: -Math.PI / 2, pitch: 0.02, dist: 11.8 },
+        viewTop:      { yaw: 0.00,  pitch: 1.48, dist: 11.8 }
+      };
+
+      const camera = {
+        yaw: PRESETS.view3D.yaw,
+        pitch: PRESETS.view3D.pitch,
+        dist: PRESETS.view3D.dist,
+        panX: 0,
+        panY: 0,
+        targetYaw: PRESETS.view3D.yaw,
+        targetPitch: PRESETS.view3D.pitch,
+        targetDist: PRESETS.view3D.dist,
+        targetPanX: 0,
+        targetPanY: 0,
+        activeAction: null,
+        hoveredHandle: null,
+        lastX: 0,
+        lastY: 0
+      };
+
+      // =========================================================================
+      // Références DOM
+      // =========================================================================
+      const sceneCanvas = document.getElementById('scene3D');
+      const ctx3D = sceneCanvas.getContext('2d');
+      const sceneWrapper = document.getElementById('sceneWrapper');
+
+      const screenCanvas = document.getElementById('screenCanvas');
+      const ctxScreen = screenCanvas.getContext('2d');
+      const screenWrapper = document.getElementById('screenWrapper');
+
+      const plotStereo = document.getElementById('plotStereo');
+      const ctxStereo = plotStereo.getContext('2d');
+      const plotStereoWrapper = document.getElementById('plotStereoWrapper');
+
+      const sliderTheta = document.getElementById('sliderTheta');
+      const sliderPhi = document.getElementById('sliderPhi');
+
+      const valTheta = document.getElementById('valTheta');
+      const valPhi = document.getElementById('valPhi');
+
+      const btnHideBar = document.getElementById('btnHideBar');
+      const btnRandom3D = document.getElementById('btnRandom3D');
+      const btnRecenter = document.getElementById('btnRecenter');
+      const chkAutoRotate = document.getElementById('chkAutoRotate');
+      const chkLight = document.getElementById('chkLight');
+      const chkSphere = document.getElementById('chkSphere');
+      const chkRays = document.getElementById('chkRays');
+      const chkTriangle = document.getElementById('chkTriangle');
+      const chkLabels = document.getElementById('chkLabels');
+
+      const viewButtons = {
+        view3D: document.getElementById('view3D'),
+        viewObserver: document.getElementById('viewObserver'),
+        viewProfile: document.getElementById('viewProfile'),
+        viewTop: document.getElementById('viewTop')
+      };
+
+      const badgeProj = document.getElementById('badgeProj');
+
+      // Stéréologie & L²/ℓ²
+      const iso3DBtn = document.getElementById('iso3D');
+      const iso2DBtn = document.getElementById('iso2D');
+      const btnSample1 = document.getElementById('btnSample1');
+      const btnSample50 = document.getElementById('btnSample50');
+      const btnSampleAuto = document.getElementById('btnSampleAuto');
+      const btnSampleReset = document.getElementById('btnSampleReset');
+      const sliderAniso = document.getElementById('sliderAniso');
+      const valAniso = document.getElementById('valAniso');
+      const anisoNote = document.getElementById('anisoNote');
+
+      const sRatioObs = document.getElementById('sRatioObs');
+      const sRatioMean = document.getElementById('sRatioMean');
+      const sRatioMeanSub = document.getElementById('sRatioMeanSub');
+      const sRatioExp = document.getElementById('sRatioExp');
+      const sRatioExpSub = document.getElementById('sRatioExpSub');
+
+      const sMeanEll = document.getElementById('sMeanEll');
+      const sLHat = document.getElementById('sLHat');
+      const sCountSub = document.getElementById('sCountSub');
+      const sLTrue = document.getElementById('sLTrue');
+      const sFactorSub = document.getElementById('sFactorSub');
+
+      let w3D = 640, h3D = 480;
+      let wScr = 420, hScr = 185;
+      let wSub = 420, hSub = 195;
+      let dpr = window.devicePixelRatio || 1;
+
+      function fmtFr(val, dec = 2) {
+        return val.toFixed(dec).replace('.', ',');
+      }
+
+      function fmtSignedDeg(deg) {
+        const r = Math.round(deg);
+        return (r > 0 ? '+' : r < 0 ? '−' : '') + `${Math.abs(r)}°`;
+      }
+
+      function formatRatio(r) {
+        if (!Number.isFinite(r)) return '∞';
+        if (r >= 1000) return Math.round(r).toLocaleString('fr-FR');
+        if (r >= 100) return fmtFr(r, 1);
+        return fmtFr(r, 2);
+      }
+
+      // =========================================================================
+      // Calcul géométrique 3D : projection parallèle (source à l'infini)
+      // =========================================================================
+      function computeGeometry() {
+        const theta = (state.thetaDeg * Math.PI) / 180;
+        const phi = (state.phiDeg * Math.PI) / 180;
+        const cosT = Math.cos(theta);
+        const sinT = Math.sin(theta);
+        const cosP = Math.cos(phi);
+        const sinP = Math.sin(phi);
+
+        const ux = cosT * cosP;
+        const uy = cosT * sinP;
+        const uz = -sinT;
+
+        const zCenter = -BAR_DEPTH;
+        const halfL = state.L * 0.5;
+
+        const A = { x: -halfL * ux, y: -halfL * uy, z: zCenter - halfL * uz };
+        const B = { x:  halfL * ux, y:  halfL * uy, z: zCenter + halfL * uz };
+        const H = { x: B.x, y: B.y, z: A.z };
+
+        // Ombre portée sur l'écran z = 0 par des rayons parallèles à l'axe Z
+        const Ap = { x: A.x, y: A.y, z: 0 };
+        const Bp = { x: B.x, y: B.y, z: 0 };
+
+        const ell = Math.max(0.005, Math.hypot(Bp.x - Ap.x, Bp.y - Ap.y));
+        const ratioL2Ell2 = (state.L * state.L) / (ell * ell);
+
+        return {
+          theta, phi, cosT, sinT,
+          ux, uy, uz,
+          A, B, H, Ap, Bp,
+          ell, ratioL2Ell2
+        };
+      }
+
+      // Exposant d'anisotropie : a < 1 pousse |sin θ| (ou |θ|) vers 1 (barres vers la lumière, ombres courtes),
+      // a > 1 le pousse vers 0 (barres parallèles à l'écran, ombres longues)
+      function anisoExponent() {
+        return Math.pow(2, state.aniso * 0.75);
+      }
+
+      // Valeurs théoriques E(cos θ) et E(cos² θ) pour la loi choisie (intégration numérique)
+      function theoreticalMoments() {
+        const a = anisoExponent();
+        const K = 4000;
+        let m1 = 0, m2 = 0;
+        for (let i = 0; i < K; i++) {
+          const v = Math.pow((i + 0.5) / K, a);
+          const c = state.isoMode === '3d' ? Math.sqrt(Math.max(0, 1 - v * v)) : Math.cos(v * Math.PI / 2);
+          m1 += c; m2 += c * c;
+        }
+        return { m1: m1 / K, m2: m2 / K };
+      }
+
+      function anisoLabel() {
+        const k = state.aniso;
+        if (k === 0) return 'isotrope';
+        const force = ['', 'légère', 'moyenne', 'forte', 'très forte'][Math.abs(k)];
+        return k < 0 ? `vers la lumière (${force})` : `parallèles à l'écran (${force})`;
+      }
+
+      function pushSampleRecord(ellVal, thetaDeg, phiDeg) {
+        const n = state.stereoSamples.length + 1;
+        const prev = n > 1 ? state.stereoSamples[n - 2] : null;
+        const sumEll = (prev ? prev.sumEll : 0) + ellVal;
+        const sumEllSq = (prev ? prev.sumEllSq : 0) + ellVal * ellVal;
+
+        const meanEllRunning = sumEll / n;
+        const meanEllSqRunning = sumEllSq / n;
+        const ratioObs = (state.L * state.L) / Math.max(1e-6, ellVal * ellVal);
+        const ratioMeanRunning = (state.L * state.L) / Math.max(1e-6, meanEllSqRunning);
+
+        const factorLin = state.isoMode === '3d' ? (4 / Math.PI) : (Math.PI / 2);
+        const lHatRunning = meanEllRunning * factorLin;
+        // Estimateur quadratique : E(ℓ²) = (2/3) L² en 3D, L²/2 en 2D
+        const factorQuad = state.isoMode === '3d' ? 1.5 : 2.0;
+        const lHatQuadRunning = Math.sqrt(factorQuad * meanEllSqRunning);
+
+        state.stereoSamples.push({
+          ell: ellVal,
+          sumEll,
+          sumEllSq,
+          meanEllRunning,
+          ratioObs,
+          ratioMeanRunning,
+          lHatRunning,
+          lHatQuadRunning,
+          thetaDeg,
+          phiDeg
+        });
+      }
+
+      // Stéréologie : tirage uniforme sur toute la sphère unité S² (ou cercle S¹), borné à [-89°, +89°]
+      function sampleStereoOnce() {
+        let thetaRad, phiRad;
+        // Anisotropie : v uniforme sur [0 ; 1] est remplacé par v^a (a = 1 : isotrope)
+        const a = anisoExponent();
+        const sgn = Math.random() < 0.5 ? -1 : 1;
+        const v = Math.pow(Math.random(), a);
+        if (state.isoMode === '3d') {
+          thetaRad = Math.asin(sgn * v);          // isotrope : sin θ uniforme sur [−1 ; 1]
+          phiRad = (Math.random() * 2 - 1) * Math.PI;
+        } else {
+          thetaRad = sgn * v * Math.PI / 2;       // isotrope : θ uniforme sur [−90° ; 90°]
+          phiRad = (Math.random() * 2 - 1) * Math.PI;
+        }
+
+        const cosT = Math.cos(thetaRad);
+        const ellSample = Math.max(0.005, state.L * cosT);
+        // Angles exacts (non arrondis) : l'affichage correspond exactement au tirage
+        const thetaDeg = (thetaRad * 180) / Math.PI;
+        const phiDeg = (phiRad * 180) / Math.PI;
+
+        pushSampleRecord(ellSample, thetaDeg, phiDeg);
+      }
+
+      function addStereoBatch(k) {
+        for (let i = 0; i < k; i++) sampleStereoOnce();
+        const last = state.stereoSamples[state.stereoSamples.length - 1];
+        if (last) {
+          state.thetaDeg = last.thetaDeg;
+          state.phiDeg = last.phiDeg;
+          sliderTheta.value = String(Math.round(state.thetaDeg));
+          sliderPhi.value = String(Math.round(state.phiDeg));
+        }
+        updateAll();
+      }
+
+      // =========================================================================
+      // Moteur 3D (caméra libre autour du théâtre d'ombres)
+      // =========================================================================
+      function getCameraBasis() {
+        const cy = Math.cos(camera.yaw);
+        const sy = Math.sin(camera.yaw);
+        const cp = Math.cos(camera.pitch);
+        const sp = Math.sin(camera.pitch);
+        return {
+          F: { x: cp * sy, y: sp, z: cp * cy },
+          R: { x: cy, y: 0, z: -sy },
+          U: { x: -sp * sy, y: cp, z: -sp * cy }
+        };
+      }
+
+      function project3D(p, basis) {
+        const pz = p.z + 0.55;
+        const vx = p.x * basis.R.x + p.y * basis.R.y + pz * basis.R.z;
+        const vy = p.x * basis.U.x + p.y * basis.U.y + pz * basis.U.z;
+        const vz = p.x * basis.F.x + p.y * basis.F.y + pz * basis.F.z;
+
+        const denom = Math.max(1.5, camera.dist - vz);
+        const scale = (Math.min(w3D, h3D) * 0.128) * (DEFAULT_DIST / denom);
+
+        return {
+          sx: w3D * 0.5 + camera.panX + vx * scale,
+          sy: h3D * 0.5 + camera.panY - vy * scale,
+          vz,
+          scale
+        };
+      }
+
+      function drawLine3D(p1, p2, basis, color, lw = 1.5, dash = []) {
+        const a = project3D(p1, basis);
+        const b = project3D(p2, basis);
+        ctx3D.save();
+        ctx3D.strokeStyle = color;
+        ctx3D.lineWidth = lw;
+        ctx3D.lineCap = 'round';
+        if (dash.length) ctx3D.setLineDash(dash);
+        ctx3D.beginPath();
+        ctx3D.moveTo(a.sx, a.sy);
+        ctx3D.lineTo(b.sx, b.sy);
+        ctx3D.stroke();
+        ctx3D.restore();
+      }
+
+      function drawArrow3D(p1, p2, basis, color, lw = 1.7, headLen = 8) {
+        const a = project3D(p1, basis);
+        const b = project3D(p2, basis);
+        const dx = b.sx - a.sx;
+        const dy = b.sy - a.sy;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 4) return;
+        const ang = Math.atan2(dy, dx);
+
+        ctx3D.save();
+        ctx3D.strokeStyle = color;
+        ctx3D.fillStyle = color;
+        ctx3D.lineWidth = lw;
+        ctx3D.lineCap = 'round';
+        ctx3D.beginPath();
+        ctx3D.moveTo(a.sx, a.sy);
+        ctx3D.lineTo(b.sx, b.sy);
+        ctx3D.stroke();
+
+        ctx3D.beginPath();
+        ctx3D.moveTo(b.sx, b.sy);
+        ctx3D.lineTo(b.sx - headLen * Math.cos(ang - 0.42), b.sy - headLen * Math.sin(ang - 0.42));
+        ctx3D.lineTo(b.sx - headLen * Math.cos(ang + 0.42), b.sy - headLen * Math.sin(ang + 0.42));
+        ctx3D.closePath();
+        ctx3D.fill();
+        ctx3D.restore();
+      }
+
+      function drawPill(ctx, text, x, y, opts = {}) {
+        const {
+          font = '700 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+          textColor = '#143c1e',
+          bgColor = 'rgba(255, 255, 255, 0.94)',
+          borderColor = 'rgba(148, 163, 154, 0.6)',
+          padX = 8,
+          padY = 3.5,
+          maxW = w3D,
+          maxH = h3D
+        } = opts;
+
+        ctx.save();
+        ctx.font = font;
+        const tw = ctx.measureText(text).width;
+        const th = parseInt(font.match(/(\d+)px/)?.[1] || '12', 10);
+        const bw = tw + padX * 2;
+        const bh = th + padY * 2;
+        const bx = Math.max(6, Math.min(maxW - bw - 6, x - bw / 2));
+        const by = Math.max(6, Math.min(maxH - bh - 6, y - bh / 2));
+        const r = bh / 2;
+
+        ctx.beginPath();
+        ctx.moveTo(bx + r, by);
+        ctx.lineTo(bx + bw - r, by);
+        ctx.quadraticCurveTo(bx + bw, by, bx + bw, by + r);
+        ctx.lineTo(bx + bw, by + bh - r);
+        ctx.quadraticCurveTo(bx + bw, by + bh, bx + bw - r, by + bh);
+        ctx.lineTo(bx + r, by + bh);
+        ctx.quadraticCurveTo(bx, by + bh, bx, by + bh - r);
+        ctx.lineTo(bx, by + r);
+        ctx.quadraticCurveTo(bx, by, bx + r, by);
+        ctx.closePath();
+
+        ctx.fillStyle = bgColor;
+        ctx.fill();
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        ctx.fillStyle = textColor;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, bx + bw / 2, by + bh / 2 + 0.5);
+        ctx.restore();
+      }
+
+      function drawFloorGrid(basis) {
+        const yFloor = -2.55;
+        for (let x = -4; x <= 4; x += 1) {
+          drawLine3D({ x, y: yFloor, z: -4.8 }, { x, y: yFloor, z: 4.2 }, basis, 'rgba(148, 163, 154, 0.22)', 1);
+        }
+        for (let z = -4; z <= 4; z += 1) {
+          drawLine3D({ x: -4, y: yFloor, z }, { x: 4, y: yFloor, z }, basis, 'rgba(148, 163, 154, 0.22)', 1);
+        }
+        drawLine3D({ x: 0, y: 0, z: LIGHT_Z }, { x: 0, y: 0, z: SPECTATOR_Z }, basis, 'rgba(91, 107, 96, 0.28)', 1.2, [5, 5]);
+      }
+
+      // =========================================================================
+      // Source lumineuse à l'infini (faisceau de rayons parallèles derrière la barre)
+      // =========================================================================
+      function drawLightSourceAtInfinity(basis, geom) {
+        if (state.hideBar) return;
+
+        if (state.showLight) {
+          // Plan d'entrée des rayons parallèles venus de l'infini (en z = LIGHT_Z)
+          const sw = 2.6;
+          const sh = 1.85;
+          const c0 = project3D({ x: -sw, y: -sh, z: LIGHT_Z }, basis);
+          const c1 = project3D({ x:  sw, y: -sh, z: LIGHT_Z }, basis);
+          const c2 = project3D({ x:  sw, y:  sh, z: LIGHT_Z }, basis);
+          const c3 = project3D({ x: -sw, y:  sh, z: LIGHT_Z }, basis);
+
+          ctx3D.save();
+          ctx3D.beginPath();
+          ctx3D.moveTo(c0.sx, c0.sy);
+          ctx3D.lineTo(c1.sx, c1.sy);
+          ctx3D.lineTo(c2.sx, c2.sy);
+          ctx3D.lineTo(c3.sx, c3.sy);
+          ctx3D.closePath();
+          ctx3D.fillStyle = 'rgba(254, 243, 199, 0.42)';
+          ctx3D.fill();
+          ctx3D.strokeStyle = 'rgba(218, 145, 50, 0.55)';
+          ctx3D.setLineDash([5, 4]);
+          ctx3D.lineWidth = 1.6;
+          ctx3D.stroke();
+          ctx3D.setLineDash([]);
+          ctx3D.restore();
+
+          if (state.showRays) {
+            // Faisceau parallèle ambiant venu de l'infini (grille de rayons parallèles à +Z)
+            const gridPts = [
+              { x: -1.8, y:  1.2 }, { x: 0, y:  1.4 }, { x: 1.8, y:  1.2 },
+              { x: -1.8, y: -1.2 }, { x: 0, y: -1.4 }, { x: 1.8, y: -1.2 }
+            ];
+            for (const gp of gridPts) {
+              drawArrow3D(
+                { x: gp.x, y: gp.y, z: LIGHT_Z },
+                { x: gp.x, y: gp.y, z: -2.85 },
+                basis,
+                'rgba(245, 158, 11, 0.45)',
+                1.4,
+                7
+              );
+            }
+
+            // Rayons parallèles rasants aux extrémités A et B de la barre
+            drawArrow3D({ x: geom.A.x, y: geom.A.y, z: LIGHT_Z }, geom.A, basis, 'rgba(218, 145, 50, 0.85)', 2.0, 8);
+            drawArrow3D({ x: geom.B.x, y: geom.B.y, z: LIGHT_Z }, geom.B, basis, 'rgba(218, 145, 50, 0.85)', 2.0, 8);
+          }
+
+          if (state.showLabels) {
+            const pLightLbl = project3D({ x: 0, y: sh + 0.25, z: LIGHT_Z }, basis);
+            drawPill(ctx3D, '☀ Source à l\'infini (rayons parallèles)', pLightLbl.sx, pLightLbl.sy, {
+              textColor: '#a8691a',
+              bgColor: 'rgba(255, 251, 235, 0.96)',
+              borderColor: 'rgba(218, 145, 50, 0.6)'
+            });
+          }
+        }
+
+        if (state.showRays) {
+          // Prolongement dans la zone d'ombre derrière la barre (de A et B jusqu'à l'écran A' et B')
+          drawLine3D(geom.A, geom.Ap, basis, 'rgba(70, 90, 76, 0.55)', 1.7, [5, 4]);
+          drawLine3D(geom.B, geom.Bp, basis, 'rgba(70, 90, 76, 0.55)', 1.7, [5, 4]);
+        }
+      }
+
+      // =========================================================================
+      // Spectateur devant l'écran (z = SPECTATOR_Z)
+      // =========================================================================
+      function drawSpectator(basis, geom) {
+        const eye = { x: 0, y: 0, z: SPECTATOR_Z };
+        const pEye = project3D(eye, basis);
+
+        // Lignes de regard du spectateur vers les extrémités de l'ombre A' et B'
+        if (state.showRays) {
+          drawLine3D(eye, geom.Ap, basis, 'rgba(47, 111, 191, 0.30)', 1.4, [4, 4]);
+          drawLine3D(eye, geom.Bp, basis, 'rgba(47, 111, 191, 0.30)', 1.4, [4, 4]);
+        }
+
+        drawLine3D({ x: 0, y: -0.35, z: eye.z }, { x: 0, y: -2.55, z: eye.z }, basis, '#94a39a', 2);
+
+        const pIris = project3D({ x: 0, y: 0, z: eye.z - 0.32 }, basis);
+        ctx3D.save();
+        ctx3D.beginPath();
+        ctx3D.arc(pEye.sx, pEye.sy, 13, 0, Math.PI * 2);
+        ctx3D.fillStyle = '#ffffff';
+        ctx3D.fill();
+        ctx3D.strokeStyle = '#1d3a25';
+        ctx3D.lineWidth = 2.2;
+        ctx3D.stroke();
+
+        ctx3D.beginPath();
+        ctx3D.arc(pIris.sx, pIris.sy, 5.5, 0, Math.PI * 2);
+        ctx3D.fillStyle = '#2f6fbf';
+        ctx3D.fill();
+        ctx3D.restore();
+
+        if (state.showLabels) {
+          drawPill(ctx3D, 'Spectateur', pEye.sx, pEye.sy - 26, {
+            textColor: '#1d3a25',
+            bgColor: 'rgba(255, 255, 255, 0.94)',
+            borderColor: '#94a39a'
+          });
+        }
+      }
+
+      // =========================================================================
+      // Écran translucide du théâtre d'ombres et ombre portée A'B'
+      // =========================================================================
+      function drawScreenAndShadow(basis, geom) {
+        const sw = 3.1;
+        const sh = 2.25;
+        const corners = [
+          { x: -sw, y: -sh, z: 0 },
+          { x:  sw, y: -sh, z: 0 },
+          { x:  sw, y:  sh, z: 0 },
+          { x: -sw, y:  sh, z: 0 }
+        ];
+        const projC = corners.map(c => project3D(c, basis));
+
+        ctx3D.save();
+        ctx3D.beginPath();
+        ctx3D.moveTo(projC[0].sx, projC[0].sy);
+        for (let i = 1; i < 4; i++) ctx3D.lineTo(projC[i].sx, projC[i].sy);
+        ctx3D.closePath();
+        ctx3D.fillStyle = state.hideBar
+          ? 'rgba(254, 243, 199, 0.93)'
+          : 'rgba(254, 249, 195, 0.46)';
+        ctx3D.fill();
+        ctx3D.strokeStyle = '#da9132';
+        ctx3D.lineWidth = 2.5;
+        ctx3D.stroke();
+        ctx3D.restore();
+
+        // Quadrillage discret de l'écran (pas = 1 m)
+        for (let gx = -3; gx <= 3; gx += 1) {
+          drawLine3D({ x: gx, y: -sh, z: 0 }, { x: gx, y: sh, z: 0 }, basis, 'rgba(218, 145, 50, 0.16)', 1);
+        }
+        for (let gy = -2; gy <= 2; gy += 1) {
+          drawLine3D({ x: -sw, y: gy, z: 0 }, { x: sw, y: gy, z: 0 }, basis, 'rgba(218, 145, 50, 0.16)', 1);
+        }
+
+        // Ombre portée A'B' sur l'écran
+        const pAp = project3D(geom.Ap, basis);
+        const pBp = project3D(geom.Bp, basis);
+
+        ctx3D.save();
+        // Pénombre lumineuse autour de l'ombre
+        ctx3D.strokeStyle = 'rgba(218, 145, 50, 0.32)';
+        ctx3D.lineWidth = 11;
+        ctx3D.lineCap = 'round';
+        ctx3D.beginPath();
+        ctx3D.moveTo(pAp.sx, pAp.sy);
+        ctx3D.lineTo(pBp.sx, pBp.sy);
+        ctx3D.stroke();
+
+        // Ombre nette A'B'
+        ctx3D.strokeStyle = '#262626';
+        ctx3D.lineWidth = 6.5;
+        ctx3D.beginPath();
+        ctx3D.moveTo(pAp.sx, pAp.sy);
+        ctx3D.lineTo(pBp.sx, pBp.sy);
+        ctx3D.stroke();
+
+        for (const pt of [pAp, pBp]) {
+          ctx3D.beginPath();
+          ctx3D.arc(pt.sx, pt.sy, 5.0, 0, Math.PI * 2);
+          ctx3D.fillStyle = '#111111';
+          ctx3D.fill();
+          ctx3D.strokeStyle = '#fde68a';
+          ctx3D.lineWidth = 1.6;
+          ctx3D.stroke();
+        }
+        ctx3D.restore();
+
+        if (state.showLabels) {
+          const topScreen = project3D({ x: 0, y: sh + 0.25, z: 0 }, basis);
+          drawPill(ctx3D, 'Écran du théâtre d\'ombres', topScreen.sx, topScreen.sy, {
+            textColor: '#8a5512',
+            bgColor: 'rgba(255, 251, 235, 0.95)',
+            borderColor: 'rgba(218, 145, 50, 0.55)'
+          });
+
+          const midP = {
+            x: (geom.Ap.x + geom.Bp.x) * 0.5,
+            y: (geom.Ap.y + geom.Bp.y) * 0.5,
+            z: 0
+          };
+          const pMid = project3D(midP, basis);
+          drawPill(ctx3D, `Ombre ℓ = ${fmtFr(geom.ell)} m`, pMid.sx, pMid.sy - 20, {
+            textColor: '#143c1e',
+            bgColor: 'rgba(254, 243, 199, 0.96)',
+            borderColor: 'rgba(218, 145, 50, 0.7)'
+          });
+        }
+      }
+
+      function drawOrientationSphere(basis, geom) {
+        if (!state.showSphere || state.hideBar) return;
+
+        const r = state.L * 0.5;
+        const zc = -BAR_DEPTH;
+        const steps = 64;
+
+        ctx3D.save();
+        ctx3D.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const a = (i / steps) * Math.PI * 2;
+          const pt = { x: r * Math.cos(a), y: r * Math.sin(a), z: zc };
+          const pr = project3D(pt, basis);
+          if (i === 0) ctx3D.moveTo(pr.sx, pr.sy);
+          else ctx3D.lineTo(pr.sx, pr.sy);
+        }
+        ctx3D.strokeStyle = 'rgba(47, 111, 191, 0.30)';
+        ctx3D.lineWidth = 1.4;
+        ctx3D.stroke();
+
+        ctx3D.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const a = (i / steps) * Math.PI * 2;
+          const pt = { x: r * Math.cos(a), y: 0, z: zc + r * Math.sin(a) };
+          const pr = project3D(pt, basis);
+          if (i === 0) ctx3D.moveTo(pr.sx, pr.sy);
+          else ctx3D.lineTo(pr.sx, pr.sy);
+        }
+        ctx3D.strokeStyle = 'rgba(91, 107, 96, 0.22)';
+        ctx3D.setLineDash([4, 4]);
+        ctx3D.lineWidth = 1.2;
+        ctx3D.stroke();
+
+        ctx3D.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const a = (i / steps) * Math.PI * 2;
+          const pt = { x: 0, y: r * Math.cos(a), z: zc + r * Math.sin(a) };
+          const pr = project3D(pt, basis);
+          if (i === 0) ctx3D.moveTo(pr.sx, pr.sy);
+          else ctx3D.lineTo(pr.sx, pr.sy);
+        }
+        ctx3D.stroke();
+
+        ctx3D.setLineDash([]);
+        ctx3D.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const th = (i / steps) * Math.PI * 2;
+          const pt = {
+            x: r * Math.cos(th) * Math.cos(geom.phi),
+            y: r * Math.cos(th) * Math.sin(geom.phi),
+            z: zc - r * Math.sin(th)
+          };
+          const pr = project3D(pt, basis);
+          if (i === 0) ctx3D.moveTo(pr.sx, pr.sy);
+          else ctx3D.lineTo(pr.sx, pr.sy);
+        }
+        ctx3D.strokeStyle = 'rgba(34, 139, 34, 0.32)';
+        ctx3D.lineWidth = 1.4;
+        ctx3D.stroke();
+
+        const pCenter = project3D({ x: 0, y: 0, z: zc }, basis);
+        ctx3D.beginPath();
+        ctx3D.arc(pCenter.sx, pCenter.sy, 3.6, 0, Math.PI * 2);
+        ctx3D.fillStyle = '#5b6b60';
+        ctx3D.fill();
+        ctx3D.restore();
+      }
+
+      function drawBarBehindScreen(basis, geom) {
+        if (state.hideBar) return;
+
+        drawOrientationSphere(basis, geom);
+
+        if (state.showTriangle && Math.abs(state.thetaDeg) > 1) {
+          drawLine3D(geom.A, geom.H, basis, 'rgba(34, 139, 34, 0.85)', 2.0, [4, 3]);
+          drawLine3D(geom.H, geom.B, basis, 'rgba(91, 107, 96, 0.75)', 1.8, [4, 3]);
+        }
+
+        const pA = project3D(geom.A, basis);
+        const pB = project3D(geom.B, basis);
+
+        ctx3D.save();
+        ctx3D.strokeStyle = 'rgba(20, 60, 30, 0.22)';
+        ctx3D.lineWidth = 10;
+        ctx3D.lineCap = 'round';
+        ctx3D.beginPath();
+        ctx3D.moveTo(pA.sx + 2, pA.sy + 3);
+        ctx3D.lineTo(pB.sx + 2, pB.sy + 3);
+        ctx3D.stroke();
+
+        ctx3D.strokeStyle = '#2f6fbf';
+        ctx3D.lineWidth = 8.5;
+        ctx3D.beginPath();
+        ctx3D.moveTo(pA.sx, pA.sy);
+        ctx3D.lineTo(pB.sx, pB.sy);
+        ctx3D.stroke();
+
+        ctx3D.strokeStyle = '#a9c6ea';
+        ctx3D.lineWidth = 2.2;
+        ctx3D.beginPath();
+        ctx3D.moveTo(pA.sx, pA.sy);
+        ctx3D.lineTo(pB.sx, pB.sy);
+        ctx3D.stroke();
+
+        const handles = [
+          { id: 'A', pt: pA, fill: '#1f4f8a' },
+          { id: 'B', pt: pB, fill: '#2f6fbf' }
+        ];
+        for (const h of handles) {
+          const isHot = camera.hoveredHandle === h.id ||
+                        (h.id === 'A' && camera.activeAction === 'dragBarA') ||
+                        (h.id === 'B' && camera.activeAction === 'dragBarB');
+          if (isHot) {
+            ctx3D.beginPath();
+            ctx3D.arc(h.pt.sx, h.pt.sy, 12, 0, Math.PI * 2);
+            ctx3D.fillStyle = 'rgba(47, 111, 191, 0.24)';
+            ctx3D.fill();
+          }
+          ctx3D.beginPath();
+          ctx3D.arc(h.pt.sx, h.pt.sy, isHot ? 7.5 : 6.0, 0, Math.PI * 2);
+          ctx3D.fillStyle = h.fill;
+          ctx3D.fill();
+          ctx3D.strokeStyle = '#ffffff';
+          ctx3D.lineWidth = 1.9;
+          ctx3D.stroke();
+        }
+        ctx3D.restore();
+
+        if (state.showLabels) {
+          const midBar = {
+            x: (geom.A.x + geom.B.x) * 0.5,
+            y: (geom.A.y + geom.B.y) * 0.5,
+            z: (geom.A.z + geom.B.z) * 0.5
+          };
+          const pMidBar = project3D(midBar, basis);
+          drawPill(
+            ctx3D,
+            `Barre L = ${fmtFr(state.L)} m (θ = ${fmtSignedDeg(state.thetaDeg)}, φ = ${fmtSignedDeg(state.phiDeg)})`,
+            pMidBar.sx,
+            pMidBar.sy + 26,
+            {
+              textColor: '#245a9e',
+              bgColor: 'rgba(239, 246, 255, 0.96)',
+              borderColor: 'rgba(47, 111, 191, 0.65)'
+            }
+          );
+        }
+      }
+
+      function renderScene3D() {
+        ctx3D.clearRect(0, 0, w3D, h3D);
+        const basis = getCameraBasis();
+        const geom = computeGeometry();
+
+        drawFloorGrid(basis);
+
+        if (basis.F.z >= 0) {
+          drawLightSourceAtInfinity(basis, geom);
+          drawBarBehindScreen(basis, geom);
+          drawScreenAndShadow(basis, geom);
+          drawSpectator(basis, geom);
+        } else {
+          drawSpectator(basis, geom);
+          drawScreenAndShadow(basis, geom);
+          drawBarBehindScreen(basis, geom);
+          drawLightSourceAtInfinity(basis, geom);
+        }
+      }
+
+      // =========================================================================
+      // Moniteur 2D de l'écran du théâtre d'ombres (rétroéclairé)
+      // =========================================================================
+      function renderScreenMonitor() {
+        const geom = computeGeometry();
+        ctxScreen.clearRect(0, 0, wScr, hScr);
+
+        const cx = wScr * 0.5;
+        const cy = hScr * 0.52;
+        const pxPerMeter = Math.min(wScr / 6.6, hScr / 4.2);
+
+        // Fond rétroéclairé chaud du théâtre d'ombres
+        const grad = ctxScreen.createRadialGradient(cx, cy, 12, cx, cy, Math.max(wScr, hScr) * 0.65);
+        grad.addColorStop(0, '#fef3c7');
+        grad.addColorStop(0.65, '#fde68a');
+        grad.addColorStop(1, '#da9132');
+        ctxScreen.fillStyle = grad;
+        ctxScreen.fillRect(0, 0, wScr, hScr);
+
+        ctxScreen.save();
+        ctxScreen.strokeStyle = 'rgba(146, 64, 14, 0.14)';
+        ctxScreen.lineWidth = 1;
+        for (let gx = -3; gx <= 3; gx++) {
+          const x = cx + gx * pxPerMeter;
+          ctxScreen.beginPath();
+          ctxScreen.moveTo(x, 10);
+          ctxScreen.lineTo(x, hScr - 10);
+          ctxScreen.stroke();
+        }
+        for (let gy = -2; gy <= 2; gy++) {
+          const y = cy - gy * pxPerMeter;
+          ctxScreen.beginPath();
+          ctxScreen.moveTo(10, y);
+          ctxScreen.lineTo(wScr - 10, y);
+          ctxScreen.stroke();
+        }
+
+        const ax = cx + geom.Ap.x * pxPerMeter;
+        const ay = cy - geom.Ap.y * pxPerMeter;
+        const bx = cx + geom.Bp.x * pxPerMeter;
+        const by = cy - geom.Bp.y * pxPerMeter;
+
+        // Halo de diffraction / pénombre douce
+        ctxScreen.strokeStyle = 'rgba(20, 60, 30, 0.22)';
+        ctxScreen.lineWidth = 13;
+        ctxScreen.lineCap = 'round';
+        ctxScreen.beginPath();
+        ctxScreen.moveTo(ax, ay);
+        ctxScreen.lineTo(bx, by);
+        ctxScreen.stroke();
+
+        // Ombre nette de la barre sur l'écran
+        ctxScreen.strokeStyle = '#1a1a1a';
+        ctxScreen.lineWidth = 5.5;
+        ctxScreen.beginPath();
+        ctxScreen.moveTo(ax, ay);
+        ctxScreen.lineTo(bx, by);
+        ctxScreen.stroke();
+
+        for (const [px, py, lbl] of [[ax, ay, "A'"], [bx, by, "B'"]]) {
+          ctxScreen.beginPath();
+          ctxScreen.arc(px, py, 4.0, 0, Math.PI * 2);
+          ctxScreen.fillStyle = '#111111';
+          ctxScreen.fill();
+          ctxScreen.fillStyle = '#6b430f';
+          ctxScreen.font = '700 11px sans-serif';
+          ctxScreen.fillText(lbl, px + 7, py - 5);
+        }
+
+        // Bandeau lisible en haut du moniteur
+        ctxScreen.fillStyle = 'rgba(28, 25, 23, 0.84)';
+        ctxScreen.fillRect(0, 0, wScr, 28);
+        ctxScreen.fillStyle = '#fde68a';
+        ctxScreen.font = '700 11.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctxScreen.textAlign = 'center';
+        ctxScreen.fillText(`Ombre ℓ = ${fmtFr(geom.ell)} m  |  L²/ℓ² observé = ${formatRatio(geom.ratioL2Ell2)}`, cx, 18);
+        ctxScreen.restore();
+      }
+
+      // =========================================================================
+      // Graphique Stéréologie : Convergence de L² / mean(ℓ²) vers la fraction attendue 3/2 (ou 2/1 en 2D)
+      // =========================================================================
+      function renderStereoRatioConvergence() {
+        ctxStereo.clearRect(0, 0, wSub, hSub);
+
+        const padL = 42;
+        const padR = 56;
+        const padT = 22;
+        const padB = 22;
+        const pw = Math.max(40, wSub - padL - padR);
+        const ph = Math.max(40, hSub - padT - padB);
+
+        const samples = state.stereoSamples;
+        const isoVal = state.isoMode === '3d' ? 1.5 : 2.0;
+        const expectedVal = state.aniso === 0 ? isoVal : 1 / theoreticalMoments().m2;
+        const fracStr = state.aniso === 0 ? (state.isoMode === '3d' ? '3/2' : '2') : expectedVal.toFixed(2).replace('.', ',');
+
+        let maxY = state.isoMode === '3d' ? 2.8 : 3.4;
+        if (state.aniso !== 0) maxY = Math.max(maxY, Math.min(6.5, 1.25 / theoreticalMoments().m2));
+        for (const s of samples) {
+          if (s.ratioMeanRunning > maxY) maxY = Math.min(6.5, s.ratioMeanRunning * 1.15);
+        }
+        const valToY = (v) => padT + ph - (Math.min(maxY, Math.max(0, v)) / maxY) * ph;
+
+        ctxStereo.save();
+        ctxStereo.strokeStyle = '#eef3ec';
+        ctxStereo.lineWidth = 1;
+        ctxStereo.fillStyle = '#5b6b60';
+        ctxStereo.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctxStereo.textAlign = 'right';
+        ctxStereo.textBaseline = 'middle';
+
+        const step = maxY <= 3.5 ? 0.5 : 1.0;
+        for (let v = 0; v <= maxY + 1e-6; v += step) {
+          const py = valToY(v);
+          ctxStereo.beginPath();
+          ctxStereo.moveTo(padL, py);
+          ctxStereo.lineTo(padL + pw, py);
+          ctxStereo.stroke();
+          ctxStereo.fillText(v.toFixed(1).replace('.', ','), padL - 6, py);
+        }
+
+        ctxStereo.strokeStyle = '#cfd9cb';
+        ctxStereo.lineWidth = 1.2;
+        ctxStereo.beginPath();
+        ctxStereo.moveTo(padL, padT);
+        ctxStereo.lineTo(padL, padT + ph);
+        ctxStereo.lineTo(padL + pw, padT + ph);
+        ctxStereo.stroke();
+
+        // Ligne attendue en fraction : 3/2 (en 3D) ou 2/1 (en 2D)
+        const yExp = valToY(expectedVal);
+        ctxStereo.setLineDash([5, 4]);
+        ctxStereo.strokeStyle = '#008080';
+        ctxStereo.lineWidth = 1.8;
+        ctxStereo.beginPath();
+        ctxStereo.moveTo(padL, yExp);
+        ctxStereo.lineTo(padL + pw, yExp);
+        ctxStereo.stroke();
+        ctxStereo.setLineDash([]);
+
+        ctxStereo.fillStyle = '#006666';
+        ctxStereo.font = '700 10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctxStereo.textAlign = 'left';
+        ctxStereo.textBaseline = 'middle';
+        ctxStereo.fillText(fracStr, padL + pw + 5, yExp);
+        if (state.aniso !== 0 && isoVal <= maxY) {
+          const yIso = valToY(isoVal);
+          ctxStereo.setLineDash([2, 4]);
+          ctxStereo.strokeStyle = '#94a39a';
+          ctxStereo.lineWidth = 1.2;
+          ctxStereo.beginPath();
+          ctxStereo.moveTo(padL, yIso);
+          ctxStereo.lineTo(padL + pw, yIso);
+          ctxStereo.stroke();
+          ctxStereo.setLineDash([]);
+          ctxStereo.fillStyle = '#5b6b60';
+          ctxStereo.fillText('isotrope', padL + pw + 5, yIso);
+        }
+
+        if (samples.length > 0) {
+          const n = samples.length;
+          const idxToX = (i) => padL + (n === 1 ? pw * 0.5 : (i / (n - 1)) * pw);
+
+          // Points observés individuels L² / ℓ²
+          for (let i = 0; i < n; i++) {
+            const obs = samples[i].ratioObs;
+            if (obs <= maxY) {
+              const px = idxToX(i);
+              const py = valToY(obs);
+              ctxStereo.beginPath();
+              ctxStereo.arc(px, py, i === n - 1 ? 4.5 : 2.3, 0, Math.PI * 2);
+              ctxStereo.fillStyle = i === n - 1 ? '#da9132' : 'rgba(218, 145, 50, 0.35)';
+              ctxStereo.fill();
+            }
+          }
+
+          // Courbe du rapport moyen cumulé L² / mean(ℓ²)
+          ctxStereo.beginPath();
+          samples.forEach((s, i) => {
+            const px = idxToX(i);
+            const py = valToY(s.ratioMeanRunning);
+            if (i === 0) ctxStereo.moveTo(px, py);
+            else ctxStereo.lineTo(px, py);
+          });
+          ctxStereo.strokeStyle = '#228b22';
+          ctxStereo.lineWidth = 2.4;
+          ctxStereo.stroke();
+        }
+
+        ctxStereo.fillStyle = '#2c4a34';
+        ctxStereo.font = '600 10.5px sans-serif';
+        ctxStereo.textAlign = 'left';
+        ctxStereo.textBaseline = 'top';
+        ctxStereo.fillText(`L² / moy(ℓ²) (vert) → ${fracStr} · points : L²/ℓ² de chaque tirage`, padL + 4, 4);
+        ctxStereo.restore();
+      }
+
+      // =========================================================================
+      // Mise à jour globale
+      // =========================================================================
+      function updateAll() {
+        const geom = computeGeometry();
+
+        valTheta.textContent = fmtSignedDeg(state.thetaDeg);
+        valPhi.textContent = fmtSignedDeg(state.phiDeg);
+
+        badgeProj.textContent = `Ombre ℓ = ${fmtFr(geom.ell)} m (φ = ${fmtSignedDeg(state.phiDeg)})`;
+
+        const nS = state.stereoSamples.length;
+        const lastS = nS > 0 ? state.stereoSamples[nS - 1] : null;
+        const currentMeanRatio = lastS ? lastS.ratioMeanRunning : null;
+        const expFrac = state.isoMode === '3d' ? '3/2' : '2/1';
+
+        sCountSub.textContent = `N = ${nS} tirage${nS > 1 ? 's' : ''}`;
+        sRatioObs.textContent = formatRatio(geom.ratioL2Ell2);
+        sRatioMean.textContent = currentMeanRatio === null ? '—' : fmtFr(currentMeanRatio);
+        sRatioMeanSub.textContent = state.aniso === 0 ? `Converge vers ${expFrac}` : `Converge vers ${fmtFr(1 / theoreticalMoments().m2)}`;
+        const mom = theoreticalMoments();
+        if (state.aniso === 0) {
+          sRatioExp.textContent = expFrac;
+          sRatioExpSub.textContent = state.isoMode === '3d' ? '= 1,50 en 3D isotrope' : '= 2,00 en 2D isotrope';
+        } else {
+          sRatioExp.textContent = fmtFr(1 / mom.m2);
+          sRatioExpSub.textContent = `et non ${expFrac} (isotrope)`;
+        }
+        valAniso.textContent = anisoLabel();
+        const facLin = state.isoMode === '3d' ? 4 / Math.PI : Math.PI / 2;
+        const facQuad = state.isoMode === '3d' ? 1.5 : 2.0;
+        const limLin = facLin * mom.m1 * state.L;
+        const limQuad = Math.sqrt(facQuad * mom.m2) * state.L;
+        const pct = (x) => (x >= state.L ? '+' : '−') + fmtFr(Math.abs(100 * (x / state.L - 1)), 0) + ' %';
+        if (state.aniso === 0) {
+          anisoNote.className = 'aniso-note ok';
+          anisoNote.textContent = 'Orientations isotropes : les facteurs 4/π et 3/2 (π/2 et 2 en 2D) sont justes, les deux estimations tendent vers L.';
+        } else {
+          anisoNote.className = 'aniso-note';
+          anisoNote.textContent = `Orientations non isotropes : les facteurs calculés pour l'isotropie ne conviennent plus. `
+            + `L estimée (linéaire) tend vers ${fmtFr(limLin)} m (${pct(limLin)}), `
+            + `L estimée (quadratique) vers ${fmtFr(limQuad)} m (${pct(limQuad)}), au lieu de ${fmtFr(state.L)} m.`;
+        }
+
+        sLTrue.textContent = state.hideBar ? 'Masquée' : `${fmtFr(state.L)} m`;
+        sFactorSub.textContent = state.isoMode === '3d' ? '(4/π) × moy(ℓ), 4/π ≈ 1,273' : '(π/2) × moy(ℓ), π/2 ≈ 1,571';
+        document.getElementById('sMeanEllSub').textContent = state.isoMode === '3d'
+          ? 'En moyenne πL/4 ≈ 0,785 L'
+          : 'En moyenne 2L/π ≈ 0,637 L';
+        document.getElementById('sQuadSub').textContent = state.isoMode === '3d' ? '√(3/2 × moy(ℓ²))' : '√(2 × moy(ℓ²))';
+        btnRandom3D.textContent = state.isoMode === '3d' ? 'Orientation aléatoire (S²)' : 'Orientation aléatoire (S¹)';
+        if (lastS) {
+          sMeanEll.textContent = `${fmtFr(lastS.meanEllRunning)} m`;
+          sLHat.textContent = `${fmtFr(lastS.lHatRunning)} m`;
+          document.getElementById('sLHatQuad').textContent = `${fmtFr(lastS.lHatQuadRunning)} m`;
+        } else {
+          sMeanEll.textContent = '—';
+          sLHat.textContent = '—';
+          document.getElementById('sLHatQuad').textContent = '—';
+        }
+
+        renderScreenMonitor();
+        renderStereoRatioConvergence();
+      }
+
+      function resizeCanvases() {
+        dpr = window.devicePixelRatio || 1;
+
+        const r3 = sceneWrapper.getBoundingClientRect();
+        w3D = Math.max(240, Math.floor(r3.width));
+        h3D = Math.max(240, Math.floor(r3.height));
+        sceneCanvas.width = Math.floor(w3D * dpr);
+        sceneCanvas.height = Math.floor(h3D * dpr);
+        ctx3D.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const rs = screenWrapper.getBoundingClientRect();
+        wScr = Math.max(200, Math.floor(rs.width));
+        hScr = Math.max(130, Math.floor(rs.height));
+        screenCanvas.width = Math.floor(wScr * dpr);
+        screenCanvas.height = Math.floor(hScr * dpr);
+        ctxScreen.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const rp = plotStereoWrapper.getBoundingClientRect();
+        if (rp.width > 50 && rp.height > 50) {
+          wSub = Math.floor(rp.width);
+          hSub = Math.floor(rp.height);
+        }
+        plotStereo.width = Math.floor(wSub * dpr);
+        plotStereo.height = Math.floor(hSub * dpr);
+        ctxStereo.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        updateAll();
+      }
+
+      // =========================================================================
+      // Orientation directe de la barre en 3D à la souris
+      // =========================================================================
+      function hitTestBarHandle(mx, my) {
+        if (state.hideBar) return null;
+        const basis = getCameraBasis();
+        const geom = computeGeometry();
+        const pA = project3D(geom.A, basis);
+        const pB = project3D(geom.B, basis);
+        const dB = Math.hypot(mx - pB.sx, my - pB.sy);
+        const dA = Math.hypot(mx - pA.sx, my - pA.sy);
+        if (dB < 18 && dB <= dA) return 'B';
+        if (dA < 18) return 'A';
+        return null;
+      }
+
+      function rotateBarFromDrag(dx, dy, signEnd) {
+        const basis = getCameraBasis();
+        const geom = computeGeometry();
+        const speed = 0.011;
+
+        let ux = geom.ux + signEnd * (dx * basis.R.x - dy * basis.U.x) * speed;
+        let uy = geom.uy + signEnd * (dx * basis.R.y - dy * basis.U.y) * speed;
+        let uz = geom.uz + signEnd * (dx * basis.R.z - dy * basis.U.z) * speed;
+
+        const norm = Math.hypot(ux, uy, uz) || 1;
+        ux /= norm;
+        uy /= norm;
+        uz /= norm;
+
+        let thetaDeg = Math.round((Math.asin(Math.max(-1, Math.min(1, -uz))) * 180) / Math.PI);
+        thetaDeg = Math.max(-89, Math.min(89, thetaDeg));
+
+        const horiz = Math.hypot(ux, uy);
+        let phiDeg = state.phiDeg;
+        if (horiz > 1e-3) {
+          phiDeg = Math.round((Math.atan2(uy, ux) * 180) / Math.PI);
+        }
+
+        state.thetaDeg = thetaDeg;
+        state.phiDeg = phiDeg;
+        sliderTheta.value = String(thetaDeg);
+        sliderPhi.value = String(phiDeg);
+        updateAll();
+      }
+
+      // =========================================================================
+      // Événements UI
+      // =========================================================================
+      // Remise à zéro : aucun tirage (l'orientation réglée à la main n'est pas un tirage aléatoire)
+      function resetAndRecordCurrent() {
+        state.stereoSamples = [];
+      }
+
+      sliderTheta.addEventListener('input', () => {
+        state.thetaDeg = parseInt(sliderTheta.value, 10);
+        updateAll();
+      });
+
+      sliderPhi.addEventListener('input', () => {
+        state.phiDeg = parseInt(sliderPhi.value, 10);
+        updateAll();
+      });
+
+      btnHideBar.addEventListener('click', () => {
+        state.hideBar = !state.hideBar;
+        btnHideBar.textContent = state.hideBar ? 'Révéler la barre' : 'Masquer la barre';
+        btnHideBar.classList.toggle('active', state.hideBar);
+        camera.hoveredHandle = null;
+        updateAll();
+      });
+
+      btnRandom3D.addEventListener('click', () => addStereoBatch(1));
+
+      iso3DBtn.addEventListener('click', () => {
+        state.isoMode = '3d';
+        iso3DBtn.classList.add('active');
+        iso2DBtn.classList.remove('active');
+        resetAndRecordCurrent();
+        updateAll();
+      });
+
+      iso2DBtn.addEventListener('click', () => {
+        state.isoMode = '2d';
+        iso2DBtn.classList.add('active');
+        iso3DBtn.classList.remove('active');
+        resetAndRecordCurrent();
+        updateAll();
+      });
+
+      sliderAniso.addEventListener('input', () => {
+        state.aniso = parseInt(sliderAniso.value, 10);
+        resetAndRecordCurrent();
+        updateAll();
+      });
+
+      btnSample1.addEventListener('click', () => addStereoBatch(1));
+      btnSample50.addEventListener('click', () => addStereoBatch(50));
+      btnSampleReset.addEventListener('click', () => {
+        resetAndRecordCurrent();
+        updateAll();
+      });
+
+      btnSampleAuto.addEventListener('click', () => {
+        if (state.stereoAutoTimer) {
+          clearInterval(state.stereoAutoTimer);
+          state.stereoAutoTimer = null;
+          btnSampleAuto.textContent = 'Auto : OFF';
+          btnSampleAuto.classList.remove('running');
+        } else {
+          addStereoBatch(1);
+          state.stereoAutoTimer = setInterval(() => addStereoBatch(1), 220);
+          btnSampleAuto.textContent = 'Auto : ON';
+          btnSampleAuto.classList.add('running');
+        }
+      });
+
+      function setPreset(name) {
+        const p = PRESETS[name];
+        if (!p) return;
+        camera.targetYaw = p.yaw;
+        camera.targetPitch = p.pitch;
+        camera.targetDist = p.dist;
+        for (const k of Object.keys(viewButtons)) {
+          viewButtons[k].classList.toggle('active', k === name);
+        }
+      }
+
+      viewButtons.view3D.addEventListener('click', () => setPreset('view3D'));
+      viewButtons.viewObserver.addEventListener('click', () => setPreset('viewObserver'));
+      viewButtons.viewProfile.addEventListener('click', () => setPreset('viewProfile'));
+      viewButtons.viewTop.addEventListener('click', () => setPreset('viewTop'));
+
+      btnRecenter.addEventListener('click', () => {
+        camera.targetPanX = 0;
+        camera.targetPanY = 0;
+        camera.targetDist = DEFAULT_DIST;
+      });
+
+      chkAutoRotate.addEventListener('change', (e) => { state.autoRotate = e.target.checked; });
+      chkLight.addEventListener('change', (e) => { state.showLight = e.target.checked; });
+      chkSphere.addEventListener('change', (e) => { state.showSphere = e.target.checked; });
+      chkRays.addEventListener('change', (e) => { state.showRays = e.target.checked; });
+      chkTriangle.addEventListener('change', (e) => { state.showTriangle = e.target.checked; });
+      chkLabels.addEventListener('change', (e) => { state.showLabels = e.target.checked; });
+
+      sceneCanvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      sceneCanvas.addEventListener('pointerdown', (e) => {
+        sceneCanvas.setPointerCapture(e.pointerId);
+        const rect = sceneCanvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+
+        camera.lastX = e.clientX;
+        camera.lastY = e.clientY;
+
+        if (e.button === 0 && !e.shiftKey) {
+          const hit = hitTestBarHandle(mx, my);
+          if (hit === 'B') {
+            camera.activeAction = 'dragBarB';
+            sceneCanvas.classList.add('dragging-bar');
+            return;
+          }
+          if (hit === 'A') {
+            camera.activeAction = 'dragBarA';
+            sceneCanvas.classList.add('dragging-bar');
+            return;
+          }
+        }
+
+        const isPan = e.button === 2 || e.button === 1 || e.shiftKey;
+        camera.activeAction = isPan ? 'pan' : 'rotate';
+      });
+
+      sceneCanvas.addEventListener('pointermove', (e) => {
+        const rect = sceneCanvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+
+        if (!camera.activeAction) {
+          const hit = hitTestBarHandle(mx, my);
+          camera.hoveredHandle = hit;
+          sceneCanvas.classList.toggle('hover-bar', hit !== null);
+          return;
+        }
+
+        const dx = e.clientX - camera.lastX;
+        const dy = e.clientY - camera.lastY;
+        camera.lastX = e.clientX;
+        camera.lastY = e.clientY;
+
+        if (camera.activeAction === 'dragBarB') {
+          rotateBarFromDrag(dx, dy, 1);
+          return;
+        }
+        if (camera.activeAction === 'dragBarA') {
+          rotateBarFromDrag(dx, dy, -1);
+          return;
+        }
+
+        if (camera.activeAction === 'pan') {
+          camera.targetPanX += dx;
+          camera.targetPanY += dy;
+        } else {
+          camera.targetYaw += dx * 0.008;
+          camera.targetPitch = Math.max(-1.50, Math.min(1.50, camera.targetPitch + dy * 0.008));
+          for (const k of Object.keys(viewButtons)) {
+            viewButtons[k].classList.remove('active');
+          }
+        }
+      });
+
+      function stopPointer() {
+        camera.activeAction = null;
+        sceneCanvas.classList.remove('dragging-bar');
+      }
+      sceneCanvas.addEventListener('pointerup', stopPointer);
+      sceneCanvas.addEventListener('pointercancel', stopPointer);
+
+      sceneCanvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const factor = e.deltaY > 0 ? 1.08 : 0.92;
+        camera.targetDist = Math.max(4.5, Math.min(22.0, camera.targetDist * factor));
+      }, { passive: false });
+
+      window.addEventListener('resize', resizeCanvases);
+
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.1, (now - lastTime) / 1000);
+        lastTime = now;
+
+        if (state.autoRotate && !camera.activeAction) {
+          camera.targetYaw += dt * 0.35;
+        }
+
+        const smooth = 1 - Math.exp(-12 * dt);
+        camera.yaw += (camera.targetYaw - camera.yaw) * smooth;
+        camera.pitch += (camera.targetPitch - camera.pitch) * smooth;
+        camera.dist += (camera.targetDist - camera.dist) * smooth;
+        camera.panX += (camera.targetPanX - camera.panX) * smooth;
+        camera.panY += (camera.targetPanY - camera.panY) * smooth;
+
+        renderScene3D();
+        requestAnimationFrame(loop);
+      }
+
+      resetAndRecordCurrent();
+      resizeCanvases();
+      updateAll();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
