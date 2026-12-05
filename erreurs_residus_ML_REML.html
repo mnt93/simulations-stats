@@ -1,0 +1,2191 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vraisemblance : erreurs, résidus et estimateurs de σ² (β connus, ML, REML)</title>
+  <style>
+    :root {
+      --bg: #f6f8f5;
+      --card: #ffffff;
+      --border: #dfe6dc;
+      --text: #143c1e;
+      --muted: #5b6b60;
+      --primary: #228b22;
+      --primary-hover: #1c741c;
+      --err-green: #228b22;
+      --ml-orange: #da9132;
+      --res-red: #cd5c5c;
+      --accent-soft: #e9f7e9;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 18px;
+    }
+
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header h1 {
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: #143c1e;
+    }
+
+    .tag-plusloin {
+      display: inline-block;
+      background: #cc6600;
+      color: #ffffff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+      letter-spacing: 0.02em;
+    }
+
+    header p {
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .badge {
+      background: var(--accent-soft);
+      color: var(--primary);
+      border: 1px solid #c9e3c4;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .controls {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .select-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    select.n-select {
+      appearance: none;
+      background-color: #ffffff;
+      background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6b60' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      background-size: 15px;
+      border: 1px solid #cfd9cb;
+      border-radius: 8px;
+      padding: 7px 34px 7px 12px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    select.n-select:hover {
+      border-color: var(--primary);
+    }
+
+    select.n-select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(34, 139, 34, 0.18);
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+
+    .btn:hover {
+      background: #eef3ec;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-auto.running {
+      background: #fbeeee;
+      border-color: #efc4c4;
+      color: #a94444;
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Grille principale : graphique de gauche + graphique des méthodes à droite */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1.22fr 1fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 1020px) {
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .canvas-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-sm {
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      border-radius: 6px;
+    }
+
+    .draw-counter {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: #eef3ec;
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      width: 100%;
+      height: 455px;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 8px;
+    }
+
+    .tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: rgba(20, 60, 30, 0.95);
+      color: #f6f8f5;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.79rem;
+      line-height: 1.45;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.12s, transform 0.12s;
+      z-index: 20;
+      white-space: nowrap;
+    }
+
+    .tooltip.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch {
+      width: 14px;
+      height: 3.5px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .swatch-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--primary);
+      display: inline-block;
+    }
+
+    /* Section inférieure d'indicateurs numériques */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 1020px) {
+      .bottom-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stats-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .stats-card h2 {
+      font-size: 0.78rem;
+
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 700;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+
+    .var-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .var-card {
+      background: #f6f8f5;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+    }
+
+    .var-card.v0 {
+      border-top: 3px solid var(--err-green);
+    }
+
+    .var-card.vml {
+      border-top: 3px solid var(--ml-orange);
+    }
+
+    .var-card.vreml {
+      border-top: 3px solid var(--res-red);
+    }
+
+    .stat-title {
+      font-size: 0.72rem;
+
+      letter-spacing: 0.03em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .stat-value {
+      font-size: 1.02rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+
+    .stat-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .eq-bar {
+      background: var(--accent-soft);
+      border: 1px solid #c9e3c4;
+      border-radius: 8px;
+      padding: 8px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+    }
+
+    .res-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .res-table th,
+    .res-table td {
+      padding: 4.5px 8px;
+      text-align: right;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .res-table th:first-child,
+    .res-table td:first-child {
+      text-align: left;
+      font-weight: 600;
+    }
+
+    .res-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .err-text {
+      color: var(--err-green);
+      font-weight: 600;
+    }
+
+    .res-text {
+      color: var(--res-red);
+      font-weight: 600;
+    }
+
+    /* Menu contextuel (clic droit sur le graphique) */
+    .context-menu {
+      position: fixed;
+      background: #ffffff;
+      border: 1px solid #cfd9cb;
+      border-radius: 10px;
+      box-shadow: 0 12px 28px rgba(20, 60, 30, 0.18);
+      padding: 6px;
+      min-width: 225px;
+      z-index: 1000;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .context-menu.open {
+      display: flex;
+    }
+
+    .context-menu-header {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      padding: 6px 10px 4px;
+    }
+
+    .context-menu-item {
+      border: none;
+      background: transparent;
+      text-align: left;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 500;
+    }
+
+    .context-menu-item:hover {
+      background: #eef3ec;
+    }
+
+    .context-menu-item.active {
+      background: var(--accent-soft);
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .context-menu-sep {
+      height: 1px;
+      background: var(--border);
+      margin: 4px 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <span class="tag-plusloin">Pour aller plus loin — La vraisemblance</span>
+        <h1>Erreurs ε<sub>i</sub>, résidus e<sub>i</sub> et trois estimateurs de σ²</h1>
+        <p>Modèle : y<sub>i</sub> = β<sub>0</sub> + β<sub>1</sub>x<sub>i</sub> + ε<sub>i</sub> avec β<sub>0</sub> = β<sub>1</sub> = 0 (vraie droite y = 0) et ε<sub>i</sub> ~ 𝒩(0 ; 1), donc σ² = 1. Une observation par x (x = 1, …, n).</p>
+      </div>
+      <span class="badge" id="badgeCount">n = 3 observations (x = 1, 2, 3)</span>
+    </header>
+
+    <div class="controls">
+      <div class="control-group">
+        <label class="select-label" for="pointCountSelect">
+          Nombre de points n (1 par x) :
+          <select id="pointCountSelect" class="n-select">
+            <option value="2">2 points (x = 1, 2)</option>
+            <option value="3" selected>3 points (x = 1, 2, 3)</option>
+            <option value="4">4 points (x = 1, 2, 3, 4)</option>
+            <option value="5">5 points (x = 1, …, 5)</option>
+            <option value="10">10 points (x = 1, …, 10)</option>
+            <option value="20">20 points (x = 1, …, 20)</option>
+          </select>
+        </label>
+
+        <label class="checkbox-label">
+          <input type="checkbox" id="toggleErrorLabels" checked />
+          <span>Valeurs des erreurs ε<sub>i</sub> (vert)</span>
+        </label>
+        <label class="checkbox-label">
+          <input type="checkbox" id="toggleResidualLabels" checked />
+          <span>Valeurs des résidus e<sub>i</sub> (rouge)</span>
+        </label>
+      </div>
+
+      <div class="control-group">
+        <button type="button" class="btn btn-primary" id="btnDraw">Nouveau tirage</button>
+        <button type="button" class="btn" id="btnBatch50">+50 tirages</button>
+        <button type="button" class="btn btn-auto" id="btnAuto">Animation auto : OFF</button>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      <!-- Graphique de gauche : Tirage N(0,1), droite de régression, erreurs & résidus + encart barres -->
+      <div class="canvas-card">
+        <div class="card-header-row">
+          <span class="card-title">Tirage courant : erreurs ε<sub>i</sub> (vert) et résidus e<sub>i</sub> (rouge)</span>
+          <span style="font-size:0.76rem; color:var(--muted);">Clic droit : choisir n · Glisser un point : modifier y<sub>i</sub> (tirage alors exclu des moyennes)</span>
+        </div>
+        <div class="canvas-wrapper" id="leftWrapper">
+          <canvas id="simCanvas"></canvas>
+          <div class="tooltip" id="leftTooltip"></div>
+        </div>
+        <div class="legend">
+          <span class="legend-item"><span class="swatch-dot" style="background:#2f6fbf;"></span><span>Observation (x<sub>i</sub>, y<sub>i</sub>)</span></span>
+          <span class="legend-item"><span class="swatch" style="background:#008080;"></span><span>Droite des moindres carrés ŷ = b<sub>0</sub> + b<sub>1</sub>x</span></span>
+          <span class="legend-item"><span class="swatch" style="background:#228b22;"></span><span>Erreur ε<sub>i</sub> = écart à la vraie droite y = 0</span></span>
+          <span class="legend-item"><span class="swatch" style="background:#cd5c5c;"></span><span>Résidu e<sub>i</sub> = y<sub>i</sub> − ŷ<sub>i</sub> (écart à la droite estimée)</span></span>
+        </div>
+      </div>
+
+      <!-- Graphique de droite : X = 3 méthodes, Y = variance des tirages + traits de variance moyenne -->
+      <div class="canvas-card">
+        <div class="card-header-row">
+          <span class="card-title">Estimations de σ² sur tous les tirages</span>
+          <div class="card-actions">
+            <span class="draw-counter" id="drawCounter">Tirages : 1</span>
+            <button type="button" class="btn btn-sm" id="btnResetHistory">Réinitialiser</button>
+          </div>
+        </div>
+        <div class="canvas-wrapper" id="rightWrapper">
+          <canvas id="varHistoryCanvas"></canvas>
+          <div class="tooltip" id="rightTooltip"></div>
+        </div>
+        <div class="legend">
+          <span class="legend-item"><span class="swatch" style="background:#143c1e; height:3.5px;"></span><span>Trait horizontal : variance moyenne empirique</span></span>
+          <span class="legend-item"><span class="swatch" style="background:#143c1e;"></span><span>Vraie valeur σ² = 1</span></span>
+          <span class="legend-item"><span class="swatch" style="background:#143c1e; width:3px; height:12px;"></span><span>Barre verticale : moyenne ± 1 écart-type</span></span>
+          <span class="legend-item"><span class="swatch-dot" style="border:2px solid #143c1e;"></span><span>Tirage courant</span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panneau récapitulatif inférieur -->
+    <div class="bottom-grid">
+      <div class="stats-card">
+        <h2 id="panelTitle">Synthèse des estimateurs de σ² (n = 3)</h2>
+        <div class="eq-bar">
+          <span><strong>Droite des moindres carrés :</strong> <span id="statEquation">ŷ = 0,000 + 0,000 x</span></span>
+          <span id="statSums" style="color:var(--muted); font-variant-numeric:tabular-nums;">Σε² = 0,000 | SCR = 0,000</span>
+        </div>
+
+        <div class="var-grid-3">
+          <div class="var-card v0">
+            <div class="stat-title">β<sub>0</sub>, β<sub>1</sub> connus (Σε<sub>i</sub>² / n)</div>
+            <div class="stat-value" id="statVar0">0,000</div>
+            <div class="stat-sub" id="statMeanVar0">Moyenne : 0,000 (E = 1,00)</div>
+            <div class="stat-sub" id="statSd0">Écart-type : —</div>
+          </div>
+          <div class="var-card vml">
+            <div class="stat-title">ML (SCR / n)</div>
+            <div class="stat-value" id="statVarML">0,000</div>
+            <div class="stat-sub" id="statMeanVarML">Moyenne : 0,000 (E = 0,33)</div>
+            <div class="stat-sub" id="statSdML">Écart-type : —</div>
+          </div>
+          <div class="var-card vreml">
+            <div class="stat-title">REML (SCR / (n − 2))</div>
+            <div class="stat-value" id="statVarREML">0,000</div>
+            <div class="stat-sub" id="statMeanVarREML">Moyenne : 0,000 (E = 1,00)</div>
+            <div class="stat-sub" id="statSdREML">Écart-type : —</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-card">
+        <h2>Détail des observations du tirage courant</h2>
+        <table class="res-table">
+          <thead>
+            <tr>
+              <th>x<sub>i</sub></th>
+              <th>y<sub>i</sub> = erreur ε<sub>i</sub></th>
+              <th>Ajusté ŷ<sub>i</sub></th>
+              <th>Résidu e<sub>i</sub></th>
+            </tr>
+          </thead>
+          <tbody id="resTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Menu contextuel au clic droit -->
+  <div class="context-menu" id="contextMenu" role="menu">
+    <div class="context-menu-header">Nombre de points n (1 par x)</div>
+    <button type="button" class="context-menu-item" data-n="2"><span>2 points (x = 1, 2)</span><span class="check"></span></button>
+    <button type="button" class="context-menu-item active" data-n="3"><span>3 points (x = 1, 2, 3)</span><span class="check">✓</span></button>
+    <button type="button" class="context-menu-item" data-n="4"><span>4 points (x = 1, …, 4)</span><span class="check"></span></button>
+    <button type="button" class="context-menu-item" data-n="5"><span>5 points (x = 1, …, 5)</span><span class="check"></span></button>
+    <button type="button" class="context-menu-item" data-n="10"><span>10 points (x = 1, …, 10)</span><span class="check"></span></button>
+    <button type="button" class="context-menu-item" data-n="20"><span>20 points (x = 1, …, 20)</span><span class="check"></span></button>
+    <div class="context-menu-sep"></div>
+    <button type="button" class="context-menu-item" data-action="redraw"><span>Nouveau tirage 𝒩(0 ; 1)</span></button>
+    <button type="button" class="context-menu-item" data-action="batch50"><span>Ajouter +50 tirages</span></button>
+  </div>
+
+  <script>
+    (() => {
+      // Canevas gauche
+      const canvas = document.getElementById("simCanvas");
+      const ctx = canvas.getContext("2d");
+      const leftWrapper = document.getElementById("leftWrapper");
+      const leftTooltip = document.getElementById("leftTooltip");
+
+      // Canevas droit (3 méthodes en X, variances en Y, traits de moyenne)
+      const rightCanvas = document.getElementById("varHistoryCanvas");
+      const rCtx = rightCanvas.getContext("2d");
+      const rightWrapper = document.getElementById("rightWrapper");
+      const rightTooltip = document.getElementById("rightTooltip");
+
+      const contextMenu = document.getElementById("contextMenu");
+      const pointCountSelect = document.getElementById("pointCountSelect");
+      const badgeCount = document.getElementById("badgeCount");
+      const panelTitle = document.getElementById("panelTitle");
+      const drawCounter = document.getElementById("drawCounter");
+
+      const btnDraw = document.getElementById("btnDraw");
+      const btnBatch50 = document.getElementById("btnBatch50");
+      const btnResetHistory = document.getElementById("btnResetHistory");
+      const btnAuto = document.getElementById("btnAuto");
+      const toggleErrorLabels = document.getElementById("toggleErrorLabels");
+      const toggleResidualLabels = document.getElementById("toggleResidualLabels");
+
+      const statEquation = document.getElementById("statEquation");
+      const statSums = document.getElementById("statSums");
+      const statVar0 = document.getElementById("statVar0");
+      const statVarML = document.getElementById("statVarML");
+      const statVarREML = document.getElementById("statVarREML");
+      const statMeanVar0 = document.getElementById("statMeanVar0");
+      const statMeanVarML = document.getElementById("statMeanVarML");
+      const statMeanVarREML = document.getElementById("statMeanVarREML");
+      const resTableBody = document.getElementById("resTableBody");
+
+      // Paramètres du modèle : N points (2 à 5), 1 par abscisse x = 1..N
+      let numPoints = 3;
+      const yMin = -3.6;
+      const yMax = 3.6;
+      let ERROR_OFFSET_PX = -11;
+
+      let points = [];
+      let stats = null;
+
+      // Historique des tirages : [{ id, var0, varML, varREML, jitter }]
+      let drawHistory = [];
+      let nextDrawId = 1;
+      let prevMeanVars = { var0: 0, varML: 0, varREML: 0 };
+
+      // État d'animation
+      let animStart = 0;
+      const animDuration = 680;
+      let isAnimating = false;
+      let prevReg = { b0: 0, b1: 0 };
+      let prevVars = { var0: 0, varML: 0, varREML: 0 };
+
+      // État d'auto-lecture
+      let autoInterval = null;
+
+      // État d'interaction souris (gauche)
+      let hoveredIndex = -1;
+      let draggingIndex = -1;
+      let hoveredBar = null;
+      let insetBarRects = [];
+
+      // État d'interaction souris (droite)
+      let rightDotHitboxes = []; // { drawIdx, methodKey, x, y, val }
+      let rightMeanHitboxes = []; // { methodKey, x1, x2, y, meanVal, expectedVal }
+      let hoveredRightTarget = null;
+
+      function getXValues() {
+        return Array.from({ length: numPoints }, (_, i) => i + 1);
+      }
+
+      // Nombre au format français : virgule décimale et vrai signe moins
+      function fx(val, dec) {
+        if (val === null || val === undefined || Number.isNaN(val)) return "—";
+        const v = Math.abs(val) < 1e-12 ? 0 : val;
+        const str = v.toFixed(dec).replace(".", ",");
+        return str.charAt(0) === "-" ? "−" + str.slice(1) : str;
+      }
+
+      function cleanZero(val) {
+        return Math.abs(val) < 1e-9 ? 0 : val;
+      }
+
+      // Générateur N(0,1) via Box-Muller
+      function randn() {
+        let u = 0, v = 0;
+        while (u === 0) u = Math.random();
+        while (v === 0) v = Math.random();
+        return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+      }
+
+      // Calculs statistiques pour un échantillon donné
+      function computeStats(pts) {
+        const n = pts.length;
+        const meanX = pts.reduce((acc, p) => acc + p.x, 0) / n;
+        const meanY = pts.reduce((acc, p) => acc + p.y, 0) / n;
+
+        let sxx = 0;
+        let sxy = 0;
+        let sct = 0;
+        let sse0 = 0;
+
+        for (const p of pts) {
+          const dx = p.x - meanX;
+          const dy = p.y - meanY;
+          sxx += dx * dx;
+          sxy += dx * dy;
+          sct += dy * dy;
+          sse0 += p.y * p.y;
+        }
+
+        const b1 = cleanZero(sxx > 0 ? sxy / sxx : 0);
+        const b0 = cleanZero(meanY - b1 * meanX);
+
+        let scr = 0;
+        let sce = 0;
+        const enriched = pts.map((p) => {
+          const yHat = cleanZero(b0 + b1 * p.x);
+          const err = cleanZero(p.y);
+          const res = cleanZero(p.y - yHat);
+          scr += res * res;
+          sce += (yHat - meanY) * (yHat - meanY);
+          return { ...p, yHat, err, res };
+        });
+
+        const var0 = cleanZero(sse0 / n);
+        const varML = cleanZero(scr / n);
+        const varREML = n > 2 ? cleanZero(scr / (n - 2)) : null;
+        const r2 = cleanZero(sct > 1e-12 ? sce / sct : 0);
+
+        return {
+          n,
+          meanX,
+          b0,
+          b1,
+          sse0: cleanZero(sse0),
+          sct: cleanZero(sct),
+          sce: cleanZero(sce),
+          scr: cleanZero(scr),
+          var0,
+          varML,
+          varREML,
+          r2,
+          points: enriched
+        };
+      }
+
+      // Moyennes et écarts-types sur les tirages aléatoires (les tirages modifiés à la main sont exclus)
+      function computeHistoryMeans() {
+        const valid = drawHistory.filter((d) => !d.manual);
+        const count = valid.length;
+        const manualCount = drawHistory.length - count;
+        if (count === 0) {
+          return { count: 0, manualCount, meanVar0: 0, meanVarML: 0, meanVarREML: null, sd0: null, sdML: null, sdREML: null };
+        }
+        const meanSd = (vals) => {
+          const k = vals.length;
+          if (k === 0) return { m: null, sd: null };
+          const m = vals.reduce((a, v) => a + v, 0) / k;
+          const sd = k > 1 ? Math.sqrt(vals.reduce((a, v) => a + (v - m) * (v - m), 0) / (k - 1)) : null;
+          return { m, sd };
+        };
+        const r0 = meanSd(valid.map((d) => d.var0));
+        const rML = meanSd(valid.map((d) => d.varML));
+        const rREML = meanSd(valid.filter((d) => d.varREML !== null).map((d) => d.varREML));
+        return {
+          count,
+          manualCount,
+          meanVar0: r0.m,
+          meanVarML: rML.m,
+          meanVarREML: rREML.m,
+          sd0: r0.sd,
+          sdML: rML.sd,
+          sdREML: rREML.sd
+        };
+      }
+
+      // Écarts-types théoriques (σ² = 1) : Σε²/n ~ χ²(n)/n ; SCR ~ χ²(n − 2)
+      function theoreticalSd(key, n) {
+        if (key === "var0") return Math.sqrt(2 / n);
+        if (key === "varML") return Math.sqrt(2 * (n - 2)) / n;
+        return n > 2 ? Math.sqrt(2 / (n - 2)) : null;
+      }
+
+      function removeManualDraws() {
+        drawHistory = drawHistory.filter((d) => !d.manual);
+      }
+
+      function updatePanels() {
+        if (!stats) return;
+        const means = computeHistoryMeans();
+        const xListStr = getXValues().join(", ");
+
+        badgeCount.textContent = stats.n <= 5
+          ? `n = ${stats.n} observations (x = ${xListStr})`
+          : `n = ${stats.n} observations (x = 1, …, ${stats.n})`;
+        panelTitle.textContent = `Synthèse des estimateurs de σ² (n = ${stats.n})`;
+        drawCounter.textContent = means.manualCount > 0
+          ? `Tirages : ${means.count} (+ 1 modifié, hors moyennes)`
+          : `Tirages : ${means.count}`;
+
+        const sign = stats.b1 >= 0 ? "+" : "−";
+        statEquation.textContent = `ŷ = ${fx(stats.b0, 3)} ${sign} ${fx(Math.abs(stats.b1), 3)} x`;
+        statSums.textContent = `Σε² = ${fx(stats.sse0, 3)} | SCR = ${fx(stats.scr, 3)}`;
+
+        const expML = (stats.n - 2) / stats.n;
+
+        statVar0.textContent = fx(stats.var0, 3);
+        statMeanVar0.textContent = `Moyenne : ${fx(means.meanVar0, 3)} (E = 1,00)`;
+        const sdTxt = (sd, key) => {
+          const th = theoreticalSd(key, stats.n);
+          return `Écart-type : ${sd === null ? "—" : fx(sd, 3)} (théorique ${th === null ? "—" : fx(th, 2)})`;
+        };
+        document.getElementById("statSd0").textContent = sdTxt(means.sd0, "var0");
+        document.getElementById("statSdML").textContent = sdTxt(means.sdML, "varML");
+        document.getElementById("statSdREML").textContent = stats.n > 2 ? sdTxt(means.sdREML, "varREML") : "Écart-type : —";
+
+        statVarML.textContent = fx(stats.varML, 3);
+        statMeanVarML.textContent = `Moyenne : ${fx(means.meanVarML, 3)} (E = ${fx(expML, 2)})`;
+
+        if (stats.varREML !== null && means.meanVarREML !== null) {
+          statVarREML.textContent = fx(stats.varREML, 3);
+          statMeanVarREML.textContent = `Moyenne : ${fx(means.meanVarREML, 3)} (E = 1,00)`;
+        } else {
+          statVarREML.textContent = "Indéfini";
+          statMeanVarREML.textContent = "ddl = n − 2 = 0";
+        }
+
+        resTableBody.innerHTML = stats.points
+          .map((pt) => {
+            const errSign = pt.err > 0 ? "+" : "";
+            const resSign = pt.res > 0 ? "+" : "";
+            return `
+              <tr>
+                <td>x = ${pt.x}</td>
+                <td class="err-text">${errSign}${fx(pt.err, 3)}</td>
+                <td>${fx(pt.yHat, 3)}</td>
+                <td class="res-text">${resSign}${fx(pt.res, 3)}</td>
+              </tr>
+            `;
+          })
+          .join("");
+      }
+
+      // Décalage horizontal déterministe pour disperser légèrement les points d'un même tirage
+      function deterministicJitter(index) {
+        const phi = 0.61803398875;
+        return ((index * phi) % 1) * 2 - 1; // dans [-1, +1]
+      }
+
+      function setPointCount(n) {
+        const clamped = [2, 3, 4, 5, 10, 20].includes(n) ? n : 3;
+        numPoints = clamped;
+        pointCountSelect.value = String(clamped);
+
+        contextMenu.querySelectorAll(".context-menu-item[data-n]").forEach((btn) => {
+          const itemN = parseInt(btn.dataset.n, 10);
+          const isMatch = itemN === clamped;
+          btn.classList.toggle("active", isMatch);
+          const checkSpan = btn.querySelector(".check");
+          if (checkSpan) checkSpan.textContent = isMatch ? "✓" : "";
+        });
+
+        // Réinitialise l'historique car N (et donc le biais ML) a changé
+        drawHistory = [];
+        nextDrawId = 1;
+        generateNewDraw(true);
+      }
+
+      function sampleOneSet() {
+        const xVals = getXValues();
+        return xVals.map((x, idx) => {
+          const y = randn(); // valeur non tronquée (seul l'affichage est limité)
+          return { x, y, index: idx };
+        });
+      }
+
+      function generateNewDraw(animate = true) {
+        removeManualDraws();
+        const oldMeans = computeHistoryMeans();
+        prevMeanVars = {
+          var0: oldMeans.meanVar0,
+          varML: oldMeans.meanVarML,
+          varREML: oldMeans.meanVarREML !== null ? oldMeans.meanVarREML : 0
+        };
+
+        if (stats) {
+          prevReg = { b0: stats.b0, b1: stats.b1 };
+          prevVars = {
+            var0: stats.var0,
+            varML: stats.varML,
+            varREML: stats.varREML !== null ? stats.varREML : 0
+          };
+        }
+
+        points = sampleOneSet();
+        stats = computeStats(points);
+
+        const nextId = nextDrawId++;
+        drawHistory.push({
+          id: nextId,
+          var0: stats.var0,
+          varML: stats.varML,
+          varREML: stats.varREML,
+          jitter: deterministicJitter(nextId)
+        });
+
+        updatePanels();
+
+        if (animate) {
+          animStart = performance.now();
+          isAnimating = true;
+          requestAnimationFrame(renderLoop);
+        } else {
+          isAnimating = false;
+          renderBoth(1);
+        }
+      }
+
+      function addBatchDraws(count) {
+        removeManualDraws();
+        const oldMeans = computeHistoryMeans();
+        prevMeanVars = {
+          var0: oldMeans.meanVar0,
+          varML: oldMeans.meanVarML,
+          varREML: oldMeans.meanVarREML !== null ? oldMeans.meanVarREML : 0
+        };
+
+        if (stats) {
+          prevReg = { b0: stats.b0, b1: stats.b1 };
+          prevVars = {
+            var0: stats.var0,
+            varML: stats.varML,
+            varREML: stats.varREML !== null ? stats.varREML : 0
+          };
+        }
+
+        for (let i = 0; i < count; i++) {
+          const pts = sampleOneSet();
+          const st = computeStats(pts);
+          const nextId = nextDrawId++;
+          drawHistory.push({
+            id: nextId,
+            var0: st.var0,
+            varML: st.varML,
+            varREML: st.varREML,
+            jitter: deterministicJitter(nextId)
+          });
+          if (i === count - 1) {
+            points = pts;
+            stats = st;
+          }
+        }
+
+        updatePanels();
+        animStart = performance.now();
+        isAnimating = true;
+        requestAnimationFrame(renderLoop);
+      }
+
+      // =========================================================
+      // RENDU DU GRAPHIQUE DE GAUCHE
+      // =========================================================
+      function getLeftLayout() {
+        const rect = leftWrapper.getBoundingClientRect();
+        const width = rect.width;
+        const height = rect.height;
+        const margin = { top: 24, right: 20, bottom: 40, left: 106 };
+        const plotLeft = margin.left;
+        const plotRight = width - margin.right;
+        const plotTop = margin.top;
+        const plotBottom = height - margin.bottom;
+
+        const insetWidth = Math.min(212, Math.max(176, (plotRight - plotLeft) * 0.34));
+        const insetHeight = 166;
+        const insetBox = {
+          x: plotRight - insetWidth - 10,
+          y: plotTop + 10,
+          w: insetWidth,
+          h: insetHeight
+        };
+
+        const firstXPx = plotLeft + 62;
+        const lastXPx = Math.max(firstXPx + 80, insetBox.x - 44);
+        const stepXPx = (lastXPx - firstXPx) / Math.max(1, numPoints - 1);
+        ERROR_OFFSET_PX = -Math.min(11, Math.max(4, stepXPx * 0.22));
+
+        const xToPx = (x) => firstXPx + (x - 1) * stepXPx;
+        const pxToX = (px) => 1 + (px - firstXPx) / stepXPx;
+        const yToPx = (y) =>
+          plotBottom - ((y - yMin) / (yMax - yMin)) * (plotBottom - plotTop);
+        const pxToY = (py) =>
+          yMin + ((plotBottom - py) / (plotBottom - plotTop)) * (yMax - yMin);
+
+        return {
+          width,
+          height,
+          plotLeft,
+          plotRight,
+          plotTop,
+          plotBottom,
+          insetBox,
+          xToPx,
+          pxToX,
+          yToPx,
+          pxToY
+        };
+      }
+
+      function easeOutCubic(t) {
+        return 1 - Math.pow(1 - t, 3);
+      }
+
+      function drawRoundedRect(context, x, y, w, h, r) {
+        context.beginPath();
+        context.moveTo(x + r, y);
+        context.lineTo(x + w - r, y);
+        context.quadraticCurveTo(x + w, y, x + w, y + r);
+        context.lineTo(x + w, y + h - r);
+        context.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        context.lineTo(x + r, y + h);
+        context.quadraticCurveTo(x, y + h, x, y + h - r);
+        context.lineTo(x, y + r);
+        context.quadraticCurveTo(x, y, x + r, y);
+        context.closePath();
+      }
+
+      function drawInsetBarChart(layout, easedGlobal) {
+        const { insetBox } = layout;
+        const { x, y, w, h } = insetBox;
+
+        const curVar0 = prevVars.var0 + (stats.var0 - prevVars.var0) * easedGlobal;
+        const curVarML = prevVars.varML + (stats.varML - prevVars.varML) * easedGlobal;
+        const targetREML = stats.varREML !== null ? stats.varREML : 0;
+        const curVarREML = prevVars.varREML + (targetREML - prevVars.varREML) * easedGlobal;
+
+        const maxVal = Math.max(
+          1.45,
+          stats.var0 * 1.22,
+          stats.varML * 1.22,
+          (stats.varREML || 0) * 1.22
+        );
+        const scaleMax = Math.ceil(maxVal * 2) / 2;
+
+        ctx.save();
+        ctx.shadowColor = "rgba(20, 60, 30, 0.08)";
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 3;
+        drawRoundedRect(ctx, x, y, w, h, 9);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
+        ctx.fill();
+        ctx.shadowColor = "transparent";
+        ctx.strokeStyle = "#cfd9cb";
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+
+        ctx.fillStyle = "#143c1e";
+        ctx.font = "700 10.5px sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillText("Tirage courant", x + 10, y + 8);
+
+        const chartLeft = x + 30;
+        const chartRight = x + w - 10;
+        const chartTop = y + 28;
+        const chartBottom = y + h - 24;
+        const chartW = chartRight - chartLeft;
+        const chartH = chartBottom - chartTop;
+
+        const valToBarY = (v) => chartBottom - (Math.min(v, scaleMax) / scaleMax) * chartH;
+
+        ctx.font = "9.5px sans-serif";
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        const tickStep = scaleMax <= 2.5 ? 0.5 : 1.0;
+        for (let tv = 0; tv <= scaleMax + 1e-6; tv += tickStep) {
+          const ty = valToBarY(tv);
+          ctx.beginPath();
+          ctx.moveTo(chartLeft, ty);
+          ctx.lineTo(chartRight, ty);
+          ctx.strokeStyle = tv === 0 ? "#94a39a" : "#eef3ec";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.fillStyle = "#5b6b60";
+          ctx.fillText(fx(tv, 1), chartLeft - 4, ty);
+        }
+
+        if (1.0 <= scaleMax) {
+          const sigmaY = valToBarY(1.0);
+          ctx.beginPath();
+          ctx.setLineDash([3, 3]);
+          ctx.moveTo(chartLeft, sigmaY);
+          ctx.lineTo(chartRight, sigmaY);
+          ctx.strokeStyle = "#143c1e";
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        const bars = [
+          { key: "var0", label: "β connus", val: curVar0, color: "#228b22", isNA: false },
+          { key: "varML", label: "ML", val: curVarML, color: "#da9132", isNA: false },
+          { key: "varREML", label: "REML", val: curVarREML, color: "#cd5c5c", isNA: stats.varREML === null }
+        ];
+
+        const slotW = chartW / 3;
+        const barW = Math.min(30, slotW * 0.58);
+        insetBarRects = [];
+
+        bars.forEach((b, i) => {
+          const cx = chartLeft + slotW * (i + 0.5);
+          const bx = cx - barW / 2;
+          const isBarHovered = hoveredBar === b.key;
+
+          if (!b.isNA) {
+            const by = valToBarY(b.val);
+            const bh = Math.max(1, chartBottom - by);
+            ctx.fillStyle = b.color;
+            ctx.globalAlpha = isBarHovered ? 1 : 0.88;
+            ctx.beginPath();
+            ctx.roundRect(bx, by, barW, bh, [3, 3, 0, 0]);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+
+            ctx.fillStyle = b.color;
+            ctx.font = "700 9.5px sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "bottom";
+            ctx.fillText(fx(b.val, 2), cx, by - 2);
+          } else {
+            ctx.fillStyle = "#94a39a";
+            ctx.font = "600 9px sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "bottom";
+            ctx.fillText("N/A", cx, chartBottom - 4);
+          }
+
+          ctx.fillStyle = "#2c4a34";
+          ctx.font = "600 9.2px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "top";
+          ctx.fillText(b.label, cx, chartBottom + 5);
+
+          insetBarRects.push({
+            key: b.key,
+            x: bx - 4,
+            y: chartTop,
+            w: barW + 8,
+            h: chartBottom - chartTop + 18
+          });
+        });
+
+        ctx.restore();
+      }
+
+      function drawLeftScene(globalT) {
+        if (!stats) return;
+        const layout = getLeftLayout();
+        const { width, height, plotLeft, plotRight, plotTop, plotBottom, xToPx, pxToX, yToPx } = layout;
+
+        ctx.clearRect(0, 0, width, height);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(plotLeft, plotTop, plotRight - plotLeft, plotBottom - plotTop);
+
+        // Courbe de densité N(0,1)
+        const bellBaseX = plotLeft - 10;
+        const bellMaxWidth = 50;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(bellBaseX, yToPx(yMin));
+        const steps = 120;
+        for (let s = 0; s <= steps; s++) {
+          const yVal = yMin + (s / steps) * (yMax - yMin);
+          const pdf = Math.exp(-0.5 * yVal * yVal);
+          ctx.lineTo(bellBaseX - pdf * bellMaxWidth, yToPx(yVal));
+        }
+        ctx.lineTo(bellBaseX, yToPx(yMax));
+        ctx.closePath();
+        ctx.fillStyle = "rgba(47, 111, 191, 0.10)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(47, 111, 191, 0.55)";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = "#5b6b60";
+        ctx.font = "600 10.5px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("N(0, 1)", bellBaseX - bellMaxWidth * 0.5, plotTop - 8);
+        ctx.restore();
+
+        // Grille horizontale
+        ctx.save();
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        for (let yTick = -3; yTick <= 3; yTick++) {
+          const py = yToPx(yTick);
+          ctx.beginPath();
+          ctx.moveTo(plotLeft, py);
+          ctx.lineTo(plotRight, py);
+          if (yTick === 0) {
+            ctx.strokeStyle = "#5b6b60";
+            ctx.lineWidth = 1.6;
+          } else {
+            ctx.strokeStyle = "#eef3ec";
+            ctx.lineWidth = 1;
+          }
+          ctx.stroke();
+
+          ctx.fillStyle = yTick === 0 ? "#143c1e" : "#5b6b60";
+          ctx.font = yTick === 0 ? "700 11.5px sans-serif" : "11.5px sans-serif";
+          ctx.fillText(yTick.toString(), plotLeft - 14, py);
+        }
+        ctx.restore();
+
+        // Repères verticaux x = 1..N
+        const xVals = getXValues();
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        const showTick = (xv) => numPoints <= 10 || xv === 1 || xv % 5 === 0;
+        for (const xv of xVals) {
+          const px = xToPx(xv);
+          ctx.beginPath();
+          ctx.moveTo(px, plotTop);
+          ctx.lineTo(px, plotBottom);
+          ctx.strokeStyle = "#dfe6dc";
+          ctx.setLineDash([4, 4]);
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = "#143c1e";
+          ctx.font = "600 12.5px sans-serif";
+          if (numPoints <= 5) {
+            ctx.fillText(`x = ${xv}`, px, plotBottom + 11);
+          } else if (showTick(xv)) {
+            ctx.font = "600 11px sans-serif";
+            ctx.fillText(String(xv), px, plotBottom + 11);
+          }
+        }
+        ctx.restore();
+
+        ctx.strokeStyle = "#cfd9cb";
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(plotLeft, plotTop, plotRight - plotLeft, plotBottom - plotTop);
+
+        // Étiquette de la vraie droite y = 0
+        ctx.save();
+        ctx.fillStyle = "#143c1e";
+        ctx.font = "600 10.5px sans-serif";
+        ctx.textAlign = "right";
+        ctx.textBaseline = "top";
+        ctx.fillText("vraie droite y = 0", plotRight - 6, yToPx(0) + 4);
+        ctx.restore();
+
+        // Droite des moindres carrés
+        const easedGlobal = easeOutCubic(globalT);
+        const currB0 = prevReg.b0 + (stats.b0 - prevReg.b0) * easedGlobal;
+        const currB1 = prevReg.b1 + (stats.b1 - prevReg.b1) * easedGlobal;
+
+        const regX1 = pxToX(plotLeft + 12);
+        const regX2 = pxToX(plotRight - 12);
+        const regY1 = currB0 + currB1 * regX1;
+        const regY2 = currB0 + currB1 * regX2;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(plotLeft, plotTop, plotRight - plotLeft, plotBottom - plotTop);
+        ctx.clip();
+        ctx.beginPath();
+        ctx.moveTo(xToPx(regX1), yToPx(regY1));
+        ctx.lineTo(xToPx(regX2), yToPx(regY2));
+        ctx.strokeStyle = "#008080";
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+        ctx.restore();
+
+        // Erreurs (vert, décalées), résidus (rouge) et points
+        const showErrLabels = toggleErrorLabels.checked && numPoints <= 5;
+        const showResLabels = toggleResidualLabels.checked && numPoints <= 5;
+        const nTotal = stats.points.length;
+        const zeroPy = yToPx(0);
+
+        stats.points.forEach((pt, idx) => {
+          const staggerSpan = 0.28;
+          const startRatio = (idx / Math.max(1, nTotal)) * staggerSpan;
+          const localRaw = Math.max(0, Math.min(1, (globalT - startRatio) / (1 - staggerSpan)));
+          const localT = globalT >= 1 ? 1 : easeOutCubic(localRaw);
+
+          const startPx = bellBaseX;
+          const targetPx = xToPx(pt.x);
+          const curPx = startPx + (targetPx - startPx) * localT;
+          const errPx = curPx + ERROR_OFFSET_PX;
+          const clampV = (v) => Math.max(yMin + 0.05, Math.min(yMax - 0.05, v));
+          const curPy = yToPx(clampV(pt.y));
+
+          const yHatAtCur = currB0 + currB1 * pt.x;
+          const yHatPy = yToPx(clampV(yHatAtCur));
+
+          const isHovered = idx === hoveredIndex || idx === draggingIndex;
+          const errColor = "#228b22";
+          const resColor = "#cd5c5c";
+
+          if (localT > 0.25) {
+            const segAlpha = Math.min(1, (localT - 0.25) / 0.75);
+
+            // Segment vert (erreur vraie)
+            const errEndPy = zeroPy + (curPy - zeroPy) * segAlpha;
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(errPx, zeroPy);
+            ctx.lineTo(errPx, errEndPy);
+            ctx.strokeStyle = errColor;
+            ctx.lineWidth = isHovered ? 3.6 : 2.4;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(errPx - 4, zeroPy);
+            ctx.lineTo(errPx + 4, zeroPy);
+            ctx.strokeStyle = errColor;
+            ctx.lineWidth = 1.7;
+            ctx.stroke();
+
+            if (localT > 0.85) {
+              ctx.beginPath();
+              ctx.setLineDash([2, 2]);
+              ctx.moveTo(errPx, curPy);
+              ctx.lineTo(curPx, curPy);
+              ctx.strokeStyle = "rgba(34, 139, 34, 0.65)";
+              ctx.lineWidth = 1.2;
+              ctx.stroke();
+              ctx.setLineDash([]);
+            }
+
+            if (showErrLabels && localT > 0.85) {
+              const midErrPy = (curPy + zeroPy) / 2;
+              ctx.font = isHovered ? "700 10.5px sans-serif" : "600 10px sans-serif";
+              ctx.fillStyle = errColor;
+              ctx.textAlign = "right";
+              ctx.textBaseline = "middle";
+              const signStr = pt.err > 0 ? "+" : "";
+              ctx.fillText(`ε${pt.x}=${signStr}${fx(pt.err, 2)}`, errPx - 5, midErrPy);
+            }
+            ctx.restore();
+
+            // Segment rouge (résidu)
+            const resEndPy = yHatPy + (curPy - yHatPy) * segAlpha;
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(curPx, yHatPy);
+            ctx.lineTo(curPx, resEndPy);
+            ctx.strokeStyle = resColor;
+            ctx.lineWidth = isHovered ? 3.6 : 2.4;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(curPx - 5, yHatPy);
+            ctx.lineTo(curPx + 5, yHatPy);
+            ctx.strokeStyle = resColor;
+            ctx.lineWidth = 1.7;
+            ctx.stroke();
+
+            if (showResLabels && localT > 0.85) {
+              const midResPy = (curPy + yHatPy) / 2;
+              ctx.font = isHovered ? "700 10.5px sans-serif" : "600 10px sans-serif";
+              ctx.fillStyle = resColor;
+              ctx.textAlign = "left";
+              ctx.textBaseline = "middle";
+              const signStr = pt.res > 0 ? "+" : "";
+              ctx.fillText(`e${pt.x}=${signStr}${fx(pt.res, 2)}`, curPx + 7, midResPy);
+            }
+            ctx.restore();
+          }
+
+          // Point d'observation
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(curPx, curPy, isHovered ? 8 : 6.2, 0, Math.PI * 2);
+          ctx.fillStyle = isHovered ? "#245a9e" : "#2f6fbf";
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = "#ffffff";
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        drawInsetBarChart(layout, easedGlobal);
+      }
+
+      // =========================================================
+      // RENDU DU GRAPHIQUE DE DROITE (3 MÉTHODES EN X, VARIANCE EN Y, TRAITS MOYENS)
+      // =========================================================
+      function drawRightScene(globalT) {
+        const rect = rightWrapper.getBoundingClientRect();
+        const width = rect.width;
+        const height = rect.height;
+        const margin = { top: 24, right: 24, bottom: 48, left: 54 };
+        const plotLeft = margin.left;
+        const plotRight = width - margin.right;
+        const plotTop = margin.top;
+        const plotBottom = height - margin.bottom;
+        const plotW = plotRight - plotLeft;
+        const plotH = plotBottom - plotTop;
+
+        rCtx.clearRect(0, 0, width, height);
+
+        rCtx.fillStyle = "#ffffff";
+        rCtx.fillRect(plotLeft, plotTop, plotW, plotH);
+
+        const means = computeHistoryMeans();
+        const easedGlobal = easeOutCubic(globalT);
+
+        // Détermination dynamique de l'échelle Y (variance >= 0)
+        let maxVarObserved = 2.2;
+        for (const d of drawHistory) {
+          if (d.var0 > maxVarObserved) maxVarObserved = d.var0;
+          if (d.varML > maxVarObserved) maxVarObserved = d.varML;
+          if (d.varREML !== null && d.varREML > maxVarObserved) maxVarObserved = d.varREML;
+        }
+        const yVarMax = Math.ceil(maxVarObserved * 1.12 * 2) / 2;
+        const valToPy = (v) => plotBottom - (v / yVarMax) * plotH;
+
+        // Grille horizontale
+        const tickStep = yVarMax <= 3 ? 0.5 : yVarMax <= 6 ? 1.0 : 2.0;
+        rCtx.save();
+        rCtx.font = "11.5px sans-serif";
+        rCtx.textAlign = "right";
+        rCtx.textBaseline = "middle";
+        for (let tv = 0; tv <= yVarMax + 1e-6; tv += tickStep) {
+          const py = valToPy(tv);
+          rCtx.beginPath();
+          rCtx.moveTo(plotLeft, py);
+          rCtx.lineTo(plotRight, py);
+          rCtx.strokeStyle = tv === 0 ? "#94a39a" : "#eef3ec";
+          rCtx.lineWidth = tv === 0 ? 1.4 : 1;
+          rCtx.stroke();
+
+          rCtx.fillStyle = "#5b6b60";
+          rCtx.fillText(fx(tv, 1), plotLeft - 8, py);
+        }
+
+        // Titre axe Y
+        rCtx.save();
+        rCtx.translate(16, (plotTop + plotBottom) / 2);
+        rCtx.rotate(-Math.PI / 2);
+        rCtx.textAlign = "center";
+        rCtx.textBaseline = "middle";
+        rCtx.fillStyle = "#2c4a34";
+        rCtx.font = "600 12px sans-serif";
+        rCtx.fillText("Estimation de σ²", 0, 0);
+        rCtx.restore();
+        rCtx.restore();
+
+        // Ligne théorique σ² = 1.0
+        if (1.0 <= yVarMax) {
+          const sigmaPy = valToPy(1.0);
+          rCtx.save();
+          rCtx.beginPath();
+          rCtx.setLineDash([5, 4]);
+          rCtx.moveTo(plotLeft, sigmaPy);
+          rCtx.lineTo(plotRight, sigmaPy);
+          rCtx.strokeStyle = "#143c1e";
+          rCtx.lineWidth = 1.5;
+          rCtx.stroke();
+          rCtx.setLineDash([]);
+
+          rCtx.fillStyle = "#143c1e";
+          rCtx.font = "700 10.5px sans-serif";
+          rCtx.textAlign = "left";
+          rCtx.textBaseline = "top";
+          rCtx.fillText("σ² = 1", plotLeft + 5, sigmaPy + 3);
+          rCtx.restore();
+        }
+
+        // Définition des 3 colonnes en X
+        const methods = [
+          {
+            key: "var0",
+            label: "β0, β1 connus",
+            subLabel: "Σε² / n",
+            color: "#228b22",
+            fillRgba: "rgba(34, 139, 34, 0.30)",
+            meanVal: means.meanVar0,
+            prevMean: prevMeanVars.var0,
+            expectedVal: 1.0,
+            isNA: false
+          },
+          {
+            key: "varML",
+            label: "ML",
+            subLabel: "SCR / n",
+            color: "#da9132",
+            fillRgba: "rgba(218, 145, 50, 0.38)",
+            meanVal: means.meanVarML,
+            prevMean: prevMeanVars.varML,
+            expectedVal: (numPoints - 2) / numPoints,
+            isNA: false
+          },
+          {
+            key: "varREML",
+            label: "REML",
+            subLabel: "SCR / (n − 2)",
+            color: "#cd5c5c",
+            fillRgba: "rgba(205, 92, 92, 0.32)",
+            meanVal: means.meanVarREML,
+            prevMean: prevMeanVars.varREML,
+            expectedVal: numPoints > 2 ? 1.0 : null,
+            isNA: numPoints <= 2
+          }
+        ];
+
+        const colW = plotW / 3;
+        const jitterSpread = Math.min(28, colW * 0.24);
+        const traitHalfW = Math.min(44, colW * 0.36);
+
+        rightDotHitboxes = [];
+        rightMeanHitboxes = [];
+
+        methods.forEach((m, colIdx) => {
+          const cx = plotLeft + colW * (colIdx + 0.5);
+
+          // Séparateur vertical léger entre colonnes
+          if (colIdx > 0) {
+            rCtx.save();
+            rCtx.beginPath();
+            rCtx.moveTo(plotLeft + colW * colIdx, plotTop);
+            rCtx.lineTo(plotLeft + colW * colIdx, plotBottom);
+            rCtx.strokeStyle = "#eef3ec";
+            rCtx.lineWidth = 1;
+            rCtx.stroke();
+            rCtx.restore();
+          }
+
+          // Libellés de l'axe X (les 3 méthodes)
+          rCtx.save();
+          rCtx.textAlign = "center";
+          rCtx.textBaseline = "top";
+          rCtx.fillStyle = m.color;
+          rCtx.font = "700 12.5px sans-serif";
+          rCtx.fillText(m.label, cx, plotBottom + 10);
+
+          rCtx.fillStyle = "#5b6b60";
+          rCtx.font = "10.5px sans-serif";
+          rCtx.fillText(m.subLabel, cx, plotBottom + 27);
+          rCtx.restore();
+
+          if (m.isNA) {
+            rCtx.save();
+            rCtx.fillStyle = "#94a39a";
+            rCtx.font = "600 11px sans-serif";
+            rCtx.textAlign = "center";
+            rCtx.textBaseline = "middle";
+            rCtx.fillText("Indéfini (n = 2)", cx, (plotTop + plotBottom) / 2);
+            rCtx.restore();
+            return;
+          }
+
+          // 1. Points de variance pour chaque tirage
+          drawHistory.forEach((entry, dIdx) => {
+            const val = entry[m.key];
+            if (val === null || val === undefined) return;
+
+            const isLatest = dIdx === drawHistory.length - 1;
+            const px = cx + entry.jitter * jitterSpread;
+            const py = valToPy(val);
+
+            const isDotHovered =
+              hoveredRightTarget &&
+              hoveredRightTarget.type === "dot" &&
+              hoveredRightTarget.drawIdx === dIdx &&
+              hoveredRightTarget.methodKey === m.key;
+
+            rCtx.save();
+            if (entry.manual) {
+              // Tirage modifié à la main : cercle vide, exclu des moyennes
+              rCtx.beginPath();
+              rCtx.arc(px, py, isDotHovered ? 7.5 : 6, 0, Math.PI * 2);
+              rCtx.fillStyle = "#ffffff";
+              rCtx.fill();
+              rCtx.lineWidth = 2;
+              rCtx.setLineDash([2, 2]);
+              rCtx.strokeStyle = m.color;
+              rCtx.stroke();
+              rCtx.setLineDash([]);
+            } else if (isLatest) {
+              // Animation douce du point du tirage courant
+              const scale = 0.6 + 0.4 * easedGlobal;
+              rCtx.beginPath();
+              rCtx.arc(px, py, (isDotHovered ? 7.5 : 5.8) * scale, 0, Math.PI * 2);
+              rCtx.fillStyle = m.color;
+              rCtx.fill();
+              rCtx.lineWidth = 2;
+              rCtx.strokeStyle = "#143c1e";
+              rCtx.stroke();
+            } else {
+              rCtx.beginPath();
+              rCtx.arc(px, py, isDotHovered ? 5.8 : 3.8, 0, Math.PI * 2);
+              rCtx.fillStyle = isDotHovered ? m.color : m.fillRgba;
+              rCtx.fill();
+              if (isDotHovered) {
+                rCtx.lineWidth = 1.5;
+                rCtx.strokeStyle = "#143c1e";
+                rCtx.stroke();
+              }
+            }
+            rCtx.restore();
+
+            rightDotHitboxes.push({
+              drawIdx: dIdx,
+              drawId: entry.id,
+              methodKey: m.key,
+              methodLabel: m.label,
+              x: px,
+              y: py,
+              val,
+              manual: !!entry.manual
+            });
+          });
+
+          // 2a. Barre verticale : moyenne ± 1 écart-type des estimations
+          const sdVal = m.key === "var0" ? means.sd0 : m.key === "varML" ? means.sdML : means.sdREML;
+          if (sdVal !== null && m.meanVal !== null) {
+            const wx = cx + traitHalfW + 10;
+            const yTop = valToPy(Math.min(yVarMax, m.meanVal + sdVal));
+            const yBot = valToPy(Math.max(0, m.meanVal - sdVal));
+            rCtx.save();
+            rCtx.strokeStyle = m.color;
+            rCtx.lineWidth = 2.4;
+            rCtx.beginPath();
+            rCtx.moveTo(wx, yTop);
+            rCtx.lineTo(wx, yBot);
+            rCtx.moveTo(wx - 4, yTop);
+            rCtx.lineTo(wx + 4, yTop);
+            rCtx.moveTo(wx - 4, yBot);
+            rCtx.lineTo(wx + 4, yBot);
+            rCtx.stroke();
+            rCtx.restore();
+          }
+
+          // 2. Trait horizontal indiquant la variance moyenne de cette méthode
+          if (m.meanVal !== null && means.count > 0) {
+            const interpMean = m.prevMean + (m.meanVal - m.prevMean) * easedGlobal;
+            const meanPy = valToPy(interpMean);
+            const x1 = cx - traitHalfW;
+            const x2 = cx + traitHalfW;
+
+            const isMeanHovered =
+              hoveredRightTarget &&
+              hoveredRightTarget.type === "mean" &&
+              hoveredRightTarget.methodKey === m.key;
+
+            rCtx.save();
+            // Halo blanc derrière le trait pour garantir la lisibilité par-dessus les points
+            rCtx.beginPath();
+            rCtx.moveTo(x1, meanPy);
+            rCtx.lineTo(x2, meanPy);
+            rCtx.strokeStyle = "#ffffff";
+            rCtx.lineWidth = isMeanHovered ? 7 : 5.5;
+            rCtx.stroke();
+
+            // Trait principal de la variance moyenne
+            rCtx.beginPath();
+            rCtx.moveTo(x1, meanPy);
+            rCtx.lineTo(x2, meanPy);
+            rCtx.strokeStyle = "#143c1e";
+            rCtx.lineWidth = isMeanHovered ? 4 : 3;
+            rCtx.stroke();
+
+            // Embouts verticaux aux extrémités du trait
+            rCtx.beginPath();
+            rCtx.moveTo(x1, meanPy - 4);
+            rCtx.lineTo(x1, meanPy + 4);
+            rCtx.moveTo(x2, meanPy - 4);
+            rCtx.lineTo(x2, meanPy + 4);
+            rCtx.strokeStyle = "#143c1e";
+            rCtx.lineWidth = 2;
+            rCtx.stroke();
+
+            // Pastille affichant la valeur de la variance moyenne
+            const badgeText = `Moy. = ${fx(interpMean, 2)}`;
+            rCtx.font = "700 10.5px sans-serif";
+            const textW = rCtx.measureText(badgeText).width;
+            const boxW = textW + 10;
+            const boxH = 18;
+            const boxX = cx - boxW / 2;
+            const boxY = Math.max(plotTop + 4, meanPy - boxH - 6);
+
+            drawRoundedRect(rCtx, boxX, boxY, boxW, boxH, 4);
+            rCtx.fillStyle = "rgba(20, 60, 30, 0.90)";
+            rCtx.fill();
+
+            rCtx.fillStyle = "#ffffff";
+            rCtx.textAlign = "center";
+            rCtx.textBaseline = "middle";
+            rCtx.fillText(badgeText, cx, boxY + boxH / 2);
+            rCtx.restore();
+
+            rightMeanHitboxes.push({
+              methodKey: m.key,
+              methodLabel: m.label,
+              x1: x1 - 4,
+              x2: x2 + 4,
+              y: meanPy,
+              meanVal: m.meanVal,
+              expectedVal: m.expectedVal,
+              sdVal,
+              sdTh: theoreticalSd(m.key, numPoints)
+            });
+          }
+        });
+
+        // Cadre extérieur du graphique de droite
+        rCtx.strokeStyle = "#cfd9cb";
+        rCtx.lineWidth = 1.2;
+        rCtx.strokeRect(plotLeft, plotTop, plotW, plotH);
+      }
+
+      function renderBoth(t) {
+        drawLeftScene(t);
+        drawRightScene(t);
+      }
+
+      function renderLoop(now) {
+        if (!isAnimating) return;
+        const elapsed = now - animStart;
+        const t = Math.min(1, elapsed / animDuration);
+        renderBoth(t);
+        if (t < 1) {
+          requestAnimationFrame(renderLoop);
+        } else {
+          isAnimating = false;
+          renderBoth(1);
+        }
+      }
+
+      function resizeAllCanvases() {
+        const dpr = window.devicePixelRatio || 1;
+
+        const lRect = leftWrapper.getBoundingClientRect();
+        canvas.width = Math.round(lRect.width * dpr);
+        canvas.height = Math.round(lRect.height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const rRect = rightWrapper.getBoundingClientRect();
+        rightCanvas.width = Math.round(rRect.width * dpr);
+        rightCanvas.height = Math.round(rRect.height * dpr);
+        rCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        renderBoth(isAnimating ? 0 : 1);
+      }
+
+      // =========================================================
+      // INTERACTIONS SOURIS (GRAPHIQUE GAUCHE)
+      // =========================================================
+      function findLeftBarAt(mouseX, mouseY) {
+        for (const r of insetBarRects) {
+          if (mouseX >= r.x && mouseX <= r.x + r.w && mouseY >= r.y && mouseY <= r.y + r.h) {
+            return r.key;
+          }
+        }
+        return null;
+      }
+
+      function findLeftTargetAt(mouseX, mouseY) {
+        if (!stats) return -1;
+        const { xToPx, yToPx } = getLeftLayout();
+        const zeroPy = yToPx(0);
+
+        let bestIdx = -1;
+        let bestDist = 16;
+        stats.points.forEach((pt, idx) => {
+          const px = xToPx(pt.x);
+          const py = yToPx(pt.y);
+          const d = Math.hypot(mouseX - px, mouseY - py);
+          if (d < bestDist) {
+            bestDist = d;
+            bestIdx = idx;
+          }
+        });
+        if (bestIdx !== -1) return bestIdx;
+
+        stats.points.forEach((pt, idx) => {
+          const px = xToPx(pt.x);
+          const errPx = px + ERROR_OFFSET_PX;
+          const py = yToPx(pt.y);
+          const yHatPy = yToPx(pt.yHat);
+
+          const resTop = Math.min(py, yHatPy) - 4;
+          const resBottom = Math.max(py, yHatPy) + 4;
+          const onResidual = Math.abs(mouseX - px) <= 8 && mouseY >= resTop && mouseY <= resBottom;
+
+          const errTop = Math.min(py, zeroPy) - 4;
+          const errBottom = Math.max(py, zeroPy) + 4;
+          const onError = Math.abs(mouseX - errPx) <= 8 && mouseY >= errTop && mouseY <= errBottom;
+
+          if (onResidual || onError) {
+            bestIdx = idx;
+          }
+        });
+        return bestIdx;
+      }
+
+      function positionTooltip(el, wrap, mouseX, mouseY) {
+        const wrapRect = wrap.getBoundingClientRect();
+        const tipRect = el.getBoundingClientRect();
+        let left = mouseX + 14;
+        let top = mouseY - 14;
+        if (left + tipRect.width > wrapRect.width - 8) {
+          left = mouseX - tipRect.width - 14;
+        }
+        if (top + tipRect.height > wrapRect.height - 8) {
+          top = wrapRect.height - tipRect.height - 8;
+        }
+        if (top < 8) top = 8;
+
+        el.style.left = `${left}px`;
+        el.style.top = `${top}px`;
+      }
+
+      function updateLeftTooltip(pointIdx, barKey, mouseX, mouseY) {
+        if (!stats) {
+          leftTooltip.classList.remove("visible");
+          return;
+        }
+
+        if (barKey) {
+          if (barKey === "var0") {
+            leftTooltip.innerHTML = `
+              <div style="color:#a3e6a3;"><strong>β<sub>0</sub>, β<sub>1</sub> connus</strong></div>
+              <div>Σ(y<sub>i</sub> − 0)² / n = ${fx(stats.sse0, 3)} / ${stats.n} = <strong>${fx(stats.var0, 3)}</strong></div>
+            `;
+          } else if (barKey === "varML") {
+            leftTooltip.innerHTML = `
+              <div style="color:#fdba74;"><strong>ML</strong></div>
+              <div>SCR / n = ${fx(stats.scr, 3)} / ${stats.n} = <strong>${fx(stats.varML, 3)}</strong></div>
+            `;
+          } else if (barKey === "varREML") {
+            const remlTxt =
+              stats.varREML !== null
+                ? `SCR / (n − 2) = ${fx(stats.scr, 3)} / ${stats.n - 2} = <strong>${fx(stats.varREML, 3)}</strong>`
+                : `<strong>Indéfini</strong> (ddl = 0 pour n = 2)`;
+            leftTooltip.innerHTML = `
+              <div style="color:#fca5a5;"><strong>REML</strong></div>
+              <div>${remlTxt}</div>
+            `;
+          }
+          leftTooltip.classList.add("visible");
+          positionTooltip(leftTooltip, leftWrapper, mouseX, mouseY);
+          return;
+        }
+
+        if (pointIdx === -1) {
+          leftTooltip.classList.remove("visible");
+          return;
+        }
+
+        const pt = stats.points[pointIdx];
+        const errSign = pt.err > 0 ? "+" : "";
+        const resSign = pt.res > 0 ? "+" : "";
+        leftTooltip.innerHTML = `
+          <div><strong>Observation x = ${pt.x}</strong></div>
+          <div style="color:#a3e6a3;">Erreur <em>ε<sub>${pt.x}</sub></em> = <strong>${errSign}${fx(pt.err, 3)}</strong></div>
+          <div>Valeur ajustée <em>ŷ<sub>${pt.x}</sub></em> = ${fx(pt.yHat, 3)}</div>
+          <div style="color:#fca5a5;">Résidu <em>e<sub>${pt.x}</sub></em> = <strong>${resSign}${fx(pt.res, 3)}</strong></div>
+        `;
+        leftTooltip.classList.add("visible");
+        positionTooltip(leftTooltip, leftWrapper, mouseX, mouseY);
+      }
+
+      // =========================================================
+      // INTERACTIONS SOURIS (GRAPHIQUE DROIT)
+      // =========================================================
+      function findRightTargetAt(mouseX, mouseY) {
+        // 1. Priorité aux traits horizontaux de moyenne
+        for (const m of rightMeanHitboxes) {
+          if (mouseX >= m.x1 && mouseX <= m.x2 && Math.abs(mouseY - m.y) <= 8) {
+            return { type: "mean", ...m };
+          }
+        }
+        // 2. Sinon points de tirages individuels
+        let bestDot = null;
+        let bestDist = 10;
+        for (const d of rightDotHitboxes) {
+          const dist = Math.hypot(mouseX - d.x, mouseY - d.y);
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestDot = d;
+          }
+        }
+        if (bestDot) {
+          return { type: "dot", ...bestDot };
+        }
+        return null;
+      }
+
+      function updateRightTooltip(target, mouseX, mouseY) {
+        if (!target) {
+          rightTooltip.classList.remove("visible");
+          return;
+        }
+        if (target.type === "mean") {
+          rightTooltip.innerHTML = `
+            <div><strong>${target.methodLabel} — moyenne des estimations</strong></div>
+            <div>Moyenne sur ${computeHistoryMeans().count} tirage(s) : <strong>${fx(target.meanVal, 3)}</strong></div>
+            <div style="color:#cfe8cf;">Espérance théorique : <strong>${fx(target.expectedVal, 3)}</strong></div>
+            <div>Écart-type : <strong>${target.sdVal === null ? "—" : fx(target.sdVal, 3)}</strong> (théorique ${target.sdTh === null ? "—" : fx(target.sdTh, 3)})</div>
+          `;
+        } else {
+          rightTooltip.innerHTML = `
+            <div><strong>Tirage #${target.drawId} — ${target.methodLabel}</strong></div>
+            <div>Estimation de σ² : <strong>${fx(target.val, 3)}</strong></div>${target.manual ? '<div style="color:#f5c98a;">Modifié à la main : exclu des moyennes</div>' : ""}
+          `;
+        }
+        rightTooltip.classList.add("visible");
+        positionTooltip(rightTooltip, rightWrapper, mouseX, mouseY);
+      }
+
+      // Menu contextuel au clic droit sur l'un ou l'autre des canevas
+      function openContextMenu(e) {
+        e.preventDefault();
+        leftTooltip.classList.remove("visible");
+        rightTooltip.classList.remove("visible");
+
+        contextMenu.classList.add("open");
+        const menuRect = contextMenu.getBoundingClientRect();
+        let left = e.clientX;
+        let top = e.clientY;
+        if (left + menuRect.width > window.innerWidth - 8) {
+          left = window.innerWidth - menuRect.width - 8;
+        }
+        if (top + menuRect.height > window.innerHeight - 8) {
+          top = window.innerHeight - menuRect.height - 8;
+        }
+        contextMenu.style.left = `${left}px`;
+        contextMenu.style.top = `${top}px`;
+      }
+
+      canvas.addEventListener("contextmenu", openContextMenu);
+      rightCanvas.addEventListener("contextmenu", openContextMenu);
+
+      contextMenu.addEventListener("click", (e) => {
+        const item = e.target.closest(".context-menu-item");
+        if (!item) return;
+        contextMenu.classList.remove("open");
+
+        if (item.dataset.n) {
+          setPointCount(parseInt(item.dataset.n, 10));
+        } else if (item.dataset.action === "redraw") {
+          generateNewDraw(true);
+        } else if (item.dataset.action === "batch50") {
+          addBatchDraws(50);
+        }
+      });
+
+      window.addEventListener("click", (e) => {
+        if (!contextMenu.contains(e.target)) {
+          contextMenu.classList.remove("open");
+        }
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          contextMenu.classList.remove("open");
+        }
+      });
+
+      pointCountSelect.addEventListener("change", (e) => {
+        setPointCount(parseInt(e.target.value, 10));
+      });
+
+      // Glisser-déposer vertical sur le graphique gauche
+      canvas.addEventListener("mousedown", (e) => {
+        if (e.button !== 0) return;
+        contextMenu.classList.remove("open");
+        const rect = canvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        const idx = findLeftTargetAt(mx, my);
+        if (idx !== -1) {
+          draggingIndex = idx;
+          isAnimating = false;
+          canvas.style.cursor = "grabbing";
+        }
+      });
+
+      window.addEventListener("mousemove", (e) => {
+        // 1. Gestion du graphique de gauche
+        const lRect = canvas.getBoundingClientRect();
+        const lmx = e.clientX - lRect.left;
+        const lmy = e.clientY - lRect.top;
+
+        if (draggingIndex !== -1) {
+          const { pxToY } = getLeftLayout();
+          const newY = Math.max(-3.5, Math.min(3.5, pxToY(lmy)));
+          points[draggingIndex].y = newY;
+          stats = computeStats(points);
+
+          // Met à jour le tirage courant dans l'historique
+          if (drawHistory.length > 0) {
+            const last = drawHistory[drawHistory.length - 1];
+            last.var0 = stats.var0;
+            last.varML = stats.varML;
+            last.varREML = stats.varREML;
+            last.manual = true;
+          }
+
+          const means = computeHistoryMeans();
+          prevReg = { b0: stats.b0, b1: stats.b1 };
+          prevVars = {
+            var0: stats.var0,
+            varML: stats.varML,
+            varREML: stats.varREML !== null ? stats.varREML : 0
+          };
+          prevMeanVars = {
+            var0: means.meanVar0,
+            varML: means.meanVarML,
+            varREML: means.meanVarREML !== null ? means.meanVarREML : 0
+          };
+
+          updatePanels();
+          renderBoth(1);
+          updateLeftTooltip(draggingIndex, null, lmx, lmy);
+          return;
+        }
+
+        if (lmx >= 0 && lmx <= lRect.width && lmy >= 0 && lmy <= lRect.height) {
+          const barKey = findLeftBarAt(lmx, lmy);
+          const idx = barKey ? -1 : findLeftTargetAt(lmx, lmy);
+
+          if (idx !== hoveredIndex || barKey !== hoveredBar) {
+            hoveredIndex = idx;
+            hoveredBar = barKey;
+            drawLeftScene(isAnimating ? 0 : 1);
+          }
+          canvas.style.cursor = idx !== -1 ? "grab" : barKey ? "help" : "default";
+          updateLeftTooltip(idx, barKey, lmx, lmy);
+        } else {
+          if (hoveredIndex !== -1 || hoveredBar !== null) {
+            hoveredIndex = -1;
+            hoveredBar = null;
+            drawLeftScene(1);
+          }
+          leftTooltip.classList.remove("visible");
+        }
+
+        // 2. Gestion du graphique de droite
+        const rRect = rightCanvas.getBoundingClientRect();
+        const rmx = e.clientX - rRect.left;
+        const rmy = e.clientY - rRect.top;
+
+        if (rmx >= 0 && rmx <= rRect.width && rmy >= 0 && rmy <= rRect.height) {
+          const target = findRightTargetAt(rmx, rmy);
+          const changed =
+            JSON.stringify(target) !== JSON.stringify(hoveredRightTarget);
+          if (changed) {
+            hoveredRightTarget = target;
+            drawRightScene(isAnimating ? 0 : 1);
+          }
+          rightCanvas.style.cursor = target ? "pointer" : "default";
+          updateRightTooltip(target, rmx, rmy);
+        } else {
+          if (hoveredRightTarget !== null) {
+            hoveredRightTarget = null;
+            drawRightScene(1);
+          }
+          rightTooltip.classList.remove("visible");
+        }
+      });
+
+      window.addEventListener("mouseup", () => {
+        if (draggingIndex !== -1) {
+          draggingIndex = -1;
+          canvas.style.cursor = hoveredIndex !== -1 ? "grab" : "default";
+        }
+      });
+
+      btnDraw.addEventListener("click", () => {
+        generateNewDraw(true);
+      });
+
+      btnBatch50.addEventListener("click", () => {
+        addBatchDraws(50);
+      });
+
+      btnResetHistory.addEventListener("click", () => {
+        drawHistory = [];
+        nextDrawId = 2;
+        if (stats) {
+          drawHistory.push({
+            id: 1,
+            var0: stats.var0,
+            varML: stats.varML,
+            varREML: stats.varREML,
+            jitter: deterministicJitter(1)
+          });
+          prevMeanVars = {
+            var0: stats.var0,
+            varML: stats.varML,
+            varREML: stats.varREML !== null ? stats.varREML : 0
+          };
+        }
+        updatePanels();
+        renderBoth(1);
+      });
+
+      btnAuto.addEventListener("click", () => {
+        if (autoInterval) {
+          clearInterval(autoInterval);
+          autoInterval = null;
+          btnAuto.textContent = "Animation auto : OFF";
+          btnAuto.classList.remove("running");
+        } else {
+          generateNewDraw(true);
+          autoInterval = setInterval(() => {
+            if (draggingIndex === -1) {
+              generateNewDraw(true);
+            }
+          }, 1400);
+          btnAuto.textContent = "Animation auto : ON";
+          btnAuto.classList.add("running");
+        }
+      });
+
+      toggleErrorLabels.addEventListener("change", () => drawLeftScene(1));
+      toggleResidualLabels.addEventListener("change", () => drawLeftScene(1));
+
+      window.addEventListener("resize", resizeAllCanvases);
+
+      resizeAllCanvases();
+      generateNewDraw(true);
+    })();
+  </script>
+</body>
+</html>
