@@ -1,0 +1,1848 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Théorème central limite — simulation</title>
+  <!-- Police Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+          },
+          // Couleurs du cours (Beamer) : vert bioGreen pour l'interface, vert foncé pour la loi normale,
+          // rouge doux pour les zones |z| > 1,96, orange pour Student, gris-vert pour les textes
+          colors: {
+            indigo: { 50: '#e9f7e9', 100: '#d3eed3', 200: '#bfe3bf', 300: '#a3d9a3', 500: '#2e9e2e', 600: '#228b22', 700: '#1c741c' },
+            emerald: { 50: '#eef6ee', 100: '#dcefdc', 200: '#c4e3c4', 300: '#a9d6a9', 500: '#1c741c', 600: '#1c741c', 700: '#145214' },
+            rose: { 50: '#fbeeee', 100: '#f6dada', 500: '#cd5c5c', 600: '#b84d4d', 700: '#a94444' },
+            amber: { 50: '#fdf3e6', 100: '#fae6cc', 300: '#f0c48a', 500: '#da9132', 600: '#c27d22', 700: '#a8691a' },
+            slate: { 50: '#f6f8f5', 100: '#eef3ec', 200: '#dfe6dc', 300: '#cfd9cb', 400: '#94a39a', 500: '#5b6b60', 600: '#4d5d52', 700: '#2c4a34', 800: '#1d3a25', 900: '#143c1e' }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- En-tête -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <!-- Icône courbe en cloche -->
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 19c3 0 4.5-1 6-6s2.5-8 4-8 2.5 3 4 8 3 6 6 6" />
+            <line x1="12" y1="5" x2="12" y2="19" stroke-dasharray="2 2" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Théorème central limite (TCL)</h1>
+          <p class="text-xs sm:text-sm text-slate-500">
+            Convergence en loi de <span class="font-medium text-slate-700">Z = (X̄ − μ) / (σ / √n)</span> vers <span class="font-medium text-emerald-600">𝒩(0 ; 1)</span> selon la loi mère et la taille <span class="italic font-serif">n</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Légende -->
+      <div class="flex flex-wrap items-center gap-4 text-xs font-medium text-slate-600">
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-3 h-3 rounded-sm inline-block" style="background: rgba(0, 128, 128, 0.65);"></span>
+          <span id="legend-emp-label">Densité empirique de X̄</span>
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-4 h-0.5 bg-emerald-500 rounded-full inline-block"></span>
+          <span id="legend-norm-label">Loi normale 𝒩(μ ; σ²/n)</span>
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-4 h-0.5 border-t border-dashed border-rose-500 inline-block"></span>
+          <span>Seuils ±1,96 (α = 5 %)</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenu principal -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 flex-1">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Colonne Gauche (8 cols) : Graphiques -->
+      <div class="lg:col-span-8 space-y-5">
+
+        <!-- Graphique principal : Distribution empirique de Z (ou X̄) vs Loi normale -->
+        <section class="bg-white border border-slate-200 rounded-2xl shadow-sm p-4 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 id="main-chart-title" class="text-sm font-semibold text-slate-900 uppercase tracking-wider">Distribution de la moyenne empirique X̄</h2>
+              <p id="main-chart-subtitle" class="text-xs text-slate-500">Concentration autour de μ avec écart-type σ/√n et approximation normale 𝒩(μ ; σ²/n)</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <!-- Bascule Z centrée réduite vs Moyenne brute X̄ -->
+              <div class="inline-flex rounded-xl bg-slate-100 p-0.5 border border-slate-200/80 text-xs font-semibold">
+                <button type="button" id="btn-scale-z" class="px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition-all">
+                  Variable Z
+                </button>
+                <button type="button" id="btn-scale-xbar" class="px-2.5 py-1 rounded-lg bg-white text-indigo-700 shadow-sm transition-all">
+                  Moyenne X̄
+                </button>
+              </div>
+
+              <span id="badge-tail-info" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 tabular-nums">
+                μ = 5,00 <span class="text-slate-400 ml-1">(σ/√n = 1,291)</span>
+              </span>
+            </div>
+          </div>
+
+          <div id="hist-wrapper" class="relative w-full h-[320px] sm:h-[360px] rounded-xl bg-slate-50/70 border border-slate-100 overflow-hidden select-none">
+            <canvas id="histCanvas" class="block w-full h-full cursor-crosshair"></canvas>
+
+            <!-- Badge d'état du tirage en haut à gauche -->
+            <div class="absolute top-2.5 left-2.5 flex items-center gap-2 pointer-events-none">
+              <span id="status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/90 text-slate-600 border border-slate-200 shadow-sm">
+                <span id="status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                <span id="status-text">En pause</span>
+              </span>
+            </div>
+
+            <!-- Encart des statistiques de l'échantillon courant en haut à droite -->
+            <div id="current-sample-box" class="absolute top-2.5 right-2.5 pointer-events-none bg-white/90 backdrop-blur-sm border border-slate-200 rounded-xl px-3 py-1.5 shadow-sm text-[11px] text-slate-700 flex flex-wrap items-center justify-end gap-x-3 gap-y-0.5 tabular-nums max-w-[68%]">
+              <span class="font-semibold text-slate-400 uppercase tracking-wider text-[10px]">Échantillon</span>
+              <span><span class="text-slate-500">x̄ =</span> <strong id="cur-mean" class="text-slate-900">—</strong></span>
+              <span><span class="text-slate-500">σ/√n =</span> <strong id="cur-se" class="text-slate-900">—</strong></span>
+              <span><span class="text-indigo-600 font-medium">z =</span> <strong id="cur-z" class="text-indigo-700">—</strong></span>
+            </div>
+
+            <!-- Info-bulle au survol d'une classe de l'histogramme -->
+            <div id="hist-tooltip" class="pointer-events-none hidden absolute z-10 bg-slate-900/95 text-white text-xs rounded-xl px-3.5 py-2.5 shadow-lg border border-slate-700/80 backdrop-blur-sm min-w-[215px]">
+              <div id="tt-range" class="font-semibold text-indigo-300 border-b border-slate-700 pb-1 mb-1.5 tabular-nums">Z ∈ [0,00 ; 0,20]</div>
+              <div class="space-y-1">
+                <div class="flex justify-between gap-4">
+                  <span class="text-slate-300">Densité empirique :</span>
+                  <span id="tt-emp" class="font-semibold tabular-nums">0,000</span>
+                </div>
+                <div class="flex justify-between gap-4">
+                  <span id="tt-norm-lbl" class="text-emerald-300">Densité 𝒩(0 ; 1) :</span>
+                  <span id="tt-norm" class="font-semibold text-emerald-300 tabular-nums">0,000</span>
+                </div>
+                <div id="tt-stud-row" class="hidden flex justify-between gap-4">
+                  <span class="text-amber-300">Densité t<sub>n−1</sub> :</span>
+                  <span id="tt-stud" class="font-semibold text-amber-300 tabular-nums">0,000</span>
+                </div>
+                <div class="flex justify-between gap-4 pt-1 border-t border-slate-800">
+                  <span class="text-slate-400">Effectif dans la classe :</span>
+                  <span id="tt-cnt" class="font-medium text-slate-200 tabular-nums">0</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p id="out-of-range-note" class="mt-2 text-[11px] text-slate-500 text-right tabular-nums">
+            Fenêtre affichée : [−0,13 ; 1,13] — 20 barres dans la zone à 95 %
+          </p>
+        </section>
+
+        <!-- Ligne inférieure : Population mère + Q-Q Plot -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+          <!-- Carte Population mère & dernier échantillon -->
+          <section class="bg-white border border-slate-200 rounded-2xl shadow-sm p-4 flex flex-col">
+            <div class="flex items-start justify-between gap-2 mb-2.5">
+              <div>
+                <h2 class="text-xs font-semibold text-slate-900 uppercase tracking-wider">Population mère X</h2>
+                <p id="pop-subtitle" class="text-xs text-slate-500">Uniforme 𝒰(0 ; 10) — μ = 5,00, σ = 2,89</p>
+              </div>
+              <span id="pop-skew-badge" class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 tabular-nums">
+                Symétrique (γ₁ = 0)
+              </span>
+            </div>
+            <div id="pop-wrapper" class="relative w-full h-[220px] rounded-xl bg-slate-50/70 border border-slate-100 overflow-hidden select-none">
+              <canvas id="popCanvas" class="block w-full h-full"></canvas>
+            </div>
+            <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full inline-block" style="background: #008080;"></span>
+                Dernier échantillon (<span id="last-sample-n">n = 5</span>)
+              </span>
+              <span id="last-sample-z" class="font-medium text-slate-700 tabular-nums">Dernier Z = —</span>
+            </div>
+          </section>
+
+          <!-- Carte Q-Q Plot Empirique vs N(0, 1) -->
+          <section class="bg-white border border-slate-200 rounded-2xl shadow-sm p-4 flex flex-col">
+            <div class="flex items-start justify-between gap-2 mb-2.5">
+              <div>
+                <h2 class="text-xs font-semibold text-slate-900 uppercase tracking-wider">Diagramme quantile-quantile</h2>
+                <p class="text-xs text-slate-500">Quantiles empiriques de Z vs loi normale 𝒩(0 ; 1)</p>
+              </div>
+              <span id="qq-status-badge" class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">
+                Alignement = normalité
+              </span>
+            </div>
+            <div id="qq-wrapper" class="relative w-full h-[220px] rounded-xl bg-slate-50/70 border border-slate-100 overflow-hidden select-none">
+              <canvas id="qqCanvas" class="block w-full h-full"></canvas>
+            </div>
+            <p class="mt-2 text-[11px] text-slate-500">
+              Plus les points bleus suivent la première bissectrice (y = x), plus la loi de X̄ est proche d'une loi normale.
+            </p>
+          </section>
+
+        </div>
+      </div>
+
+      <!-- Colonne Droite (4 cols) : Contrôles & Diagnostics -->
+      <aside class="lg:col-span-4 space-y-5">
+
+        <!-- Carte 1 : Choix de la loi et paramètres -->
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-4 sm:p-5 space-y-5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-slate-900 uppercase tracking-wider">Paramètres</h2>
+            <button id="btn-reset" type="button" class="text-xs font-medium text-slate-500 hover:text-rose-600 transition-colors px-2.5 py-1.5 rounded-lg hover:bg-rose-50">
+              Effacer
+            </button>
+          </div>
+
+          <!-- Sélecteur de distribution continue -->
+          <div class="space-y-2">
+            <label class="block text-sm font-medium text-slate-700">Distribution de la population</label>
+            <div id="dist-grid" class="grid grid-cols-2 gap-2">
+              <button type="button" data-dist="normal" class="dist-btn py-2 px-2.5 rounded-xl text-xs font-semibold border transition-all text-left">
+                Normale 𝒩(0 ; 1)
+              </button>
+              <button type="button" data-dist="uniform" class="dist-btn py-2 px-2.5 rounded-xl text-xs font-semibold border transition-all text-left">
+                Uniforme 𝒰(0 ; 10)
+              </button>
+              <button type="button" data-dist="triangular" class="dist-btn py-2 px-2.5 rounded-xl text-xs font-semibold border transition-all text-left">
+                Triangulaire
+              </button>
+              <button type="button" data-dist="exponential" class="dist-btn py-2 px-2.5 rounded-xl text-xs font-semibold border transition-all text-left">
+                Exponentielle ℰ(1)
+              </button>
+              <button type="button" data-dist="bimodal" class="dist-btn py-2 px-2.5 rounded-xl text-xs font-semibold border transition-all text-left">
+                Bimodale
+              </button>
+              <button type="button" data-dist="lognormal" class="dist-btn py-2 px-2.5 rounded-xl text-xs font-semibold border transition-all text-left">
+                Log-normale
+              </button>
+            </div>
+          </div>
+
+          <!-- Taille de l'échantillon n -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-sm">
+              <label for="slider-n" class="font-medium text-slate-700">Taille d'échantillon (<span class="italic font-serif">n</span>)</label>
+              <span id="val-n" class="font-bold text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-md tabular-nums">5</span>
+            </div>
+            <input id="slider-n" type="range" min="1" max="100" step="1" value="5" class="w-full accent-indigo-600 cursor-pointer" />
+            <div class="flex justify-between text-[11px] text-slate-400">
+              <span>n = 1</span>
+              <span>n = 15</span>
+              <span>n = 30</span>
+              <span>n = 100</span>
+            </div>
+            <!-- Raccourcis de taille d'échantillon -->
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              <button type="button" data-set-n="1" class="quick-n px-2 py-1 text-[11px] font-medium rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-600 transition-colors">n = 1</button>
+              <button type="button" data-set-n="2" class="quick-n px-2 py-1 text-[11px] font-medium rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-600 transition-colors">n = 2</button>
+              <button type="button" data-set-n="5" class="quick-n px-2 py-1 text-[11px] font-medium rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-600 transition-colors">n = 5</button>
+              <button type="button" data-set-n="15" class="quick-n px-2 py-1 text-[11px] font-medium rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-600 transition-colors">n = 15</button>
+              <button type="button" data-set-n="30" class="quick-n px-2 py-1 text-[11px] font-medium rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-600 transition-colors">n = 30</button>
+              <button type="button" data-set-n="100" class="quick-n px-2 py-1 text-[11px] font-medium rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-600 transition-colors">n = 100</button>
+            </div>
+          </div>
+
+          <!-- Boutons de tirage d'échantillons -->
+          <div class="space-y-2.5 pt-2 border-t border-slate-100">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Tirage progressif</span>
+              <span id="stat-M" class="text-xs font-bold text-slate-700 tabular-nums">M = 0</span>
+            </div>
+
+            <!-- Bouton principal Lancer / Pause du flux continu -->
+            <button id="btn-toggle" type="button" class="w-full py-2.5 px-4 rounded-xl font-semibold text-sm text-white bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] transition-all shadow-sm flex items-center justify-center gap-2">
+              <svg id="icon-play" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+              <svg id="icon-pause" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M6 5h4v14H6zm8 0h4v14h-4z" />
+              </svg>
+              <span id="btn-toggle-label">Lancer le flux continu</span>
+            </button>
+
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btn-draw-1" type="button" class="py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 border border-slate-200/80 transition-colors active:scale-95">
+                +1 échantillon
+              </button>
+              <button id="btn-draw-500" type="button" class="py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 border border-slate-200/80 transition-colors active:scale-95">
+                +500
+              </button>
+              <button id="btn-draw-2000" type="button" class="py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 transition-colors active:scale-95">
+                +2 000
+              </button>
+              <button id="btn-draw-10000" type="button" class="py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 transition-colors active:scale-95">
+                +10 000
+              </button>
+            </div>
+
+            <!-- Vitesse de construction progressive -->
+            <div class="space-y-1 pt-1">
+              <div class="flex items-center justify-between text-xs">
+                <label for="slider-speed" class="font-medium text-slate-700">Vitesse de tirage</label>
+                <span id="val-speed" class="font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md tabular-nums">Normale (~150/s)</span>
+              </div>
+              <input id="slider-speed" type="range" min="1" max="12" step="1" value="8" class="w-full accent-indigo-600 cursor-pointer" />
+              <div class="flex justify-between text-[11px] text-slate-400">
+                <span>1 / 10 s</span>
+                <span>Normale</span>
+                <span>Très rapide</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Options d'affichage -->
+          <div class="pt-3 border-t border-slate-100 space-y-2">
+            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Affichage</p>
+            <label class="flex items-center gap-2.5 cursor-pointer select-none p-1 -mx-1 rounded-lg hover:bg-slate-50">
+              <input id="chk-normal" type="checkbox" checked class="w-4 h-4 rounded accent-emerald-600 cursor-pointer" />
+              <span class="text-sm text-slate-700 font-medium">Densité limite normale <span class="text-emerald-600 font-semibold">𝒩(0 ; 1)</span></span>
+            </label>
+            <label class="flex items-center gap-2.5 cursor-pointer select-none p-1 -mx-1 rounded-lg hover:bg-slate-50">
+              <input id="chk-crit" type="checkbox" checked class="w-4 h-4 rounded accent-rose-500 cursor-pointer" />
+              <span class="text-sm text-slate-700 font-medium">Zones |z| &gt; 1,96 <span class="text-rose-600 font-semibold">(IC à 95 % qui manquent μ)</span></span>
+            </label>
+            <label class="flex items-center gap-2.5 cursor-pointer select-none p-1 -mx-1 rounded-lg hover:bg-slate-50">
+              <input id="chk-student" type="checkbox" class="w-4 h-4 rounded accent-amber-500 cursor-pointer" />
+              <span class="text-sm text-slate-700 font-medium">Comparaison Student <span class="text-amber-600 font-semibold">t<sub>n−1</sub></span></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Carte 2 : Diagnostics d'adéquation -->
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-slate-900 uppercase tracking-wider">Diagnostics de normalité</h2>
+            <span id="adequacy-pill" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">—</span>
+          </div>
+
+          <!-- Taux de rejet empirique à alpha = 5% -->
+          <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-baseline justify-between">
+              <span class="text-xs font-semibold text-slate-600">IC à 95 % (σ connu) qui manquent μ <span class="font-normal text-slate-400">(attendu : 5 %)</span></span>
+              <span id="stat-alpha-total" class="text-xl font-bold text-slate-900 tabular-nums">—</span>
+            </div>
+            <!-- Répartition queue gauche vs queue droite -->
+            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200/80 text-xs">
+              <div class="bg-white rounded-lg p-2 border border-slate-200/60">
+                <p class="text-[11px] text-slate-500">z &lt; −1,96 (attendu : 2,5 %)</p>
+                <p id="stat-alpha-left" class="font-bold text-slate-800 tabular-nums mt-0.5">—</p>
+              </div>
+              <div class="bg-white rounded-lg p-2 border border-slate-200/60">
+                <p class="text-[11px] text-slate-500">z &gt; +1,96 (attendu : 2,5 %)</p>
+                <p id="stat-alpha-right" class="font-bold text-slate-800 tabular-nums mt-0.5">—</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Distance KS & Asymétrie de Z -->
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-indigo-50/60 border border-indigo-100 rounded-xl p-3 space-y-1">
+              <p class="text-[11px] font-semibold uppercase tracking-wide text-indigo-700">Écart maximal à <span class="normal-case">𝒩(0 ; 1)</span></p>
+              <p id="stat-ks" class="text-lg font-bold text-slate-900 tabular-nums">—</p>
+              <p class="text-[11px] text-slate-500">Distance KS (0 = normalité parfaite)</p>
+            </div>
+
+            <div class="bg-indigo-50/60 border border-indigo-100 rounded-xl p-3 space-y-1">
+              <p class="text-[11px] font-semibold uppercase tracking-wide text-indigo-700">Asymétrie de Z</p>
+              <p id="stat-z-skew" class="text-lg font-bold text-slate-900 tabular-nums">—</p>
+              <p id="stat-z-skew-theo" class="text-[11px] text-slate-500">Théorie : 0,00 (exact)</p>
+            </div>
+          </div>
+
+          <!-- Moyenne et écart-type de Z -->
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div class="bg-slate-50 border border-slate-200/70 rounded-xl p-2.5 flex items-center justify-between">
+              <span class="text-slate-500">Moy. Z <span class="text-slate-400">(0)</span> :</span>
+              <span id="stat-z-mean" class="font-semibold text-slate-800 tabular-nums">—</span>
+            </div>
+            <div class="bg-slate-50 border border-slate-200/70 rounded-xl p-2.5 flex items-center justify-between">
+              <span class="text-slate-500">Éc.-type Z <span class="text-slate-400">(1)</span> :</span>
+              <span id="stat-z-sd" class="font-semibold text-slate-800 tabular-nums">—</span>
+            </div>
+          </div>
+
+          <!-- Note pédagogique dynamique -->
+          <p id="pedagogical-note" class="text-[11px] leading-relaxed text-slate-500 bg-emerald-50/60 border border-emerald-200/70 rounded-xl p-3">
+            Observez comment une loi asymétrique (comme l'exponentielle) déforme Z pour petit n : son asymétrie vaut γ₁ / √n, ce qui étire la queue droite. En augmentant n (vers 30–60+), la distribution de Z converge vers la cloche symétrique 𝒩(0 ; 1).
+          </p>
+        </div>
+
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. FONCTIONS MATHÉMATIQUES SPÉCIALES (NORMALE, ERF, QUANTILES, STUDENT)
+      // =========================================================================
+
+      const Z_CRIT_95 = 1.959963984540054; // Quantile 0,975 de N(0, 1)
+
+      /** Approximation de Lanczos pour ln(Gamma(z)) (pour l'option de comparaison t_{n-1}). */
+      function logGamma(z) {
+        const g = 7;
+        const p = [
+          0.99999999999980993,
+          676.5203681218851,
+          -1259.1392167224028,
+          771.32342877765313,
+          -176.61502916214059,
+          12.507343278686905,
+          -0.13857109526572012,
+          9.9843695780195716e-6,
+          1.5056327351493116e-7
+        ];
+        if (z < 0.5) {
+          return Math.log(Math.PI / Math.sin(Math.PI * z)) - logGamma(1 - z);
+        }
+        z -= 1;
+        let x = p[0];
+        for (let i = 1; i < g + 2; i++) {
+          x += p[i] / (z + i);
+        }
+        const t = z + g + 0.5;
+        return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+      }
+
+      /** Densité de la loi normale N(mu, sigma^2). */
+      function normalPDF(x, mu, sigma) {
+        const m = mu === undefined ? 0 : mu;
+        const s = sigma === undefined ? 1 : sigma;
+        const z = (x - m) / s;
+        return Math.exp(-0.5 * z * z) / (s * Math.sqrt(2 * Math.PI));
+      }
+
+      /** Fonction erreur erf(x) (Abramowitz & Stegun 7.1.26, précision 1.5e-7). */
+      function erf(x) {
+        const sign = x < 0 ? -1 : 1;
+        const ax = Math.abs(x);
+        const t = 1 / (1 + 0.3275911 * ax);
+        const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-ax * ax);
+        return sign * y;
+      }
+
+      /** Fonction de répartition Phi(z) = P(Z <= z) de la loi normale N(0, 1). */
+      function normalCDF(z) {
+        return 0.5 * (1 + erf(z / Math.SQRT2));
+      }
+
+      /** Quantile inverse Phi^{-1}(p) de la loi normale N(0, 1) (approximation d'Acklam). */
+      function normalQuantile(p) {
+        if (p <= 0) return -Infinity;
+        if (p >= 1) return Infinity;
+        if (Math.abs(p - 0.5) < 1e-12) return 0;
+
+        const a = [
+          -3.969683028665376e+01,
+           2.209460984245205e+02,
+          -2.759285104469687e+02,
+           1.383577518672690e+02,
+          -3.066479806614716e+01,
+           2.506628277459239e+00
+        ];
+        const b = [
+          -5.447609879822406e+01,
+           1.615858368580409e+02,
+          -1.556989798598866e+02,
+           6.680131188771972e+01,
+          -1.328068155288572e+01
+        ];
+        const c = [
+          -7.784894002430293e-03,
+          -3.223964580411365e-01,
+          -2.400758277161838e+00,
+          -2.549732539343734e+00,
+           4.374664141464968e+00,
+           2.938163982698783e+00
+        ];
+        const d = [
+           7.784695709041462e-03,
+           3.224671290700398e-01,
+           2.445134137142996e+00,
+           3.754408661907416e+00
+        ];
+
+        const pLow = 0.02425;
+        const pHigh = 1 - pLow;
+        let q, r;
+
+        if (p < pLow) {
+          q = Math.sqrt(-2 * Math.log(p));
+          return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) /
+                 ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+        }
+        if (p <= pHigh) {
+          q = p - 0.5;
+          r = q * q;
+          return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q /
+                 (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+        }
+        q = Math.sqrt(-2 * Math.log(1 - p));
+        return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) /
+                 ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+      }
+
+      /** Densité de la loi de Student à df degrés de liberté. */
+      function studentPDF(t, df) {
+        if (df < 1) return normalPDF(t, 0, 1);
+        const logCoef = logGamma((df + 1) / 2) - logGamma(df / 2) - 0.5 * Math.log(df * Math.PI);
+        return Math.exp(logCoef - ((df + 1) / 2) * Math.log(1 + (t * t) / df));
+      }
+
+      /** Générateur de variable aléatoire normale centrée réduite (Box-Muller). */
+      function randn() {
+        let u = 0;
+        let v = 0;
+        while (u === 0) u = Math.random();
+        while (v === 0) v = Math.random();
+        return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+      }
+
+      /** Formatage français d'un nombre décimal. */
+      function fmt(val, dec) {
+        if (!Number.isFinite(val)) return '—';
+        return val.toFixed(dec).replace('.', ',');
+      }
+
+      // =========================================================================
+      // 2. CATALOGUE DES DISTRIBUTIONS CONTINUES MÈRES
+      // =========================================================================
+      const LOGNORM_SIGMA = 0.8;
+      const LOGNORM_MU = Math.exp(0.5 * LOGNORM_SIGMA * LOGNORM_SIGMA);
+      const LOGNORM_VAR = (Math.exp(LOGNORM_SIGMA * LOGNORM_SIGMA) - 1) * Math.exp(LOGNORM_SIGMA * LOGNORM_SIGMA);
+      const LOGNORM_SKEW = (Math.exp(LOGNORM_SIGMA * LOGNORM_SIGMA) + 2) * Math.sqrt(Math.exp(LOGNORM_SIGMA * LOGNORM_SIGMA) - 1);
+
+      const DISTRIBUTIONS = {
+        normal: {
+          name: 'Normale 𝒩(0 ; 1)',
+          mean: 0,
+          sd: 1,
+          skew: 0,
+          domain: [-4, 4],
+          sample: function () {
+            return randn();
+          },
+          pdf: function (x) {
+            return normalPDF(x, 0, 1);
+          },
+          note: 'Cas de référence : toute combinaison linéaire de variables normales indépendantes est exactement normale. Z suit donc 𝒩(0 ; 1) dès n = 1, et X̄ suit 𝒩(μ ; σ²/n).'
+        },
+        uniform: {
+          name: 'Uniforme 𝒰(0 ; 10)',
+          mean: 5,
+          sd: 10 / Math.sqrt(12),
+          skew: 0,
+          domain: [-1.5, 11.5],
+          sample: function () {
+            return 10 * Math.random();
+          },
+          pdf: function (x) {
+            return x >= 0 && x <= 10 ? 0.1 : 0;
+          },
+          note: 'Loi symétrique et bornée : à n = 1, Z est uniforme sur [−√3 ; +√3] ; dès n = 2, X̄ devient triangulaire, et dès n = 5 à 10, la cloche gaussienne 𝒩(0 ; 1) est quasi indiscernable.'
+        },
+        triangular: {
+          name: 'Triangulaire symétrique [0, 1]',
+          mean: 0.5,
+          sd: 1 / Math.sqrt(24),
+          skew: 0,
+          domain: [-0.1, 1.1],
+          sample: function () {
+            return 0.5 * (Math.random() + Math.random());
+          },
+          pdf: function (x) {
+            if (x < 0 || x > 1) return 0;
+            return x <= 0.5 ? 4 * x : 4 * (1 - x);
+          },
+          note: 'Déjà unimodale et symétrique : l’écart à la normale est infime dès n = 3 à 5, illustrant la rapidité du TCL lorsque la loi mère ne présente ni asymétrie ni queues lourdes.'
+        },
+        exponential: {
+          name: 'Exponentielle ℰ(1)',
+          mean: 1,
+          sd: 1,
+          skew: 2,
+          domain: [0, 6],
+          sample: function () {
+            let u = Math.random();
+            if (u >= 1) u = 1 - 1e-12;
+            return -Math.log(1 - u);
+          },
+          pdf: function (x) {
+            return x >= 0 ? Math.exp(-x) : 0;
+          },
+          note: 'Forte asymétrie à droite (γ₁ = 2) : pour petit n, Z garde une asymétrie égale à γ₁ / √n (queue droite étirée). Lorsque n atteint 30–50, la symétrie et la forme de 𝒩(0 ; 1) s’installent.'
+        },
+        bimodal: {
+          name: 'Bimodale (mélange de 2 normales)',
+          mean: 0,
+          sd: Math.sqrt(4 + 0.36),
+          skew: 0,
+          domain: [-4.5, 4.5],
+          sample: function () {
+            return (Math.random() < 0.5 ? -2 : 2) + 0.6 * randn();
+          },
+          pdf: function (x) {
+            const s = 0.6;
+            return 0.5 * (normalPDF(x, -2, s) + normalPDF(x, 2, s));
+          },
+          note: 'Loi symétrique à deux sommets : à n = 1 ou 2, la distribution de Z présente plusieurs modes (2 puis 3 pics). Dès n = 10 à 15, ces modes fusionnent en une cloche unimodale 𝒩(0 ; 1).'
+        },
+        lognormal: {
+          name: 'Log-normale (σ = 0,8)',
+          mean: LOGNORM_MU,
+          sd: Math.sqrt(LOGNORM_VAR),
+          skew: LOGNORM_SKEW,
+          domain: [0, 7],
+          sample: function () {
+            return Math.exp(LOGNORM_SIGMA * randn());
+          },
+          pdf: function (x) {
+            if (x <= 0) return 0;
+            const s = LOGNORM_SIGMA;
+            return Math.exp(-Math.pow(Math.log(x), 2) / (2 * s * s)) / (x * s * Math.sqrt(2 * Math.PI));
+          },
+          note: 'Asymétrie sévère et queue lourde (γ₁ ≈ 2,94) : la règle empirique « n ≥ 30 » ne suffit pas encore tout à fait ici ; il faut n = 60 à 100 pour que l’asymétrie résiduelle γ₁/√n s’estompe.'
+        }
+      };
+
+      // =========================================================================
+      // 3. ÉTAT GLOBAL & RÉFÉRENCES DOM
+      // =========================================================================
+      const MAX_TOTAL_SAMPLES = 40000;
+      const SPEED_CONFIG = [
+        null,
+        { rate: 0.1, label: '1 éch. / 10 s' },
+        { rate: 0.25, label: '1 éch. / 4 s' },
+        { rate: 0.5, label: '1 éch. / 2 s' },
+        { rate: 1, label: '1 éch. / s' },
+        { rate: 4, label: 'Lente (~4/s)' },
+        { rate: 15, label: 'Modérée (~15/s)' },
+        { rate: 60, label: 'Fluide (~60/s)' },
+        { rate: 150, label: 'Normale (~150/s)' },
+        { rate: 400, label: 'Soutenue (~400/s)' },
+        { rate: 1000, label: 'Rapide (~1 000/s)' },
+        { rate: 2200, label: 'Très rapide (~2 200/s)' },
+        { rate: 4000, label: 'Maximale (~4 000/s)' }
+      ];
+
+      const state = {
+        distKey: 'uniform',
+        n: 5,
+        scaleMode: 'xbar', // 'z' (centrée réduite) ou 'xbar' (moyenne brute X̄)
+        running: false,
+        speed: 8,
+        queuedSamples: 0,
+        spawnTimer: 0,
+        zValues: [],
+        zSorted: [],
+        xBarValues: [],
+        lastSample: [],
+        lastSampleMean: 0,
+        lastZ: null,
+        showNormal: true,
+        showCrit: true,
+        showStudent: false,
+        histBins: 50,
+        binCounts: [],
+        binDensities: [],
+        binFlash: [],
+        outCount: 0,
+        rejectLeft: 0,
+        rejectRight: 0,
+        hoveredBin: -1,
+        displayMaxY: 0.48,
+        needsHeavyUpdate: false,
+        lastHeavyUpdateTime: 0,
+        lastTimestamp: 0
+      };
+
+      // Canvases et conteneurs
+      const histWrapper = document.getElementById('hist-wrapper');
+      const histCanvas = document.getElementById('histCanvas');
+      const histCtx = histCanvas.getContext('2d');
+      const histTooltip = document.getElementById('hist-tooltip');
+
+      const popWrapper = document.getElementById('pop-wrapper');
+      const popCanvas = document.getElementById('popCanvas');
+      const popCtx = popCanvas.getContext('2d');
+
+      const qqWrapper = document.getElementById('qq-wrapper');
+      const qqCanvas = document.getElementById('qqCanvas');
+      const qqCtx = qqCanvas.getContext('2d');
+
+      // Contrôles
+      const distBtns = document.querySelectorAll('.dist-btn');
+      const sliderN = document.getElementById('slider-n');
+      const valN = document.getElementById('val-n');
+      const quickNBtns = document.querySelectorAll('.quick-n');
+      const btnReset = document.getElementById('btn-reset');
+      const btnToggle = document.getElementById('btn-toggle');
+      const btnToggleLabel = document.getElementById('btn-toggle-label');
+      const iconPlay = document.getElementById('icon-play');
+      const iconPause = document.getElementById('icon-pause');
+      const btnDraw1 = document.getElementById('btn-draw-1');
+      const btnDraw500 = document.getElementById('btn-draw-500');
+      const btnDraw2000 = document.getElementById('btn-draw-2000');
+      const btnDraw10000 = document.getElementById('btn-draw-10000');
+      const sliderSpeed = document.getElementById('slider-speed');
+      const valSpeed = document.getElementById('val-speed');
+      const chkNormal = document.getElementById('chk-normal');
+      const chkCrit = document.getElementById('chk-crit');
+      const chkStudent = document.getElementById('chk-student');
+      const btnScaleZ = document.getElementById('btn-scale-z');
+      const btnScaleXBar = document.getElementById('btn-scale-xbar');
+
+      // Affichages DOM
+      const legendEmpLabel = document.getElementById('legend-emp-label');
+      const legendNormLabel = document.getElementById('legend-norm-label');
+      const mainChartTitle = document.getElementById('main-chart-title');
+      const mainChartSubtitle = document.getElementById('main-chart-subtitle');
+      const badgeTailInfo = document.getElementById('badge-tail-info');
+      const outOfRangeNote = document.getElementById('out-of-range-note');
+      const statusDot = document.getElementById('status-dot');
+      const statusText = document.getElementById('status-text');
+      const curMean = document.getElementById('cur-mean');
+      const curSe = document.getElementById('cur-se');
+      const curZ = document.getElementById('cur-z');
+      const popSubtitle = document.getElementById('pop-subtitle');
+      const popSkewBadge = document.getElementById('pop-skew-badge');
+      const lastSampleN = document.getElementById('last-sample-n');
+      const lastSampleZ = document.getElementById('last-sample-z');
+      const statM = document.getElementById('stat-M');
+      const adequacyPill = document.getElementById('adequacy-pill');
+      const statAlphaTotal = document.getElementById('stat-alpha-total');
+      const statAlphaLeft = document.getElementById('stat-alpha-left');
+      const statAlphaRight = document.getElementById('stat-alpha-right');
+      const statKs = document.getElementById('stat-ks');
+      const statZSkew = document.getElementById('stat-z-skew');
+      const statZSkewTheo = document.getElementById('stat-z-skew-theo');
+      const statZMean = document.getElementById('stat-z-mean');
+      const statZSd = document.getElementById('stat-z-sd');
+      const pedagogicalNote = document.getElementById('pedagogical-note');
+
+      // Info-bulle histogramme
+      const ttRange = document.getElementById('tt-range');
+      const ttEmp = document.getElementById('tt-emp');
+      const ttNormLbl = document.getElementById('tt-norm-lbl');
+      const ttNorm = document.getElementById('tt-norm');
+      const ttStudRow = document.getElementById('tt-stud-row');
+      const ttStud = document.getElementById('tt-stud');
+      const ttCnt = document.getElementById('tt-cnt');
+
+      // Géométrie des canvases
+      const histGeom = { w: 600, h: 340, padL: 44, padR: 18, padT: 42, padB: 32 };
+      const popGeom = { w: 300, h: 220, padL: 34, padR: 14, padT: 16, padB: 26 };
+      const qqGeom = { w: 300, h: 220, padL: 38, padR: 14, padT: 16, padB: 28 };
+
+      const HALF_SPAN_SIGMAS = 2.5 * Z_CRIT_95; // = 4,90 : garantit exactement 20 barres sur 50 dans la zone des 95 %
+
+      /** Retourne les bornes [xMin, xMax] de l'histogramme selon le mode ('z' ou 'xbar'). */
+      function getHistDomain() {
+        if (state.scaleMode === 'z') {
+          return { xMin: -HALF_SPAN_SIGMAS, xMax: HALF_SPAN_SIGMAS };
+        }
+        const dist = DISTRIBUTIONS[state.distKey];
+        const se = dist.sd / Math.sqrt(state.n);
+        const halfSpan = HALF_SPAN_SIGMAS * se;
+        return { xMin: dist.mean - halfSpan, xMax: dist.mean + halfSpan };
+      }
+
+      /** Reconstruit les classes de l'histogramme (utile lors d'un changement d'échelle Z <-> X̄). */
+      function rebuildHistogramBins() {
+        const B = state.histBins;
+        const dom = getHistDomain();
+        const span = dom.xMax - dom.xMin;
+        const binW = span / B;
+        const counts = new Array(B).fill(0);
+        let out = 0;
+
+        const arr = state.scaleMode === 'z' ? state.zValues : state.xBarValues;
+        for (let i = 0; i < arr.length; i++) {
+          const val = arr[i];
+          if (val < dom.xMin || val >= dom.xMax) {
+            out++;
+          } else {
+            const idx = Math.min(B - 1, Math.floor((val - dom.xMin) / binW));
+            counts[idx]++;
+          }
+        }
+        state.binCounts = counts;
+        state.outCount = out;
+        state.binFlash = new Array(B).fill(0);
+        updateFastStatsUI();
+      }
+
+      // =========================================================================
+      // 4. ÉCHANTILLONNAGE INCRÉMENTAL & DIAGNOSTICS STATISTIQUES
+      // =========================================================================
+
+      /** Tire `count` nouveaux échantillons de taille n et met à jour l'histogramme incrémentalement. */
+      function simulateSamples(count) {
+        const remaining = MAX_TOTAL_SAMPLES - state.zValues.length;
+        const toDraw = Math.min(count, remaining);
+        if (toDraw <= 0) {
+          state.running = false;
+          state.queuedSamples = 0;
+          updateToggleButton();
+          return 0;
+        }
+
+        const dist = DISTRIBUTIONS[state.distKey];
+        const n = state.n;
+        const mu = dist.mean;
+        const se = dist.sd / Math.sqrt(n);
+        const dom = getHistDomain();
+        const B = state.histBins;
+        const binW = (dom.xMax - dom.xMin) / B;
+
+        let lastSample = null;
+        let lastMean = 0;
+        let lastZ = null;
+
+        for (let m = 0; m < toDraw; m++) {
+          let sum = 0;
+          const isLast = m === toDraw - 1;
+          if (isLast) lastSample = new Array(n);
+
+          for (let i = 0; i < n; i++) {
+            const x = dist.sample();
+            if (isLast) lastSample[i] = x;
+            sum += x;
+          }
+          const mean = sum / n;
+          const zVal = (mean - mu) / se;
+
+          state.zValues.push(zVal);
+          state.xBarValues.push(mean);
+
+          if (zVal < -Z_CRIT_95) state.rejectLeft++;
+          else if (zVal > Z_CRIT_95) state.rejectRight++;
+
+          const plottedVal = state.scaleMode === 'z' ? zVal : mean;
+          if (plottedVal < dom.xMin || plottedVal >= dom.xMax) {
+            state.outCount++;
+          } else {
+            const idx = Math.min(B - 1, Math.floor((plottedVal - dom.xMin) / binW));
+            state.binCounts[idx]++;
+            if (toDraw <= 8 || isLast) {
+              state.binFlash[idx] = 1.0;
+            }
+          }
+
+          if (isLast) {
+            lastMean = mean;
+            lastZ = zVal;
+          }
+        }
+
+        if (lastSample) {
+          state.lastSample = lastSample;
+          state.lastSampleMean = lastMean;
+          state.lastZ = lastZ;
+        }
+
+        updateFastStatsUI();
+        state.needsHeavyUpdate = true;
+        return toDraw;
+      }
+
+      /** Met à jour les densités de l'histogramme et les compteurs rapides (exécuté à 60 FPS). */
+      function updateFastStatsUI() {
+        const M = state.zValues.length;
+        const dom = getHistDomain();
+        const B = state.histBins;
+        const binW = (dom.xMax - dom.xMin) / B;
+        const dist = DISTRIBUTIONS[state.distKey];
+        const se = dist.sd / Math.sqrt(state.n);
+
+        statM.textContent = 'M = ' + M.toLocaleString('fr-FR');
+        curSe.textContent = fmt(se, 3);
+
+        for (let i = 0; i < B; i++) {
+          state.binDensities[i] = M > 0 ? state.binCounts[i] / (M * binW) : 0;
+        }
+
+        const outPct = M > 0 ? (state.outCount / M) * 100 : 0;
+        const span = dom.xMax - dom.xMin;
+        const dec = state.scaleMode === 'z' ? 2 : (span < 0.25 ? 3 : (span < 2.5 ? 2 : 1));
+        const xMinStr = dom.xMin < 0 ? '−' + fmt(Math.abs(dom.xMin), dec) : fmt(dom.xMin, dec);
+        const xMaxStr = (dom.xMax > 0 && state.scaleMode === 'z' ? '+' : '') + fmt(dom.xMax, dec);
+        const barsIn95 = Math.round((2 * Z_CRIT_95 / (2 * HALF_SPAN_SIGMAS)) * B);
+        outOfRangeNote.textContent = M > 0
+          ? 'Fenêtre : [' + xMinStr + ' ; ' + xMaxStr + '] (' + barsIn95 + ' barres dans la zone 95 %) — ' + state.outCount.toLocaleString('fr-FR') + ' hors fenêtre (' + fmt(outPct, 2) + ' %)'
+          : 'Fenêtre : [' + xMinStr + ' ; ' + xMaxStr + '] (' + barsIn95 + ' barres dans la zone 95 %)';
+
+        if (M === 0) {
+          statAlphaTotal.textContent = '—';
+          statAlphaLeft.textContent = '—';
+          statAlphaRight.textContent = '—';
+          lastSampleZ.textContent = 'Dernier Z = —';
+          curMean.textContent = '—';
+          curZ.textContent = '—';
+        } else {
+          const pLeft = (state.rejectLeft / M) * 100;
+          const pRight = (state.rejectRight / M) * 100;
+          statAlphaTotal.textContent = fmt(pLeft + pRight, 2) + ' %';
+          statAlphaLeft.textContent = fmt(pLeft, 2) + ' %';
+          statAlphaRight.textContent = fmt(pRight, 2) + ' %';
+          if (state.lastZ !== null) {
+            lastSampleZ.textContent = 'Dernier Z = ' + fmt(state.lastZ, 2) + ' (x̄ = ' + fmt(state.lastSampleMean, 2) + ')';
+            curMean.textContent = fmt(state.lastSampleMean, 3);
+            curZ.textContent = fmt(state.lastZ, 3);
+          }
+        }
+      }
+
+      /** Calcule les diagnostics complets (tri, distance KS, moments de Z, badge d'adéquation). */
+      function computeHeavyDiagnostics() {
+        const M = state.zValues.length;
+        state.needsHeavyUpdate = false;
+
+        if (M === 0) {
+          state.zSorted = [];
+          statKs.textContent = '—';
+          statZSkew.textContent = '—';
+          statZMean.textContent = '—';
+          statZSd.textContent = '—';
+          adequacyPill.textContent = '—';
+          adequacyPill.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600';
+          return;
+        }
+
+        state.zSorted = state.zValues.slice().sort(function (a, b) {
+          return a - b;
+        });
+
+        let sum = 0;
+        for (let i = 0; i < M; i++) sum += state.zValues[i];
+        const meanZ = sum / M;
+
+        let m2 = 0;
+        let m3 = 0;
+        for (let i = 0; i < M; i++) {
+          const d = state.zValues[i] - meanZ;
+          const d2 = d * d;
+          m2 += d2;
+          m3 += d2 * d;
+        }
+        const varZ = M > 1 ? m2 / (M - 1) : 0;
+        const sdZ = Math.sqrt(varZ);
+        const skewZ = sdZ > 1e-12 && M >= 3 ? (m3 / M) / Math.pow(m2 / M, 1.5) : 0;
+
+        // Distance de Kolmogorov-Smirnov entre la répartition empirique de Z et Phi(z)
+        let ks = 0;
+        const step = Math.max(1, Math.floor(M / 400));
+        for (let i = 0; i < M; i += step) {
+          const zVal = state.zSorted[i];
+          const fTheo = normalCDF(zVal);
+          const d1 = Math.abs((i + 1) / M - fTheo);
+          const d2 = Math.abs(i / M - fTheo);
+          if (d1 > ks) ks = d1;
+          if (d2 > ks) ks = d2;
+        }
+        const lastF = normalCDF(state.zSorted[M - 1]);
+        ks = Math.max(ks, Math.abs(1 - lastF));
+
+        statZMean.textContent = fmt(meanZ, 3);
+        statZSd.textContent = M > 1 ? fmt(sdZ, 3) : '—';
+        statZSkew.textContent = M >= 3 ? fmt(skewZ, 2) : '—';
+        statKs.textContent = fmt(ks, 3);
+
+        if (M < 100) {
+          adequacyPill.textContent = 'Échantillonnage…';
+          adequacyPill.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600';
+        } else {
+          const alphaErr = Math.abs(((state.rejectLeft + state.rejectRight) / M) * 100 - 5);
+          if (ks < 0.025 && alphaErr < 0.8) {
+            adequacyPill.textContent = 'Excellente';
+            adequacyPill.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+          } else if (ks < 0.05 && alphaErr < 1.8) {
+            adequacyPill.textContent = 'Bonne';
+            adequacyPill.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700';
+          } else if (ks < 0.10) {
+            adequacyPill.textContent = 'Modérée';
+            adequacyPill.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700';
+          } else {
+            adequacyPill.textContent = 'Faible';
+            adequacyPill.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700';
+          }
+        }
+      }
+
+      /** Met à jour le badge d'état visuel. */
+      function updateStatusBadge() {
+        if (state.running) {
+          statusDot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+          statusText.textContent = 'Flux continu';
+        } else if (state.queuedSamples > 0) {
+          statusDot.className = 'w-2 h-2 rounded-full bg-indigo-500 animate-pulse';
+          statusText.textContent = 'Tirage (' + state.queuedSamples.toLocaleString('fr-FR') + ' restants)';
+        } else {
+          statusDot.className = 'w-2 h-2 rounded-full bg-slate-400';
+          statusText.textContent = state.zValues.length >= MAX_TOTAL_SAMPLES ? 'Limite atteinte' : 'En pause';
+        }
+      }
+
+      /** Met à jour le style du bouton principal Lancer / Pause. */
+      function updateToggleButton() {
+        if (state.running) {
+          btnToggle.classList.remove('bg-indigo-600', 'hover:bg-indigo-700');
+          btnToggle.classList.add('bg-amber-500', 'hover:bg-amber-600');
+          btnToggleLabel.textContent = 'Mettre en pause';
+          iconPlay.classList.add('hidden');
+          iconPause.classList.remove('hidden');
+        } else {
+          btnToggle.classList.remove('bg-amber-500', 'hover:bg-amber-600');
+          btnToggle.classList.add('bg-indigo-600', 'hover:bg-indigo-700');
+          btnToggleLabel.textContent = 'Lancer le flux continu';
+          iconPlay.classList.remove('hidden');
+          iconPause.classList.add('hidden');
+        }
+        updateStatusBadge();
+      }
+
+      /** Met à jour l'interface liée à la distribution choisie, à n et au mode d'échelle. */
+      function updateDistributionUI() {
+        const dist = DISTRIBUTIONS[state.distKey];
+        const se = dist.sd / Math.sqrt(state.n);
+        const theoSkewZ = dist.skew / Math.sqrt(state.n);
+
+        distBtns.forEach(function (btn) {
+          const active = btn.dataset.dist === state.distKey;
+          if (active) {
+            btn.className = 'dist-btn py-2 px-2.5 rounded-xl text-xs font-semibold border transition-all text-left bg-indigo-600 text-white border-indigo-600 shadow-sm';
+          } else {
+            btn.className = 'dist-btn py-2 px-2.5 rounded-xl text-xs font-semibold border transition-all text-left bg-slate-50 hover:bg-indigo-50 text-slate-700 border-slate-200 hover:border-indigo-200';
+          }
+        });
+
+        valN.textContent = String(state.n);
+        sliderN.value = String(state.n);
+        lastSampleN.textContent = 'n = ' + state.n;
+
+        if (state.scaleMode === 'z') {
+          btnScaleZ.className = 'px-2.5 py-1 rounded-lg bg-white text-indigo-700 shadow-sm transition-all';
+          btnScaleXBar.className = 'px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition-all';
+          mainChartTitle.textContent = 'Distribution de la variable centrée réduite Z';
+          mainChartSubtitle.textContent = 'Comparaison de l\'histogramme simulé avec la densité limite 𝒩(0 ; 1) et les seuils ±1,96';
+          legendEmpLabel.textContent = 'Densité empirique de Z';
+          legendNormLabel.textContent = 'Loi limite 𝒩(0 ; 1)';
+          badgeTailInfo.innerHTML = 'z<sub>0,025</sub> = ±1,960 <span class="text-slate-400 ml-1">(σ/√n = ' + fmt(se, 3) + ')</span>';
+        } else {
+          btnScaleXBar.className = 'px-2.5 py-1 rounded-lg bg-white text-indigo-700 shadow-sm transition-all';
+          btnScaleZ.className = 'px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition-all';
+          mainChartTitle.textContent = 'Distribution de la moyenne empirique X̄';
+          mainChartSubtitle.textContent = 'Concentration autour de μ avec écart-type σ/√n et approximation normale 𝒩(μ ; σ²/n)';
+          legendEmpLabel.textContent = 'Densité empirique de X̄';
+          legendNormLabel.textContent = 'Loi normale 𝒩(μ ; σ²/n)';
+          badgeTailInfo.innerHTML = 'μ = ' + fmt(dist.mean, 2) + ' <span class="text-slate-400 ml-1">(σ/√n = ' + fmt(se, 3) + ')</span>';
+        }
+
+        popSubtitle.textContent = dist.name + ' — μ = ' + fmt(dist.mean, 2) + ', σ = ' + fmt(dist.sd, 2);
+
+        if (Math.abs(dist.skew) < 0.01) {
+          popSkewBadge.textContent = 'Symétrique (γ₁ = 0)';
+          popSkewBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 tabular-nums';
+          statZSkewTheo.textContent = 'Théorie : 0,00 (exact)';
+        } else {
+          popSkewBadge.textContent = 'Asymétrie γ₁ = ' + fmt(dist.skew, 2);
+          popSkewBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 tabular-nums';
+          statZSkewTheo.textContent = 'Théorie : γ₁/√n = ' + fmt(theoSkewZ, 2) + ' → 0';
+        }
+
+        pedagogicalNote.textContent = dist.note;
+      }
+
+      // =========================================================================
+      // 5. REDIMENSIONNEMENT & RENDU DES 3 CANVASES
+      // =========================================================================
+
+      function fitCanvas(canvas, ctx, wrapper, geomObj) {
+        const rect = wrapper.getBoundingClientRect();
+        const w = Math.max(200, rect.width);
+        const h = Math.max(160, rect.height);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        geomObj.w = w;
+        geomObj.h = h;
+      }
+
+      function resizeAll() {
+        fitCanvas(histCanvas, histCtx, histWrapper, histGeom);
+        fitCanvas(popCanvas, popCtx, popWrapper, popGeom);
+        fitCanvas(qqCanvas, qqCtx, qqWrapper, qqGeom);
+        drawAll();
+      }
+
+      /** 5.1 Dessin de l'histogramme principal (Z ou X̄) + densités théoriques. */
+      function drawHistogram() {
+        const ctx = histCtx;
+        const w = histGeom.w;
+        const h = histGeom.h;
+        const padL = histGeom.padL;
+        const padR = histGeom.padR;
+        const padT = histGeom.padT;
+        const padB = histGeom.padB;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+        const dom = getHistDomain();
+        const xMin = dom.xMin;
+        const xMax = dom.xMax;
+        const B = state.histBins;
+        const dist = DISTRIBUTIONS[state.distKey];
+        const targetMu = state.scaleMode === 'z' ? 0 : dist.mean;
+        const targetSigma = state.scaleMode === 'z' ? 1 : dist.sd / Math.sqrt(state.n);
+        const maxY = state.displayMaxY;
+
+        function xToPx(x) {
+          return padL + ((x - xMin) / (xMax - xMin)) * plotW;
+        }
+        function yToPx(y) {
+          return padT + plotH - Math.min(1, y / maxY) * plotH;
+        }
+
+        ctx.clearRect(0, 0, w, h);
+        ctx.save();
+
+        // Zones critiques bilatérales à 5 % (μ ± 1,96 * se en mode X̄, ou ±1,96 en mode Z)
+        const critLo = targetMu - Z_CRIT_95 * targetSigma;
+        const critHi = targetMu + Z_CRIT_95 * targetSigma;
+        if (state.showCrit) {
+          const xLeft = xToPx(Math.max(xMin, critLo));
+          const xRight = xToPx(Math.min(xMax, critHi));
+          ctx.fillStyle = 'rgba(205, 92, 92, 0.09)';
+          if (critLo > xMin) {
+            ctx.fillRect(padL, padT, Math.max(0, xLeft - padL), plotH);
+          }
+          if (critHi < xMax) {
+            ctx.fillRect(xRight, padT, Math.max(0, padL + plotW - xRight), plotH);
+          }
+        }
+
+        // Grille horizontale
+        ctx.strokeStyle = '#dfe6dc';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        const ySteps = 4;
+        for (let i = 1; i <= ySteps; i++) {
+          const yVal = (maxY * i) / ySteps;
+          const py = yToPx(yVal);
+          ctx.beginPath();
+          ctx.moveTo(padL, py);
+          ctx.lineTo(padL + plotW, py);
+          ctx.stroke();
+
+          ctx.fillStyle = '#94a39a';
+          ctx.font = '500 10px Inter, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(fmt(yVal, 2), padL - 6, py);
+        }
+        ctx.setLineDash([]);
+
+        // Barres de l'histogramme empirique
+        const barPxW = plotW / B;
+        for (let i = 0; i < B; i++) {
+          const dens = state.binDensities[i] || 0;
+          if (dens <= 0) continue;
+
+          const x0 = padL + i * barPxW;
+          const yTop = yToPx(dens);
+          const barH = padT + plotH - yTop;
+          const flash = state.binFlash[i] || 0;
+          const isHovered = i === state.hoveredBin;
+
+          if (isHovered) {
+            ctx.fillStyle = '#006666';
+          } else if (flash > 0.02) {
+            ctx.fillStyle = 'rgba(0, 110, 110, ' + (0.72 + 0.28 * flash).toFixed(2) + ')';
+          } else {
+            ctx.fillStyle = 'rgba(0, 128, 128, 0.62)';
+          }
+
+          ctx.fillRect(x0 + 0.6, yTop, Math.max(1, barPxW - 1.2), barH);
+
+          if (flash > 0.05) {
+            ctx.fillStyle = 'rgba(218, 145, 50, ' + flash.toFixed(2) + ')';
+            ctx.fillRect(x0 + 0.6, Math.max(padT, yTop - 2.5), Math.max(1, barPxW - 1.2), 2.5);
+          }
+        }
+
+        // Traits verticaux des seuils critiques à 5 %
+        if (state.showCrit) {
+          ctx.strokeStyle = 'rgba(205, 92, 92, 0.8)';
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([4, 3]);
+          [critLo, critHi].forEach(function (tc) {
+            if (tc > xMin && tc < xMax) {
+              const px = xToPx(tc);
+              ctx.beginPath();
+              ctx.moveTo(px, padT);
+              ctx.lineTo(px, padT + plotH);
+              ctx.stroke();
+            }
+          });
+          ctx.setLineDash([]);
+        }
+
+        // Courbe de comparaison Student t_{n-1} (optionnelle, uniquement en mode Z)
+        if (state.showStudent && state.scaleMode === 'z') {
+          const df = Math.max(1, state.n - 1);
+          ctx.beginPath();
+          const steps = 220;
+          for (let i = 0; i <= steps; i++) {
+            const x = xMin + ((xMax - xMin) * i) / steps;
+            const px = xToPx(x);
+            const py = yToPx(studentPDF(x, df));
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.strokeStyle = '#da9132';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 4]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Courbe limite théorique : Loi normale N(0, 1) ou N(mu, sigma^2/n)
+        if (state.showNormal) {
+          ctx.beginPath();
+          const steps = 240;
+          for (let i = 0; i <= steps; i++) {
+            const x = xMin + ((xMax - xMin) * i) / steps;
+            const px = xToPx(x);
+            const py = yToPx(normalPDF(x, targetMu, targetSigma));
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.strokeStyle = '#1c741c';
+          ctx.lineWidth = 2.6;
+          ctx.lineJoin = 'round';
+          ctx.stroke();
+        }
+
+        // Repère du dernier Z (ou X̄) tiré sur l'axe des abscisses
+        const lastPlotVal = state.scaleMode === 'z' ? state.lastZ : state.lastSampleMean;
+        if (state.zValues.length > 0 && lastPlotVal !== null && lastPlotVal >= xMin && lastPlotVal <= xMax) {
+          const px = xToPx(lastPlotVal);
+          const baseY = padT + plotH;
+          ctx.beginPath();
+          ctx.moveTo(px, baseY);
+          ctx.lineTo(px - 4.5, baseY + 7);
+          ctx.lineTo(px + 4.5, baseY + 7);
+          ctx.closePath();
+          ctx.fillStyle = '#006666';
+          ctx.fill();
+        }
+
+        // Axes principaux
+        ctx.strokeStyle = '#94a39a';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(padL, padT);
+        ctx.lineTo(padL, padT + plotH);
+        ctx.lineTo(padL + plotW, padT + plotH);
+        ctx.stroke();
+
+        // Graduations de l'axe X
+        ctx.fillStyle = '#5b6b60';
+        ctx.font = '500 10px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        if (state.scaleMode === 'z') {
+          for (let tick = -4; tick <= 4; tick += 1) {
+            const px = xToPx(tick);
+            ctx.beginPath();
+            ctx.moveTo(px, padT + plotH);
+            ctx.lineTo(px, padT + plotH + 4);
+            ctx.strokeStyle = '#94a39a';
+            ctx.stroke();
+            ctx.fillText(tick === 0 ? '0' : (tick > 0 ? '+' + tick : '−' + Math.abs(tick)), px, padT + plotH + 8);
+          }
+        } else {
+          const span = xMax - xMin;
+          const tickDec = span < 0.25 ? 3 : (span < 2.5 ? 2 : 1);
+          const numTicks = 4;
+          for (let k = 0; k <= numTicks; k++) {
+            const tick = xMin + (span * k) / numTicks;
+            const px = xToPx(tick);
+            ctx.beginPath();
+            ctx.moveTo(px, padT + plotH);
+            ctx.lineTo(px, padT + plotH + 4);
+            ctx.strokeStyle = '#94a39a';
+            ctx.stroke();
+            ctx.fillText(fmt(tick, tickDec), px, padT + plotH + 8);
+          }
+        }
+
+        ctx.restore();
+      }
+
+      /** 5.2 Dessin de la population mère X et des n points du dernier échantillon. */
+      function drawPopulation() {
+        const ctx = popCtx;
+        const w = popGeom.w;
+        const h = popGeom.h;
+        const padL = popGeom.padL;
+        const padR = popGeom.padR;
+        const padT = popGeom.padT;
+        const padB = popGeom.padB;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+        const dist = DISTRIBUTIONS[state.distKey];
+        const xMin = dist.domain[0];
+        const xMax = dist.domain[1];
+
+        const steps = 180;
+        let maxPdf = 0.1;
+        const pts = new Array(steps + 1);
+        for (let i = 0; i <= steps; i++) {
+          const x = xMin + ((xMax - xMin) * i) / steps;
+          const y = dist.pdf(x);
+          pts[i] = { x: x, y: y };
+          if (Number.isFinite(y) && y > maxPdf) maxPdf = y;
+        }
+        const yMax = maxPdf * 1.18;
+
+        function xToPx(x) {
+          return padL + ((x - xMin) / (xMax - xMin)) * plotW;
+        }
+        function yToPx(y) {
+          return padT + plotH - (y / yMax) * plotH;
+        }
+
+        ctx.clearRect(0, 0, w, h);
+        ctx.save();
+
+        // Aire sous la densité théorique
+        ctx.beginPath();
+        ctx.moveTo(xToPx(pts[0].x), padT + plotH);
+        for (let i = 0; i <= steps; i++) {
+          ctx.lineTo(xToPx(pts[i].x), yToPx(pts[i].y));
+        }
+        ctx.lineTo(xToPx(pts[steps].x), padT + plotH);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(0, 128, 128, 0.12)';
+        ctx.fill();
+
+        // Courbe de densité
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const px = xToPx(pts[i].x);
+          const py = yToPx(pts[i].y);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.strokeStyle = '#008080';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Ligne verticale de la vraie moyenne μ
+        const muPx = xToPx(dist.mean);
+        ctx.strokeStyle = '#1c741c';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(muPx, padT);
+        ctx.lineTo(muPx, padT + plotH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#1c741c';
+        ctx.font = '600 10px Inter, sans-serif';
+        ctx.textAlign = muPx > w - 45 ? 'right' : 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText('μ = ' + fmt(dist.mean, 2), muPx + (muPx > w - 45 ? -4 : 4), padT + 2);
+
+        // Points du dernier échantillon tiré (x_1, ..., x_n)
+        if (state.lastSample.length > 0) {
+          const baseY = padT + plotH - 6;
+          for (let i = 0; i < state.lastSample.length; i++) {
+            const x = Math.max(xMin, Math.min(xMax, state.lastSample[i]));
+            const px = xToPx(x);
+            const jitter = state.lastSample.length > 15 ? ((i % 5) - 2) * 2.5 : 0;
+            ctx.beginPath();
+            ctx.arc(px, baseY - Math.abs(jitter), 3, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(0, 110, 110, 0.85)';
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+          }
+
+          const xBar = Math.max(xMin, Math.min(xMax, state.lastSampleMean));
+          const xBarPx = xToPx(xBar);
+          ctx.strokeStyle = '#006666';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(xBarPx, padT + plotH - 20);
+          ctx.lineTo(xBarPx, padT + plotH);
+          ctx.stroke();
+        }
+
+        // Axes
+        ctx.strokeStyle = '#94a39a';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(padL, padT);
+        ctx.lineTo(padL, padT + plotH);
+        ctx.lineTo(padL + plotW, padT + plotH);
+        ctx.stroke();
+
+        // Étiquettes X (min, milieu, max)
+        ctx.fillStyle = '#5b6b60';
+        ctx.font = '500 10px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        [xMin, 0.5 * (xMin + xMax), xMax].forEach(function (tk) {
+          const px = xToPx(tk);
+          ctx.fillText(fmt(tk, 1), px, padT + plotH + 6);
+        });
+
+        ctx.restore();
+      }
+
+      /** 5.3 Dessin du Diagramme quantile-quantile (Empirique de Z vs Normale N(0, 1)). */
+      function drawQQPlot() {
+        const ctx = qqCtx;
+        const w = qqGeom.w;
+        const h = qqGeom.h;
+        const padL = qqGeom.padL;
+        const padR = qqGeom.padR;
+        const padT = qqGeom.padT;
+        const padB = qqGeom.padB;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+        const Q = 4.0;
+
+        function xToPx(x) {
+          return padL + ((x + Q) / (2 * Q)) * plotW;
+        }
+        function yToPx(y) {
+          return padT + plotH - ((y + Q) / (2 * Q)) * plotH;
+        }
+
+        ctx.clearRect(0, 0, w, h);
+        ctx.save();
+
+        // Grille légère
+        ctx.strokeStyle = '#dfe6dc';
+        ctx.lineWidth = 1;
+        [-3, -1.5, 0, 1.5, 3].forEach(function (v) {
+          const px = xToPx(v);
+          const py = yToPx(v);
+          ctx.beginPath();
+          ctx.moveTo(px, padT);
+          ctx.lineTo(px, padT + plotH);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(padL, py);
+          ctx.lineTo(padL + plotW, py);
+          ctx.stroke();
+        });
+
+        // Première bissectrice y = x
+        ctx.strokeStyle = '#1c741c';
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(xToPx(-Q), yToPx(-Q));
+        ctx.lineTo(xToPx(Q), yToPx(Q));
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Points du Q-Q plot
+        const M = state.zSorted.length;
+        if (M >= 5) {
+          const numPts = Math.min(85, M);
+          ctx.fillStyle = 'rgba(0, 110, 110, 0.82)';
+          for (let i = 0; i < numPts; i++) {
+            const p = (i + 0.5) / numPts;
+            const theoQ = normalQuantile(p);
+            const empIdx = Math.min(M - 1, Math.floor(p * M));
+            const empQ = state.zSorted[empIdx];
+
+            if (Math.abs(theoQ) <= Q && Math.abs(empQ) <= Q) {
+              ctx.beginPath();
+              ctx.arc(xToPx(theoQ), yToPx(empQ), 2.3, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        } else {
+          ctx.fillStyle = '#94a39a';
+          ctx.font = '500 11px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('En attente de tirages…', padL + plotW / 2, padT + plotH / 2);
+        }
+
+        // Axes et graduations
+        ctx.strokeStyle = '#94a39a';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(padL, padT);
+        ctx.lineTo(padL, padT + plotH);
+        ctx.lineTo(padL + plotW, padT + plotH);
+        ctx.stroke();
+
+        ctx.fillStyle = '#5b6b60';
+        ctx.font = '500 9.5px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        [-3, -1.5, 0, 1.5, 3].forEach(function (v) {
+          ctx.fillText(fmt(v, v % 1 === 0 ? 0 : 1), xToPx(v), padT + plotH + 6);
+        });
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        [-3, -1.5, 0, 1.5, 3].forEach(function (v) {
+          ctx.fillText(fmt(v, v % 1 === 0 ? 0 : 1), padL - 6, yToPx(v));
+        });
+
+        ctx.restore();
+      }
+
+      function drawAll() {
+        drawHistogram();
+        drawPopulation();
+        drawQQPlot();
+      }
+
+      // =========================================================================
+      // 6. INFO-BULLE AU SURVOL DE L'HISTOGRAMME
+      // =========================================================================
+
+      function updateTooltip(binIndex) {
+        const dom = getHistDomain();
+        const B = state.histBins;
+        const binW = (dom.xMax - dom.xMin) / B;
+        const lo = dom.xMin + binIndex * binW;
+        const hi = lo + binW;
+        const mid = 0.5 * (lo + hi);
+        const dist = DISTRIBUTIONS[state.distKey];
+
+        if (state.scaleMode === 'z') {
+          ttRange.textContent = 'Z ∈ [' + fmt(lo, 2) + ' ; ' + fmt(hi, 2) + ']';
+          ttNormLbl.textContent = 'Densité 𝒩(0 ; 1) :';
+          ttNorm.textContent = fmt(normalPDF(mid, 0, 1), 3);
+          if (state.showStudent) {
+            ttStudRow.classList.remove('hidden');
+            ttStud.textContent = fmt(studentPDF(mid, Math.max(1, state.n - 1)), 3);
+          } else {
+            ttStudRow.classList.add('hidden');
+          }
+        } else {
+          const se = dist.sd / Math.sqrt(state.n);
+          ttRange.textContent = 'X̄ ∈ [' + fmt(lo, 2) + ' ; ' + fmt(hi, 2) + ']';
+          ttNormLbl.textContent = 'Densité 𝒩(μ ; σ²/n) :';
+          ttNorm.textContent = fmt(normalPDF(mid, dist.mean, se), 3);
+          ttStudRow.classList.add('hidden');
+        }
+
+        ttEmp.textContent = fmt(state.binDensities[binIndex] || 0, 3);
+        ttCnt.textContent = (state.binCounts[binIndex] || 0).toLocaleString('fr-FR');
+      }
+
+      function handleHistPointer(clientX, clientY) {
+        const rect = histCanvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+        const w = histGeom.w;
+        const h = histGeom.h;
+        const padL = histGeom.padL;
+        const padR = histGeom.padR;
+        const padT = histGeom.padT;
+        const padB = histGeom.padB;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+
+        if (x >= padL && x <= padL + plotW && y >= padT && y <= padT + plotH) {
+          const idx = Math.min(state.histBins - 1, Math.max(0, Math.floor(((x - padL) / plotW) * state.histBins)));
+          state.hoveredBin = idx;
+          updateTooltip(idx);
+          histTooltip.classList.remove('hidden');
+
+          const tw = histTooltip.offsetWidth || 215;
+          const th = histTooltip.offsetHeight || 105;
+          let left = x + 14;
+          if (left + tw + 10 > w) left = x - tw - 14;
+          left = Math.max(8, Math.min(w - tw - 8, left));
+          let top = y - th - 10;
+          if (top < 8) top = y + 14;
+          top = Math.max(8, Math.min(h - th - 8, top));
+
+          histTooltip.style.left = left + 'px';
+          histTooltip.style.top = top + 'px';
+        } else {
+          state.hoveredBin = -1;
+          histTooltip.classList.add('hidden');
+        }
+      }
+
+      // =========================================================================
+      // 7. BOUCLE D'ANIMATION PROGRESSIVE (60 FPS)
+      // =========================================================================
+
+      function stepSimulation(dt, now) {
+        const baseRate = SPEED_CONFIG[state.speed].rate;
+        let drew = 0;
+
+        if (state.queuedSamples > 0) {
+          const effectiveRate = baseRate <= 1
+            ? baseRate
+            : Math.max(baseRate, Math.min(baseRate * 2.5, state.queuedSamples * 1.2));
+          state.spawnTimer += dt * effectiveRate;
+          let toSpawn = Math.floor(state.spawnTimer);
+          if (toSpawn > 0) {
+            state.spawnTimer -= toSpawn;
+            toSpawn = Math.min(toSpawn, state.queuedSamples, 250);
+            drew = simulateSamples(toSpawn);
+            state.queuedSamples = Math.max(0, state.queuedSamples - drew);
+          }
+        } else if (state.running) {
+          state.spawnTimer += dt * baseRate;
+          let toSpawn = Math.floor(state.spawnTimer);
+          if (toSpawn > 0) {
+            state.spawnTimer -= toSpawn;
+            toSpawn = Math.min(toSpawn, 250);
+            drew = simulateSamples(toSpawn);
+          }
+        }
+
+        for (let i = 0; i < state.histBins; i++) {
+          if (state.binFlash[i] > 0) {
+            state.binFlash[i] = Math.max(0, state.binFlash[i] - dt * 3.2);
+          }
+        }
+
+        // Mise à l'échelle verticale lissée de l'histogramme
+        const dist = DISTRIBUTIONS[state.distKey];
+        const targetSigma = state.scaleMode === 'z' ? 1 : dist.sd / Math.sqrt(state.n);
+        const peakNorm = normalPDF(0, 0, targetSigma);
+        let targetMaxY = Math.max(1e-4, peakNorm * 1.18);
+        for (let i = 0; i < state.histBins; i++) {
+          if (state.binDensities[i] * 1.12 > targetMaxY) {
+            targetMaxY = Math.min(peakNorm * 4.5, state.binDensities[i] * 1.12);
+          }
+        }
+        state.displayMaxY += (targetMaxY - state.displayMaxY) * Math.min(1, dt * 8);
+
+        if (state.needsHeavyUpdate && (now - state.lastHeavyUpdateTime > 140 || (!state.running && state.queuedSamples === 0))) {
+          computeHeavyDiagnostics();
+          state.lastHeavyUpdateTime = now;
+        }
+
+        if (drew > 0 && state.hoveredBin >= 0) {
+          updateTooltip(state.hoveredBin);
+        }
+        updateStatusBadge();
+      }
+
+      function animate(timestamp) {
+        try {
+          if (!state.lastTimestamp) state.lastTimestamp = timestamp;
+          const dt = Math.min(0.05, (timestamp - state.lastTimestamp) / 1000);
+          state.lastTimestamp = timestamp;
+
+          stepSimulation(dt, timestamp);
+          drawAll();
+        } catch (err) {
+          console.error('Erreur dans la boucle de simulation :', err);
+        }
+        requestAnimationFrame(animate);
+      }
+
+      // =========================================================================
+      // 8. RÉINITIALISATION & ÉVÉNEMENTS UTILISATEUR
+      // =========================================================================
+
+      function resetSimulation(initialQueue) {
+        state.running = false;
+        state.queuedSamples = initialQueue || 0;
+        state.spawnTimer = 0;
+        state.zValues = [];
+        state.zSorted = [];
+        state.xBarValues = [];
+        state.lastSample = [];
+        state.lastSampleMean = 0;
+        state.lastZ = null;
+        state.binCounts = new Array(state.histBins).fill(0);
+        state.binDensities = new Array(state.histBins).fill(0);
+        state.binFlash = new Array(state.histBins).fill(0);
+        state.outCount = 0;
+        state.rejectLeft = 0;
+        state.rejectRight = 0;
+        const dist = DISTRIBUTIONS[state.distKey];
+        const targetSigma = state.scaleMode === 'z' ? 1 : dist.sd / Math.sqrt(state.n);
+        state.displayMaxY = Math.max(1e-4, normalPDF(0, 0, targetSigma) * 1.2);
+        state.needsHeavyUpdate = false;
+
+        updateDistributionUI();
+        updateFastStatsUI();
+        computeHeavyDiagnostics();
+        updateToggleButton();
+        drawAll();
+      }
+
+      // Sélection de la loi mère
+      distBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.distKey = btn.dataset.dist;
+          resetSimulation(0);
+        });
+      });
+
+      // Bascule d'échelle Z vs X̄
+      btnScaleZ.addEventListener('click', function () {
+        if (state.scaleMode === 'z') return;
+        state.scaleMode = 'z';
+        state.displayMaxY = normalPDF(0, 0, 1) * 1.2;
+        updateDistributionUI();
+        rebuildHistogramBins();
+        drawHistogram();
+      });
+
+      btnScaleXBar.addEventListener('click', function () {
+        if (state.scaleMode === 'xbar') return;
+        state.scaleMode = 'xbar';
+        const dist = DISTRIBUTIONS[state.distKey];
+        state.displayMaxY = Math.max(1e-4, normalPDF(0, 0, dist.sd / Math.sqrt(state.n)) * 1.2);
+        updateDistributionUI();
+        rebuildHistogramBins();
+        drawHistogram();
+      });
+
+      // Curseur et raccourcis de la taille d'échantillon n
+      sliderN.addEventListener('input', function () {
+        state.n = parseInt(sliderN.value, 10);
+        resetSimulation(500);
+      });
+
+      quickNBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.n = parseInt(btn.dataset.setN, 10);
+          resetSimulation(500);
+        });
+      });
+
+      // Bouton Effacer
+      btnReset.addEventListener('click', function () {
+        resetSimulation(0);
+      });
+
+      // Bouton Lancer / Pause du flux continu
+      btnToggle.addEventListener('click', function () {
+        if (!state.running && state.zValues.length >= MAX_TOTAL_SAMPLES) {
+          resetSimulation(0);
+        }
+        state.running = !state.running;
+        if (state.running) {
+          state.queuedSamples = 0;
+          if (SPEED_CONFIG[state.speed].rate <= 1) {
+            state.spawnTimer = 1;
+          }
+        }
+        updateToggleButton();
+      });
+
+      // Boutons de tirage ponctuel ou par lots progressifs
+      btnDraw1.addEventListener('click', function () {
+        simulateSamples(1);
+        computeHeavyDiagnostics();
+        updateStatusBadge();
+      });
+
+      btnDraw500.addEventListener('click', function () {
+        state.queuedSamples += 500;
+        updateStatusBadge();
+      });
+
+      btnDraw2000.addEventListener('click', function () {
+        state.queuedSamples += 2000;
+        updateStatusBadge();
+      });
+
+      btnDraw10000.addEventListener('click', function () {
+        state.queuedSamples += 10000;
+        updateStatusBadge();
+      });
+
+      // Curseur de vitesse
+      sliderSpeed.addEventListener('input', function () {
+        state.speed = parseInt(sliderSpeed.value, 10);
+        valSpeed.textContent = SPEED_CONFIG[state.speed].label;
+      });
+
+      // Cases à cocher d'affichage
+      chkNormal.addEventListener('change', function () {
+        state.showNormal = chkNormal.checked;
+        drawHistogram();
+      });
+
+      chkCrit.addEventListener('change', function () {
+        state.showCrit = chkCrit.checked;
+        drawHistogram();
+      });
+
+      chkStudent.addEventListener('change', function () {
+        state.showStudent = chkStudent.checked;
+        drawHistogram();
+      });
+
+      // Survol souris et tactile sur l'histogramme
+      histCanvas.addEventListener('mousemove', function (e) {
+        handleHistPointer(e.clientX, e.clientY);
+      });
+      histCanvas.addEventListener('mouseleave', function () {
+        state.hoveredBin = -1;
+        histTooltip.classList.add('hidden');
+      });
+      histCanvas.addEventListener('touchstart', function (e) {
+        if (e.touches.length > 0) handleHistPointer(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      histCanvas.addEventListener('touchend', function () {
+        setTimeout(function () {
+          state.hoveredBin = -1;
+          histTooltip.classList.add('hidden');
+        }, 1800);
+      });
+
+      window.addEventListener('resize', resizeAll);
+
+      // Initialisation au chargement complet de la page
+      function initSimulation() {
+        valSpeed.textContent = SPEED_CONFIG[state.speed].label;
+        resetSimulation(0);
+        resizeAll();
+        requestAnimationFrame(animate);
+      }
+
+      if (document.readyState === 'complete') {
+        initSimulation();
+      } else {
+        window.addEventListener('load', initSimulation);
+      }
+    })();
+  </script>
+</body>
+</html>
