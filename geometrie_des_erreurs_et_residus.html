@@ -3,41 +3,49 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pourquoi n − 1 ? Le bâton et son image dans ℝ³</title>
+  <title>Pourquoi n − 1 ? Le théâtre d'ombres dans ℝ³</title>
   <style>
     /* =========================================================================
        Variables de design — Palette scientifique sobre, moderne et lumineuse
        ========================================================================= */
     :root {
-      --bg-page: #f8fafc;
+      --bg-page: #f6f8f5;
       --bg-card: #ffffff;
-      --bg-subtle: #f1f5f9;
-      --border: #e2e8f0;
-      --border-strong: #cbd5e1;
-      --text-main: #0f172a;
-      --text-secondary: #475569;
-      --text-muted: #64748b;
+      --bg-subtle: #eef3ec;
+      --border: #dfe6dc;
+      --border-strong: #cfd9cb;
+      --text-main: #143c1e;
+      --text-secondary: #5b6b60;
+      --text-muted: #5b6b60;
 
-      --blue: #2563eb;
-      --blue-dark: #1d4ed8;
-      --blue-soft: #eff6ff;
+      /* Interface : vert du cours */
+      --ui: #228b22;
+      --ui-dark: #1c741c;
+      --ui-soft: #e9f7e9;
 
-      --orange: #ea580c;
-      --orange-dark: #c2410c;
-      --orange-soft: #fff7ed;
+      /* Bâton ε : sarcelle (bioAccent) */
+      --blue: #008080;
+      --blue-dark: #006666;
+      --blue-soft: #e6f4f4;
 
-      --emerald: #059669;
-      --emerald-dark: #047857;
-      --emerald-soft: #ecfdf5;
+      /* Ombre e : rouge doux (softRed) */
+      --orange: #cd5c5c;
+      --orange-dark: #a94444;
+      --orange-soft: #fbeeee;
 
-      --amber-bg: #fffbeb;
-      --amber-border: #fde68a;
-      --amber-text: #b45309;
+      /* (ȳ − μ)·1, direction des rayons : orange (bioorange) */
+      --emerald: #da9132;
+      --emerald-dark: #a8691a;
+      --emerald-soft: #fdf3e6;
 
-      --radius-lg: 14px;
+      --amber-bg: #fdf3e6;
+      --amber-border: #f0d3a8;
+      --amber-text: #a8691a;
+
+      --radius-lg: 16px;
       --radius-md: 10px;
       --radius-sm: 7px;
-      --shadow: 0 4px 18px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.04);
+      --shadow: 0 4px 18px rgba(20, 60, 30, 0.05), 0 1px 3px rgba(20, 60, 30, 0.04);
     }
 
     *, *::before, *::after {
@@ -80,6 +88,18 @@
       color: var(--text-main);
     }
 
+    .tag-plusloin {
+      display: inline-block;
+      background: #cc6600;
+      color: #ffffff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+      letter-spacing: 0.02em;
+    }
+
     header p {
       font-size: 0.88rem;
       color: var(--text-secondary);
@@ -94,7 +114,7 @@
     }
 
     /* =========================================================================
-       Barre de commande globale AU-DESSUS des graphiques (zéro débordement)
+       Barre de commande globale AU-DESSUS des graphiques
        ========================================================================= */
     .command-bar {
       display: flex;
@@ -138,37 +158,37 @@
     }
 
     .btn:hover {
-      background: #e2e8f0;
+      background: #dfe6dc;
     }
 
     .btn-primary {
-      background: var(--blue);
-      border-color: var(--blue);
+      background: var(--ui);
+      border-color: var(--ui);
       color: #ffffff;
       min-width: 84px;
     }
 
     .btn-primary:hover {
-      background: var(--blue-dark);
+      background: var(--ui-dark);
     }
 
     .btn-primary.paused {
-      background: var(--emerald);
-      border-color: var(--emerald);
+      background: var(--ui);
+      border-color: var(--ui);
     }
 
     .btn-primary.paused:hover {
-      background: var(--emerald-dark);
+      background: var(--ui-dark);
     }
 
     .btn-reset {
-      color: #b91c1c;
-      background: #fef2f2;
-      border-color: #fecaca;
+      color: #a94444;
+      background: #fbeeee;
+      border-color: #efc4c4;
     }
 
     .btn-reset:hover {
-      background: #fee2e2;
+      background: #f6dada;
     }
 
     .slider-pill {
@@ -191,7 +211,7 @@
 
     .slider-pill input[type="range"] {
       width: 130px;
-      accent-color: var(--blue);
+      accent-color: var(--ui);
       cursor: pointer;
       flex-shrink: 0;
     }
@@ -200,7 +220,7 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 0.8rem;
       font-weight: 700;
-      color: var(--blue);
+      color: var(--ui);
       min-width: 68px;
       text-align: right;
       white-space: nowrap;
@@ -254,7 +274,7 @@
     }
 
     /* =========================================================================
-       Panneau gauche : Scène 3D + barre de vue compacte
+       Panneau gauche : Scène 3D + menus contextuels sur le graphique
        ========================================================================= */
     .view-toolbar {
       display: flex;
@@ -294,8 +314,8 @@
 
     .segmented button.active {
       background: #ffffff;
-      color: var(--blue);
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+      color: var(--ui);
+      box-shadow: 0 1px 3px rgba(20, 60, 30, 0.1);
     }
 
     .btn-view {
@@ -312,22 +332,22 @@
     }
 
     .btn-view:hover {
-      background: var(--blue-soft);
-      border-color: #bfdbfe;
-      color: var(--blue);
+      background: var(--ui-soft);
+      border-color: #c9e3c4;
+      color: var(--ui);
     }
 
     .btn-view.active {
-      background: var(--blue);
-      border-color: var(--blue);
+      background: var(--ui);
+      border-color: var(--ui);
       color: #ffffff;
     }
 
     .scene-wrapper {
       position: relative;
       width: 100%;
-      height: clamp(410px, 60vh, 620px);
-      background: radial-gradient(circle at 50% 48%, #ffffff 0%, #f8fafc 100%);
+      height: clamp(470px, 66vh, 690px);
+      background: radial-gradient(circle at 50% 48%, #ffffff 0%, #f6f8f5 100%);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
       overflow: hidden;
@@ -352,21 +372,58 @@
       cursor: move;
     }
 
-    .scene-footer {
+    /* Barre flottante de menus contextuels directement sur le graphique */
+    .graph-ctx-overlay {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 15;
       display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-top: 10px;
-      padding-top: 8px;
-      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 6px;
+      pointer-events: auto;
     }
 
-    .scene-footer-row {
+    .ctx-trigger-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      font-size: 0.77rem;
+      font-weight: 600;
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.90);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      box-shadow: 0 2px 8px rgba(20, 60, 30, 0.08);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+
+    .ctx-trigger-btn:hover,
+    .ctx-trigger-btn.open {
+      background: var(--ui-soft);
+      border-color: var(--ui);
+      color: var(--ui);
+    }
+
+    .ctx-trigger-btn .caret {
+      font-size: 0.68rem;
+      opacity: 0.75;
+    }
+
+    .scene-footer {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 8px 14px;
+      gap: 6px 14px;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
     }
 
     .shortcuts-hint {
@@ -374,45 +431,114 @@
       color: var(--text-muted);
     }
 
-    .toggles-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px 14px;
-      align-items: center;
+    .ctx-hint-pill {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--ui-dark);
+      background: var(--ui-soft);
+      border: 1px solid #bfdbfe;
+      padding: 2px 9px;
+      border-radius: 999px;
     }
 
-    .parallelepiped-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px 14px;
-      background: var(--bg-subtle);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 6px 10px;
+    /* =========================================================================
+       Menus contextuels flottants (clic droit ou boutons sur le graphique)
+       ========================================================================= */
+    .context-menu {
+      position: fixed;
+      z-index: 1000;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      box-shadow: 0 14px 32px rgba(20, 60, 30, 0.18), 0 2px 6px rgba(20, 60, 30, 0.08);
+      padding: 6px;
+      min-width: 245px;
+      max-height: calc(100vh - 16px);
+      overflow-y: auto;
     }
 
-    .checkbox-label {
-      display: inline-flex;
+    .context-menu.open {
+      display: flex;
+    }
+
+    .ctx-section-header {
+      font-size: 0.69rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      padding: 5px 9px 3px;
+      display: flex;
       align-items: center;
-      gap: 6px;
-      font-size: 0.8rem;
+      justify-content: space-between;
+    }
+
+    .ctx-item {
+      border: none;
+      background: transparent;
+      width: 100%;
+      text-align: left;
+      padding: 6px 9px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 500;
       color: var(--text-main);
       cursor: pointer;
-      user-select: none;
-      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: background 0.12s ease, color 0.12s ease;
     }
 
-    .checkbox-label input {
-      width: 14px;
-      height: 14px;
-      accent-color: var(--blue);
+    .ctx-item:hover {
+      background: var(--bg-subtle);
+    }
+
+    .ctx-item.is-checked {
+      font-weight: 600;
+    }
+
+    .ctx-item-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .ctx-check {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--ui);
+      min-width: 16px;
+      text-align: center;
+    }
+
+    .ctx-action-link {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--ui);
+      background: none;
+      border: none;
       cursor: pointer;
+      padding: 1px 4px;
+      border-radius: 4px;
     }
 
-    .checkbox-label.chk-blue input { accent-color: var(--blue); }
-    .checkbox-label.chk-orange input { accent-color: var(--orange); }
-    .checkbox-label.chk-emerald input { accent-color: var(--emerald); }
+    .ctx-action-link:hover {
+      background: var(--ui-soft);
+      text-decoration: underline;
+    }
+
+    .ctx-sep {
+      height: 1px;
+      background: var(--border);
+      margin: 4px 2px;
+    }
 
     .vec-dot {
       width: 8px;
@@ -498,7 +624,7 @@
     .swatch-line.emerald { background: var(--emerald); }
     .swatch-line.dashed {
       height: 0;
-      border-top: 2px dashed #64748b;
+      border-top: 2px dashed #5b6b60;
     }
 
     .dotplot-wrapper {
@@ -553,7 +679,7 @@
     .gauge-track {
       position: relative;
       height: 8px;
-      background: #e2e8f0;
+      background: #dfe6dc;
       border-radius: 999px;
       margin-top: 6px;
     }
@@ -561,7 +687,7 @@
     .gauge-fill {
       height: 100%;
       width: 0%;
-      background: linear-gradient(90deg, #f97316, #ea580c);
+      background: linear-gradient(90deg, #e08585, #cd5c5c);
       border-radius: 999px;
       transition: width 0.15s ease;
     }
@@ -572,7 +698,7 @@
       top: -3px;
       bottom: -3px;
       width: 2px;
-      background: #0f172a;
+      background: #143c1e;
       border-radius: 2px;
     }
 
@@ -586,7 +712,7 @@
     }
 
     .pythagore-box {
-      background: #f8fafc;
+      background: #f6f8f5;
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
       padding: 8px 10px;
@@ -617,11 +743,15 @@
 <body>
   <div class="container">
     <header>
-      <h1>Pourquoi n − 1 ? Le bâton et son image dans ℝ³</h1>
-      <p>
-        Temps de germination de <em>n</em> = 3 graines : <em>Y</em>ᵢ = μ + εᵢ, avec μ = 5,3 jours et σ = 2,2 jours (valeurs proches de l'échantillon de 17 graines du cours) ·
-        Écarts à la vraie moyenne <strong>ε</strong> (le bâton) dans ℝ³ · Écarts à la moyenne de l'échantillon <strong>e</strong> (son image) dans le plan <strong>1⊥</strong>
-      </p>
+      <div>
+        <span class="tag-plusloin">Pour aller plus loin — Pourquoi n − 1 ?</span>
+        <h1>Le théâtre d'ombres dans ℝ³</h1>
+        <p>
+          Temps de germination de <em>n</em> = 3 graines : <em>Y</em><sub>i</sub> = μ + ε<sub>i</sub>, avec μ = 5,3 jours et σ = 2,2 jours (valeurs proches de l'échantillon de 17 graines du cours) ·
+          Le <strong>bâton</strong> : les écarts à la vraie moyenne <strong>ε</strong> · Les <strong>rayons</strong> : la direction de l'axe <strong>1</strong>, celle des vecteurs (m ; m ; m) ·
+          L'<strong>écran</strong> : le plan <strong>1⊥</strong> · L'<strong>ombre</strong> : les écarts à la moyenne de l'échantillon <strong>e</strong>
+        </p>
+      </div>
     </header>
 
     <!-- =======================================================================
@@ -629,7 +759,7 @@
          ======================================================================= -->
     <section class="card command-bar" aria-label="Contrôles de la simulation">
       <div class="cmd-group">
-        <button type="button" class="btn btn-primary" id="btnPlayPause">Pause</button>
+        <button type="button" class="btn btn-primary paused" id="btnPlayPause">Lecture</button>
         <button type="button" class="btn" id="btnAdd1">+1 tirage</button>
         <button type="button" class="btn" id="btnAdd50">+50 tirages</button>
         <button type="button" class="btn" id="btnAdd500">+500 tirages</button>
@@ -642,7 +772,7 @@
         <div class="slider-pill">
           <label for="speedSlider">Vitesse</label>
           <input type="range" id="speedSlider" min="0" max="100" step="1" value="24">
-          <span class="slider-val" id="speedLabel">2.0 / s</span>
+          <span class="slider-val" id="speedLabel">2,0 / s</span>
         </div>
 
         <div class="slider-pill">
@@ -679,91 +809,33 @@
 
           <div class="toolbar-cluster" role="group" aria-label="Vues prédéfinies">
             <button type="button" class="btn-view active" id="view3D">Vue 3D</button>
-            <button type="button" class="btn-view" id="viewAxis1">Axe 1 de face</button>
-            <button type="button" class="btn-view" id="viewProfile">Plan 1⊥ de profil</button>
-            <label class="checkbox-label" style="margin-left: 4px;">
-              <input type="checkbox" id="chkAutoRotate">
-              Auto-rotation
-            </label>
+            <button type="button" class="btn-view" id="viewAxis1" title="Regarder dans la direction des rayons : on voit l'ombre">Vue du spectateur (axe 1)</button>
+            <button type="button" class="btn-view" id="viewProfile" title="L'écran vu par la tranche">Écran de profil</button>
           </div>
         </div>
 
         <div class="scene-wrapper" id="sceneWrapper">
           <canvas id="scene3D" class="mode-rotate"></canvas>
+
+          <!-- Boutons de menus contextuels accessibles directement sur le graphique -->
+          <div class="graph-ctx-overlay" role="toolbar" aria-label="Menus contextuels du graphique">
+            <button type="button" class="ctx-trigger-btn" data-ctx-group="display">
+              <span>Affichage</span><span class="caret">▾</span>
+            </button>
+            <button type="button" class="ctx-trigger-btn" data-ctx-group="vectors">
+              <span>Vecteurs</span><span class="caret">▾</span>
+            </button>
+            <button type="button" class="ctx-trigger-btn" data-ctx-group="boxes">
+              <span>Parallélépipèdes</span><span class="caret">▾</span>
+            </button>
+          </div>
         </div>
 
         <div class="scene-footer">
-          <div class="scene-footer-row">
-            <div class="shortcuts-hint">
-              Glisser : tourner · Clic droit ou Maj+glisser : déplacer (translation) · Molette : zoomer
-            </div>
-            <div class="toggles-row">
-              <label class="checkbox-label">
-                <input type="checkbox" id="chkErrors" checked>
-                Nuage erreurs (ε)
-              </label>
-              <label class="checkbox-label">
-                <input type="checkbox" id="chkResiduals" checked>
-                Nuage résidus (e)
-              </label>
-              <label class="checkbox-label">
-                <input type="checkbox" id="chkCoords" checked>
-                Coordonnées
-              </label>
-              <label class="checkbox-label">
-                <input type="checkbox" id="chkPlane" checked>
-                Plan 1⊥ &amp; Axe 1
-              </label>
-              <label class="checkbox-label">
-                <input type="checkbox" id="chkGrid12" checked>
-                Grille (ε₁, ε₂)
-              </label>
-            </div>
+          <div class="shortcuts-hint">
+            Glisser : tourner · Clic droit + glisser ou Maj+glisser : déplacer · Molette : zoomer
           </div>
-
-          <!-- Bouton global et cases à cocher par vecteur pour l'affichage individuel -->
-          <div class="parallelepiped-bar" role="group" aria-label="Affichage individuel des vecteurs">
-            <button type="button" class="btn-view active" id="btnToggleVecs" title="Afficher ou masquer tous les vecteurs">
-              Vecteurs
-            </button>
-            <label class="checkbox-label chk-blue">
-              <input type="checkbox" id="chkVecEps" checked>
-              <span class="vec-dot blue"></span>
-              Vecteur <strong>ε</strong>
-            </label>
-            <label class="checkbox-label chk-orange">
-              <input type="checkbox" id="chkVecRes" checked>
-              <span class="vec-dot orange"></span>
-              Vecteur <strong>e</strong>
-            </label>
-            <label class="checkbox-label chk-emerald">
-              <input type="checkbox" id="chkVecProj" checked>
-              <span class="vec-dot emerald"></span>
-              Vecteur <strong>(ȳ − μ)·1</strong>
-            </label>
-          </div>
-
-          <!-- Bouton global et cases à cocher par vecteur pour les parallélépipèdes de coordonnées -->
-          <div class="parallelepiped-bar" role="group" aria-label="Parallélépipèdes de coordonnées des vecteurs">
-            <button type="button" class="btn-view" id="btnToggleBoxes" title="Afficher ou masquer tous les parallélépipèdes de coordonnées">
-              Parallélépipèdes (pointillés)
-            </button>
-            <label class="checkbox-label chk-blue">
-              <input type="checkbox" id="chkBoxEps">
-              <span class="vec-dot blue"></span>
-              Vecteur <strong>ε</strong>
-            </label>
-            <label class="checkbox-label chk-orange">
-              <input type="checkbox" id="chkBoxRes">
-              <span class="vec-dot orange"></span>
-              Vecteur <strong>e</strong>
-            </label>
-            <label class="checkbox-label chk-emerald">
-              <input type="checkbox" id="chkBoxProj">
-              <span class="vec-dot emerald"></span>
-              Vecteur <strong>(ȳ − μ)·1</strong>
-            </label>
-          </div>
+          <span class="ctx-hint-pill">Clic droit sur le graphique : menu complet</span>
         </div>
       </section>
 
@@ -777,11 +849,11 @@
           </div>
 
           <div class="dot-legend">
-            <span class="legend-item"><span class="swatch-dot"></span>Valeur Yᵢ</span>
-            <span class="legend-item"><span class="swatch-line blue"></span>Erreur εᵢ = Yᵢ − μ</span>
-            <span class="legend-item"><span class="swatch-line orange"></span>Résidu eᵢ = Yᵢ − ȳ</span>
-            <span class="legend-item"><span class="swatch-line dashed"></span>Moy. pop. μ = 5,3 j</span>
-            <span class="legend-item"><span class="swatch-line emerald"></span>Moy. éch. ȳ</span>
+            <span class="legend-item"><span class="swatch-dot"></span><span>Valeur Y<sub>i</sub></span></span>
+            <span class="legend-item"><span class="swatch-line blue"></span><span>Bâton : ε<sub>i</sub> = Y<sub>i</sub> − μ</span></span>
+            <span class="legend-item"><span class="swatch-line orange"></span><span>Ombre : e<sub>i</sub> = Y<sub>i</sub> − ȳ</span></span>
+            <span class="legend-item"><span class="swatch-line dashed"></span><span>Vraie moyenne μ = 5,3 j</span></span>
+            <span class="legend-item"><span class="swatch-line emerald"></span><span>Moyenne de l'échantillon ȳ</span></span>
           </div>
 
           <div class="dotplot-wrapper" id="dotPlotWrapper">
@@ -798,43 +870,46 @@
 
           <div class="stats-grid">
             <div class="stat-box">
-              <div class="stat-label">Moy. ‖ε‖²</div>
+              <div class="stat-label">Moy. ‖ε‖² (bâton, L²)</div>
               <div class="stat-value blue" id="statEpsSq">—</div>
               <div class="stat-sub">Théorie : 3σ² = 14,52 j²</div>
             </div>
             <div class="stat-box">
-              <div class="stat-label">Moy. ‖e‖²</div>
+              <div class="stat-label">Moy. ‖e‖² (ombre, ℓ²)</div>
               <div class="stat-value orange" id="statResSq">—</div>
               <div class="stat-sub">Théorie : 2σ² = 9,68 j²</div>
             </div>
             <div class="stat-box">
-              <div class="stat-label">Rapport ‖e‖² / ‖ε‖²</div>
+              <div class="stat-label">Rapport moy. ℓ² / moy. L²</div>
               <div class="stat-value" id="statRatio">—</div>
               <div class="stat-sub">Théorie : 2/3 ≈ 0,667</div>
             </div>
 
             <div class="stat-box full">
-              <div class="stat-label">Convergence du rapport moyen ‖e‖² / ‖ε‖² vers 2/3 ≈ 0,667</div>
+              <div class="stat-label">L'ombre garde en moyenne 2/3 du bâton : moy. ‖e‖² / moy. ‖ε‖² → 2/3, d'où l'estimation (3/2) ℓ², puis s² = ‖e‖²/(n − 1)</div>
               <div class="gauge-track">
                 <div class="gauge-fill" id="gaugeFill"></div>
                 <div class="gauge-marker" title="Valeur théorique : 2/3"></div>
               </div>
               <div class="gauge-labels">
-                <span>0.00</span>
-                <span>2/3 ≈ 0.667</span>
-                <span>1.00</span>
+                <span>0</span>
+                <span>2/3 ≈ 0,667</span>
+                <span>1</span>
               </div>
             </div>
           </div>
 
           <div class="pythagore-box">
-            <span class="pythagore-title">Pythagore (tirage courant) : ‖ε‖² = ‖e‖² + ‖(ȳ − μ)·1‖²</span>
+            <span class="pythagore-title">Pythagore (tirage courant) : bâton ‖ε‖² = ombre ‖e‖² + profondeur perdue ‖(ȳ − μ)·1‖²</span>
             <span class="pythagore-eq" id="pythagoreEq">—</span>
           </div>
         </section>
       </aside>
     </main>
   </div>
+
+  <!-- Menu contextuel dynamique (clic droit sur le graphique ou clic sur les pilules du graphique) -->
+  <div class="context-menu" id="graphContextMenu" role="menu" aria-label="Options d'affichage du graphique"></div>
 
   <script>
     (function () {
@@ -844,11 +919,8 @@
       // Constantes mathématiques et capacité maximale (tableaux typés)
       // =========================================================================
       const MAX_CAPACITY = 10000;
-      // Exemple du cours : temps de germination (jours)
       const MU = 5.3;
       const SIGMA = 2.2;
-      // La scène 3D est dessinée en unités de σ (ε/σ) ; les étiquettes et les
-      // statistiques sont affichées en jours.
       const AXIS_LEN = 3.5;
       const PLANE_RADIUS = 3.3;
       const SQRT2 = Math.SQRT2;
@@ -879,21 +951,23 @@
       const resSqArr = new Float32Array(MAX_CAPACITY);
 
       // =========================================================================
-      // État global de la simulation et de la caméra
+      // État global : à l'ouverture, seuls les axes et la grille sont visibles
+      // (les autres couches s'affichent par les menus du graphique)
       // =========================================================================
       const state = {
-        running: true,
+        running: false,
         rate: 2.0,
         maxPoints: 500,
         interactionMode: 'rotate', // 'rotate' ou 'pan'
         autoRotate: false,
-        showErrors: true,
-        showResiduals: true,
-        showVecEps: true,
-        showVecRes: true,
-        showVecProj: true,
-        showCoords: true,
-        showPlane: true,
+        showErrors: false,
+        showResiduals: false,
+        showProjCloud: false,
+        showVecEps: false,
+        showVecRes: false,
+        showVecProj: false,
+        showCoords: false,
+        showPlane: false,
         showGrid12: true,
         showBoxEps: false,
         showBoxRes: false,
@@ -917,6 +991,9 @@
         activeAction: null, // 'rotate' ou 'pan'
         lastX: 0,
         lastY: 0,
+        rightDownX: 0,
+        rightDownY: 0,
+        rightMoved: false,
         activePointers: new Map(),
         lastPinchMidX: 0,
         lastPinchMidY: 0
@@ -928,6 +1005,7 @@
       const sceneCanvas = document.getElementById('scene3D');
       const ctx3D = sceneCanvas.getContext('2d');
       const sceneWrapper = document.getElementById('sceneWrapper');
+      const graphContextMenu = document.getElementById('graphContextMenu');
 
       const dotCanvas = document.getElementById('dotPlotCanvas');
       const ctxDot = dotCanvas.getContext('2d');
@@ -949,22 +1027,6 @@
       const modeRotateBtn = document.getElementById('modeRotate');
       const modePanBtn = document.getElementById('modePan');
       const btnRecenter = document.getElementById('btnRecenter');
-      const chkAutoRotate = document.getElementById('chkAutoRotate');
-      const chkErrors = document.getElementById('chkErrors');
-      const chkResiduals = document.getElementById('chkResiduals');
-      const chkCoords = document.getElementById('chkCoords');
-      const chkPlane = document.getElementById('chkPlane');
-      const chkGrid12 = document.getElementById('chkGrid12');
-
-      const btnToggleVecs = document.getElementById('btnToggleVecs');
-      const chkVecEps = document.getElementById('chkVecEps');
-      const chkVecRes = document.getElementById('chkVecRes');
-      const chkVecProj = document.getElementById('chkVecProj');
-
-      const btnToggleBoxes = document.getElementById('btnToggleBoxes');
-      const chkBoxEps = document.getElementById('chkBoxEps');
-      const chkBoxRes = document.getElementById('chkBoxRes');
-      const chkBoxProj = document.getElementById('chkBoxProj');
 
       const viewButtons = {
         view3D: document.getElementById('view3D'),
@@ -984,6 +1046,196 @@
       let w3D = 640, h3D = 480;
       let wDot = 420, hDot = 300;
       let dpr = window.devicePixelRatio || 1;
+      let openMenuGroup = null; // 'all' | 'display' | 'vectors' | 'boxes' | null
+
+      // =========================================================================
+      // Menus contextuels sur le graphique
+      // =========================================================================
+      function buildContextMenuHTML(group) {
+        const anyCloud = state.showErrors || state.showResiduals || state.showProjCloud;
+        const displaySection = `
+          <div class="ctx-section-header">
+            <span>Éléments de l'espace ℝ³</span>
+            <button type="button" class="ctx-action-link" data-bulk="clouds">${anyCloud ? 'Masquer nuages' : 'Afficher nuages'}</button>
+          </div>
+          <button type="button" class="ctx-item ${state.showErrors ? 'is-checked' : ''}" data-toggle="showErrors" role="menuitemcheckbox" aria-checked="${state.showErrors}">
+            <span class="ctx-item-left"><span class="vec-dot blue"></span>Nuage des bâtons ε</span>
+            <span class="ctx-check">${state.showErrors ? '✓' : ''}</span>
+          </button>
+          <button type="button" class="ctx-item ${state.showResiduals ? 'is-checked' : ''}" data-toggle="showResiduals" role="menuitemcheckbox" aria-checked="${state.showResiduals}">
+            <span class="ctx-item-left"><span class="vec-dot orange"></span>Nuage des ombres e</span>
+            <span class="ctx-check">${state.showResiduals ? '✓' : ''}</span>
+          </button>
+          <button type="button" class="ctx-item ${state.showProjCloud ? 'is-checked' : ''}" data-toggle="showProjCloud" role="menuitemcheckbox" aria-checked="${state.showProjCloud}">
+            <span class="ctx-item-left"><span class="vec-dot emerald"></span>Nuage (ȳ − μ)·1</span>
+            <span class="ctx-check">${state.showProjCloud ? '✓' : ''}</span>
+          </button>
+          <button type="button" class="ctx-item ${state.showCoords ? 'is-checked' : ''}" data-toggle="showCoords" role="menuitemcheckbox" aria-checked="${state.showCoords}">
+            <span class="ctx-item-left">Coordonnées</span>
+            <span class="ctx-check">${state.showCoords ? '✓' : ''}</span>
+          </button>
+          <button type="button" class="ctx-item ${state.showPlane ? 'is-checked' : ''}" data-toggle="showPlane" role="menuitemcheckbox" aria-checked="${state.showPlane}">
+            <span class="ctx-item-left">Écran (plan 1⊥) et rayons (axe 1)</span>
+            <span class="ctx-check">${state.showPlane ? '✓' : ''}</span>
+          </button>
+          <button type="button" class="ctx-item ${state.showGrid12 ? 'is-checked' : ''}" data-toggle="showGrid12" role="menuitemcheckbox" aria-checked="${state.showGrid12}">
+            <span class="ctx-item-left">Grille (ε₁, ε₂)</span>
+            <span class="ctx-check">${state.showGrid12 ? '✓' : ''}</span>
+          </button>
+          <div class="ctx-sep"></div>
+          <button type="button" class="ctx-item ${state.autoRotate ? 'is-checked' : ''}" data-toggle="autoRotate" role="menuitemcheckbox" aria-checked="${state.autoRotate}">
+            <span class="ctx-item-left">Auto-rotation caméra</span>
+            <span class="ctx-check">${state.autoRotate ? '✓' : ''}</span>
+          </button>
+        `;
+
+        const anyVec = state.showVecEps || state.showVecRes || state.showVecProj;
+        const vectorsSection = `
+          <div class="ctx-section-header">
+            <span>Vecteurs (tirage courant)</span>
+            <button type="button" class="ctx-action-link" data-bulk="vectors">${anyVec ? 'Tout masquer' : 'Tout afficher'}</button>
+          </div>
+          <button type="button" class="ctx-item ${state.showVecEps ? 'is-checked' : ''}" data-toggle="showVecEps" role="menuitemcheckbox" aria-checked="${state.showVecEps}">
+            <span class="ctx-item-left"><span class="vec-dot blue"></span>Bâton <strong>ε</strong></span>
+            <span class="ctx-check">${state.showVecEps ? '✓' : ''}</span>
+          </button>
+          <button type="button" class="ctx-item ${state.showVecRes ? 'is-checked' : ''}" data-toggle="showVecRes" role="menuitemcheckbox" aria-checked="${state.showVecRes}">
+            <span class="ctx-item-left"><span class="vec-dot orange"></span>Ombre <strong>e</strong></span>
+            <span class="ctx-check">${state.showVecRes ? '✓' : ''}</span>
+          </button>
+          <button type="button" class="ctx-item ${state.showVecProj ? 'is-checked' : ''}" data-toggle="showVecProj" role="menuitemcheckbox" aria-checked="${state.showVecProj}">
+            <span class="ctx-item-left"><span class="vec-dot emerald"></span>Profondeur perdue <strong>(ȳ − μ)·1</strong></span>
+            <span class="ctx-check">${state.showVecProj ? '✓' : ''}</span>
+          </button>
+        `;
+
+        const anyBox = state.showBoxEps || state.showBoxRes || state.showBoxProj;
+        const boxesSection = `
+          <div class="ctx-section-header">
+            <span>Parallélépipèdes (pointillés)</span>
+            <button type="button" class="ctx-action-link" data-bulk="boxes">${anyBox ? 'Tout masquer' : 'Tout afficher'}</button>
+          </div>
+          <button type="button" class="ctx-item ${state.showBoxEps ? 'is-checked' : ''}" data-toggle="showBoxEps" role="menuitemcheckbox" aria-checked="${state.showBoxEps}">
+            <span class="ctx-item-left"><span class="vec-dot blue"></span>Vecteur <strong>ε</strong></span>
+            <span class="ctx-check">${state.showBoxEps ? '✓' : ''}</span>
+          </button>
+          <button type="button" class="ctx-item ${state.showBoxRes ? 'is-checked' : ''}" data-toggle="showBoxRes" role="menuitemcheckbox" aria-checked="${state.showBoxRes}">
+            <span class="ctx-item-left"><span class="vec-dot orange"></span>Vecteur <strong>e</strong></span>
+            <span class="ctx-check">${state.showBoxRes ? '✓' : ''}</span>
+          </button>
+          <button type="button" class="ctx-item ${state.showBoxProj ? 'is-checked' : ''}" data-toggle="showBoxProj" role="menuitemcheckbox" aria-checked="${state.showBoxProj}">
+            <span class="ctx-item-left"><span class="vec-dot emerald"></span>Vecteur <strong>(ȳ − μ)·1</strong></span>
+            <span class="ctx-check">${state.showBoxProj ? '✓' : ''}</span>
+          </button>
+        `;
+
+        if (group === 'display') return displaySection;
+        if (group === 'vectors') return vectorsSection;
+        if (group === 'boxes') return boxesSection;
+        return `${displaySection}<div class="ctx-sep"></div>${vectorsSection}<div class="ctx-sep"></div>${boxesSection}`;
+      }
+
+      function updateTriggerPillsUI() {
+        document.querySelectorAll('.ctx-trigger-btn').forEach((btn) => {
+          btn.classList.toggle('open', openMenuGroup === btn.dataset.ctxGroup);
+        });
+      }
+
+      function positionContextMenu(clientX, clientY, alignRight = false) {
+        graphContextMenu.classList.add('open');
+        const rect = graphContextMenu.getBoundingClientRect();
+        let left = alignRight ? clientX - rect.width : clientX;
+        let top = clientY;
+
+        if (left + rect.width > window.innerWidth - 8) {
+          left = window.innerWidth - rect.width - 8;
+        }
+        if (left < 8) left = 8;
+
+        if (top + rect.height > window.innerHeight - 8) {
+          top = window.innerHeight - rect.height - 8;
+        }
+        if (top < 8) top = 8;
+
+        graphContextMenu.style.left = `${left}px`;
+        graphContextMenu.style.top = `${top}px`;
+      }
+
+      function openGraphContextMenu(group, clientX, clientY, alignRight = false) {
+        openMenuGroup = group;
+        graphContextMenu.innerHTML = buildContextMenuHTML(group);
+        updateTriggerPillsUI();
+        positionContextMenu(clientX, clientY, alignRight);
+      }
+
+      function closeGraphContextMenu() {
+        if (!openMenuGroup) return;
+        openMenuGroup = null;
+        graphContextMenu.classList.remove('open');
+        updateTriggerPillsUI();
+      }
+
+      graphContextMenu.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const bulkBtn = e.target.closest('[data-bulk]');
+        if (bulkBtn) {
+          const kind = bulkBtn.dataset.bulk;
+          if (kind === 'clouds') {
+            const next = !(state.showErrors || state.showResiduals || state.showProjCloud);
+            state.showErrors = next;
+            state.showResiduals = next;
+            state.showProjCloud = next;
+          } else if (kind === 'vectors') {
+            const next = !(state.showVecEps || state.showVecRes || state.showVecProj);
+            state.showVecEps = next;
+            state.showVecRes = next;
+            state.showVecProj = next;
+          } else if (kind === 'boxes') {
+            const next = !(state.showBoxEps || state.showBoxRes || state.showBoxProj);
+            state.showBoxEps = next;
+            state.showBoxRes = next;
+            state.showBoxProj = next;
+          }
+          graphContextMenu.innerHTML = buildContextMenuHTML(openMenuGroup);
+          renderScene3D();
+          return;
+        }
+
+        const item = e.target.closest('[data-toggle]');
+        if (!item) return;
+        const key = item.dataset.toggle;
+        if (key in state) {
+          state[key] = !state[key];
+          graphContextMenu.innerHTML = buildContextMenuHTML(openMenuGroup);
+          renderScene3D();
+        }
+      });
+
+      document.querySelectorAll('.ctx-trigger-btn').forEach((btn) => {
+        btn.addEventListener('pointerdown', (e) => e.stopPropagation());
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const group = btn.dataset.ctxGroup;
+          if (openMenuGroup === group) {
+            closeGraphContextMenu();
+            return;
+          }
+          const r = btn.getBoundingClientRect();
+          openGraphContextMenu(group, r.right, r.bottom + 6, true);
+        });
+      });
+
+      window.addEventListener('pointerdown', (e) => {
+        if (openMenuGroup && !graphContextMenu.contains(e.target) && !e.target.closest('.ctx-trigger-btn')) {
+          closeGraphContextMenu();
+        }
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeGraphContextMenu();
+        }
+      });
 
       // =========================================================================
       // Génération aléatoire Box-Muller et gestion des tirages
@@ -995,9 +1247,15 @@
         return Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
       }
 
+      // Nombre au format français : virgule décimale et vrai signe moins
+      function fr(n, d) {
+        const v = Math.abs(n) < 0.5 * Math.pow(10, -d) ? 0 : n;
+        const str = v.toFixed(d).replace('.', ',');
+        return str.charAt(0) === '-' ? '−' + str.slice(1) : str;
+      }
+
       function fmt(n) {
-        const v = Math.abs(n) < 0.005 ? 0 : n;
-        return v.toFixed(2);
+        return fr(n, 2);
       }
 
       function fmtInt(n) {
@@ -1010,15 +1268,12 @@
         const z1 = epsX[i], z2 = epsY[i], z3 = epsZ[i];
         const zbar = ybarArr[i];
         return {
-          // valeurs observées Yᵢ = μ + σ zᵢ (en jours)
           y: [MU + SIGMA * z1, MU + SIGMA * z2, MU + SIGMA * z3],
           ybar: MU + SIGMA * zbar,
-          // vecteurs de la scène 3D (en unités de σ)
           eps: { x: z1, y: z2, z: z3 },
           res: { x: resX[i], y: resY[i], z: resZ[i] },
           proj: { x: zbar, y: zbar, z: zbar },
           zbar,
-          // normes au carré (en jours²)
           epsSq: epsSqArr[i],
           resSq: resSqArr[i],
           projSq: 3 * SIGMA * SIGMA * zbar * zbar
@@ -1052,7 +1307,6 @@
         const e2 = y2 - ybar;
         const e3 = y3 - ybar;
 
-        // en jours² : ε = σ z
         const epsSq = SIGMA * SIGMA * (y1 * y1 + y2 * y2 + y3 * y3);
         const resSq = SIGMA * SIGMA * (e1 * e1 + e2 * e2 + e3 * e3);
 
@@ -1084,16 +1338,6 @@
         limitBadge.classList.toggle('visible', atLimit);
       }
 
-      function updateVecToggleButtonUI() {
-        const anyOn = state.showVecEps || state.showVecRes || state.showVecProj;
-        btnToggleVecs.classList.toggle('active', anyOn);
-      }
-
-      function updateBoxToggleButtonUI() {
-        const anyOn = state.showBoxEps || state.showBoxRes || state.showBoxProj;
-        btnToggleBoxes.classList.toggle('active', anyOn);
-      }
-
       function updateStatsAndDotPlot() {
         const n = state.drawCount;
         topStatN.textContent = fmtInt(n);
@@ -1117,16 +1361,16 @@
         const meanRes = state.sumResSq / n;
         const ratio = meanRes / meanEps;
 
-        statEpsSq.textContent = meanEps.toFixed(2);
-        statResSq.textContent = meanRes.toFixed(2);
-        statRatio.textContent = ratio.toFixed(3);
+        statEpsSq.textContent = fr(meanEps, 2);
+        statResSq.textContent = fr(meanRes, 2);
+        statRatio.textContent = fr(ratio, 3);
         gaugeFill.style.width = `${Math.min(100, Math.max(0, ratio * 100))}%`;
 
         const last = getLastDraw();
         pythagoreEq.innerHTML =
-          `<span class="tag-blue">${last.epsSq.toFixed(2)}</span> = ` +
-          `<span class="tag-orange">${last.resSq.toFixed(2)}</span> + ` +
-          `<span class="tag-emerald">${last.projSq.toFixed(2)}</span>`;
+          `<span class="tag-blue">${fr(last.epsSq, 2)}</span> = ` +
+          `<span class="tag-orange">${fr(last.resSq, 2)}</span> + ` +
+          `<span class="tag-emerald">${fr(last.projSq, 2)}</span>`;
 
         renderDotPlot();
       }
@@ -1137,9 +1381,9 @@
       function drawPillLabel(ctx, text, x, y, options = {}) {
         const {
           font = '700 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-          textColor = '#0f172a',
+          textColor = '#143c1e',
           bgColor = 'rgba(255, 255, 255, 0.92)',
-          borderColor = 'rgba(148, 163, 184, 0.6)',
+          borderColor = 'rgba(148, 163, 154, 0.6)',
           padX = 8,
           padY = 4
         } = options;
@@ -1256,7 +1500,6 @@
         ctx3D.restore();
       }
 
-      /** Dessine une grille légère sur le plan (ε₁, ε₂) généré par les individus 1 et 2 (z = 0). */
       function drawGrid12(basis) {
         if (!state.showGrid12) return;
 
@@ -1266,7 +1509,6 @@
         const c2 = projectPoint({ x: gridMax, y: gridMax, z: 0 }, basis);
         const c3 = projectPoint({ x: -gridMax, y: gridMax, z: 0 }, basis);
 
-        // Voile très subtil pour matérialiser le plan (ε₁, ε₂)
         ctx3D.save();
         ctx3D.beginPath();
         ctx3D.moveTo(c0.sx, c0.sy);
@@ -1274,27 +1516,25 @@
         ctx3D.lineTo(c2.sx, c2.sy);
         ctx3D.lineTo(c3.sx, c3.sy);
         ctx3D.closePath();
-        ctx3D.fillStyle = 'rgba(148, 163, 184, 0.06)';
+        ctx3D.fillStyle = 'rgba(148, 163, 154, 0.06)';
         ctx3D.fill();
         ctx3D.restore();
 
-        // Lignes de grille (pas = 1 unité de σ)
         for (let g = -gridMax; g <= gridMax; g++) {
-          if (g === 0) continue; // Les axes principaux sont dessinés dans drawAxes
+          if (g === 0) continue;
           drawLine3D(
             { x: -gridMax, y: g, z: 0 },
             { x: gridMax, y: g, z: 0 },
-            basis, 'rgba(148, 163, 184, 0.28)', 1
+            basis, 'rgba(148, 163, 154, 0.28)', 1
           );
           drawLine3D(
             { x: g, y: -gridMax, z: 0 },
             { x: g, y: gridMax, z: 0 },
-            basis, 'rgba(148, 163, 184, 0.28)', 1
+            basis, 'rgba(148, 163, 154, 0.28)', 1
           );
         }
       }
 
-      /** Dessine le parallélépipède rectangle en pointillés correspondant aux coordonnées (x, y, z) d'un vecteur. */
       function drawCoordParallelepiped(v, basis, strokeColor, dotColor) {
         const x = v.x;
         const y = v.y;
@@ -1314,22 +1554,18 @@
         const dash = [4, 4];
         const lw = 1.35;
 
-        // 3 arêtes parallèles à l'axe ε₁
         if (hasX && hasY) drawLine3D(pY, pXY, basis, strokeColor, lw, dash);
         if (hasX && hasZ) drawLine3D(pZ, pXZ, basis, strokeColor, lw, dash);
         if (hasX && hasY && hasZ) drawLine3D(pYZ, pXYZ, basis, strokeColor, lw, dash);
 
-        // 3 arêtes parallèles à l'axe ε₂
         if (hasY && hasX) drawLine3D(pX, pXY, basis, strokeColor, lw, dash);
         if (hasY && hasZ) drawLine3D(pZ, pYZ, basis, strokeColor, lw, dash);
         if (hasY && hasX && hasZ) drawLine3D(pXZ, pXYZ, basis, strokeColor, lw, dash);
 
-        // 3 arêtes parallèles à l'axe ε₃
         if (hasZ && hasX) drawLine3D(pX, pXZ, basis, strokeColor, lw, dash);
         if (hasZ && hasY) drawLine3D(pY, pYZ, basis, strokeColor, lw, dash);
         if (hasZ && hasX && hasY) drawLine3D(pXY, pXYZ, basis, strokeColor, lw, dash);
 
-        // Petits repères ponctuels sur les 3 axes (coordonnées projetées)
         const axisPts = [pX, pY, pZ];
         ctx3D.save();
         ctx3D.fillStyle = dotColor;
@@ -1352,8 +1588,8 @@
         ];
 
         for (const ax of axes) {
-          drawLine3D(ax.from, ax.to, basis, '#94a3b8', 1.3);
-          drawArrow3D({ x: 0, y: 0, z: 0 }, ax.to, basis, '#64748b', 1.5, 8);
+          drawLine3D(ax.from, ax.to, basis, '#94a39a', 1.3);
+          drawArrow3D({ x: 0, y: 0, z: 0 }, ax.to, basis, '#5b6b60', 1.5, 8);
           const tip = projectPoint({
             x: ax.to.x * 1.1,
             y: ax.to.y * 1.1,
@@ -1361,9 +1597,9 @@
           }, basis);
           drawPillLabel(ctx3D, ax.label, tip.sx, tip.sy, {
             font: '700 16px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-            textColor: '#1e293b',
+            textColor: '#1d3a25',
             bgColor: 'rgba(255, 255, 255, 0.9)',
-            borderColor: 'rgba(148, 163, 184, 0.55)',
+            borderColor: 'rgba(148, 163, 154, 0.55)',
             padX: 7,
             padY: 3
           });
@@ -1373,7 +1609,6 @@
       function drawPlaneAndLine1(basis) {
         if (!state.showPlane) return;
 
-        // Disque semi-transparent du plan 1⊥
         const segments = 56;
         ctx3D.save();
         ctx3D.beginPath();
@@ -1391,59 +1626,56 @@
           else ctx3D.lineTo(pr.sx, pr.sy);
         }
         ctx3D.closePath();
-        ctx3D.fillStyle = 'rgba(14, 165, 233, 0.11)';
+        ctx3D.fillStyle = 'rgba(148, 163, 154, 0.16)';
         ctx3D.fill();
-        ctx3D.strokeStyle = 'rgba(2, 132, 199, 0.48)';
+        ctx3D.strokeStyle = 'rgba(91, 107, 96, 0.55)';
         ctx3D.lineWidth = 1.5;
         ctx3D.stroke();
 
-        // Quadrillage orthogonal dans le plan 1⊥
         for (let g = -2; g <= 2; g++) {
           const maxL = Math.sqrt(Math.max(0, PLANE_RADIUS * PLANE_RADIUS - g * g));
           drawLine3D(
             { x: -maxL * B1.x + g * B2.x, y: -maxL * B1.y + g * B2.y, z: -maxL * B1.z + g * B2.z },
             { x: maxL * B1.x + g * B2.x, y: maxL * B1.y + g * B2.y, z: maxL * B1.z + g * B2.z },
-            basis, 'rgba(2, 132, 199, 0.16)', 1
+            basis, 'rgba(91, 107, 96, 0.18)', 1
           );
           drawLine3D(
             { x: g * B1.x - maxL * B2.x, y: g * B1.y - maxL * B2.y, z: g * B1.z - maxL * B2.z },
             { x: g * B1.x + maxL * B2.x, y: g * B1.y + maxL * B2.y, z: g * B1.z + maxL * B2.z },
-            basis, 'rgba(2, 132, 199, 0.16)', 1
+            basis, 'rgba(91, 107, 96, 0.18)', 1
           );
         }
 
-        // Étiquette du plan 1⊥
         const planeLabelPt = projectPoint({
           x: PLANE_RADIUS * 0.88 * B1.x - 0.55 * B2.x,
           y: PLANE_RADIUS * 0.88 * B1.y - 0.55 * B2.y,
           z: PLANE_RADIUS * 0.88 * B1.z - 0.55 * B2.z
         }, basis);
-        drawPillLabel(ctx3D, 'Plan 1⊥', planeLabelPt.sx, planeLabelPt.sy, {
+        drawPillLabel(ctx3D, 'Écran : plan 1⊥', planeLabelPt.sx, planeLabelPt.sy, {
           font: '700 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-          textColor: '#0369a1',
-          bgColor: 'rgba(240, 249, 255, 0.92)',
-          borderColor: 'rgba(2, 132, 199, 0.55)',
+          textColor: '#2c4a34',
+          bgColor: 'rgba(246, 248, 245, 0.92)',
+          borderColor: 'rgba(91, 107, 96, 0.55)',
           padX: 8,
           padY: 3
         });
 
-        // Droite et flèche de l'axe 1 = Vect(1, 1, 1)
         const lineLen = AXIS_LEN * 1.15;
         const pNeg = { x: -lineLen * U1.x, y: -lineLen * U1.y, z: -lineLen * U1.z };
         const pPos = { x: lineLen * U1.x, y: lineLen * U1.y, z: lineLen * U1.z };
-        drawLine3D(pNeg, pPos, basis, 'rgba(5, 150, 105, 0.72)', 2.0, [6, 4]);
-        drawArrow3D({ x: 0, y: 0, z: 0 }, pPos, basis, '#059669', 2.2, 9);
+        drawLine3D(pNeg, pPos, basis, 'rgba(218, 145, 50, 0.72)', 2.0, [6, 4]);
+        drawArrow3D({ x: 0, y: 0, z: 0 }, pPos, basis, '#da9132', 2.2, 9);
 
         const axis1Tip = projectPoint({
           x: (lineLen + 0.45) * U1.x,
           y: (lineLen + 0.45) * U1.y,
           z: (lineLen + 0.45) * U1.z
         }, basis);
-        drawPillLabel(ctx3D, 'Axe 1', axis1Tip.sx, axis1Tip.sy, {
+        drawPillLabel(ctx3D, 'Rayons : axe 1', axis1Tip.sx, axis1Tip.sy, {
           font: '700 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-          textColor: '#047857',
-          bgColor: 'rgba(236, 253, 245, 0.94)',
-          borderColor: 'rgba(5, 150, 105, 0.6)',
+          textColor: '#a8691a',
+          bgColor: 'rgba(253, 243, 230, 0.94)',
+          borderColor: 'rgba(218, 145, 50, 0.6)',
           padX: 8,
           padY: 3
         });
@@ -1452,7 +1684,7 @@
       }
 
       // =========================================================================
-      // Sprites sphériques 3D pré-calculés par niveau de profondeur (jusqu'à 10 000 pts)
+      // Sprites sphériques 3D pré-calculés par niveau de profondeur
       // =========================================================================
       const DEPTH_LEVELS = 6;
 
@@ -1464,7 +1696,7 @@
           c.width = dim;
           c.height = dim;
           const g = c.getContext('2d');
-          const u = k / (DEPTH_LEVELS - 1); // 0 = lointain, 1 = proche
+          const u = k / (DEPTH_LEVELS - 1);
           const alpha = 0.24 + 0.72 * u;
 
           const grad = g.createRadialGradient(
@@ -1484,8 +1716,9 @@
         return sprites;
       }
 
-      const errorSprites = createSphereSprites('191, 219, 254', '37, 99, 235', '29, 78, 216');
-      const residualSprites = createSphereSprites('254, 215, 170', '234, 88, 12', '194, 65, 12');
+      const errorSprites = createSphereSprites('179, 222, 222', '0, 128, 128', '0, 96, 96');
+      const residualSprites = createSphereSprites('242, 196, 196', '205, 92, 92', '169, 68, 68');
+      const projSprites = createSphereSprites('247, 220, 180', '218, 145, 50', '168, 105, 26');
 
       function drawCloudPass(arrX, arrY, arrZ, basis, sprites, baseDiam, passAlpha, filterSide, camSide) {
         const n = state.drawCount;
@@ -1517,7 +1750,6 @@
           const sx = cx + (x * Rx + y * Ry + z * Rz) * sc;
           const sy = cy - (x * Ux + y * Uy + z * Uz) * sc;
 
-          // Diamètre mis à l'échelle de la perspective + niveau de profondeur
           const diam = Math.max(2.4, Math.min(14, baseDiam * persp));
           const half = diam * 0.5;
           const depthT = (vz + 3.2) / 6.4;
@@ -1535,41 +1767,37 @@
 
         const O = { x: 0, y: 0, z: 0 };
 
-        // Parallélépipèdes de coordonnées en pointillés (un par vecteur)
         if (state.showBoxProj) {
-          drawCoordParallelepiped(last.proj, basis, 'rgba(5, 150, 105, 0.65)', '#059669');
+          drawCoordParallelepiped(last.proj, basis, 'rgba(218, 145, 50, 0.65)', '#da9132');
         }
         if (state.showBoxRes) {
-          drawCoordParallelepiped(last.res, basis, 'rgba(234, 88, 12, 0.65)', '#ea580c');
+          drawCoordParallelepiped(last.res, basis, 'rgba(205, 92, 92, 0.65)', '#cd5c5c');
         }
         if (state.showBoxEps) {
-          drawCoordParallelepiped(last.eps, basis, 'rgba(37, 99, 235, 0.65)', '#2563eb');
+          drawCoordParallelepiped(last.eps, basis, 'rgba(0, 128, 128, 0.65)', '#008080');
         }
 
-        // Segments de projection orthogonale (parallélogramme de Pythagore)
         if (state.showVecEps && state.showVecRes) {
-          drawLine3D(last.eps, last.res, basis, 'rgba(5, 150, 105, 0.55)', 1.5, [4, 4]);
+          drawLine3D(last.eps, last.res, basis, 'rgba(218, 145, 50, 0.55)', 1.5, [4, 4]);
         }
         if (state.showVecEps && state.showVecProj) {
-          drawLine3D(last.eps, last.proj, basis, 'rgba(234, 88, 12, 0.45)', 1.3, [4, 4]);
+          drawLine3D(last.eps, last.proj, basis, 'rgba(205, 92, 92, 0.45)', 1.3, [4, 4]);
         }
 
-        // Affichage individuel de chaque vecteur : (ȳ − μ)·1, e et ε
         const tips = [];
         if (state.showVecProj) {
-          drawArrow3D(O, last.proj, basis, '#059669', 2.4, 9);
-          tips.push({ pt: last.proj, color: '#059669', r: 4.5 });
+          drawArrow3D(O, last.proj, basis, '#da9132', 2.4, 9);
+          tips.push({ pt: last.proj, color: '#da9132', r: 4.5 });
         }
         if (state.showVecRes) {
-          drawArrow3D(O, last.res, basis, '#ea580c', 2.8, 10);
-          tips.push({ pt: last.res, color: '#ea580c', r: 5.2 });
+          drawArrow3D(O, last.res, basis, '#cd5c5c', 2.8, 10);
+          tips.push({ pt: last.res, color: '#cd5c5c', r: 5.2 });
         }
         if (state.showVecEps) {
-          drawArrow3D(O, last.eps, basis, '#2563eb', 2.8, 10);
-          tips.push({ pt: last.eps, color: '#2563eb', r: 5.2 });
+          drawArrow3D(O, last.eps, basis, '#008080', 2.8, 10);
+          tips.push({ pt: last.eps, color: '#008080', r: 5.2 });
         }
 
-        // Points mis en relief aux extrémités des vecteurs affichés
         for (const t of tips) {
           const p = projectPoint(t.pt, basis);
           ctx3D.save();
@@ -1593,9 +1821,9 @@
               pEps.sy - 20,
               {
                 font: '700 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-                textColor: '#1d4ed8',
-                bgColor: 'rgba(239, 246, 255, 0.95)',
-                borderColor: 'rgba(37, 99, 235, 0.65)',
+                textColor: '#006666',
+                bgColor: 'rgba(230, 244, 244, 0.95)',
+                borderColor: 'rgba(0, 128, 128, 0.65)',
                 padX: 8,
                 padY: 3
               }
@@ -1611,9 +1839,9 @@
               pRes.sy + 22,
               {
                 font: '700 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-                textColor: '#c2410c',
-                bgColor: 'rgba(255, 247, 237, 0.95)',
-                borderColor: 'rgba(234, 88, 12, 0.65)',
+                textColor: '#a94444',
+                bgColor: 'rgba(251, 238, 238, 0.95)',
+                borderColor: 'rgba(205, 92, 92, 0.65)',
                 padX: 8,
                 padY: 3
               }
@@ -1629,9 +1857,9 @@
               pProj.sy - 20,
               {
                 font: '700 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-                textColor: '#047857',
-                bgColor: 'rgba(236, 253, 245, 0.95)',
-                borderColor: 'rgba(5, 150, 105, 0.6)',
+                textColor: '#a8691a',
+                bgColor: 'rgba(253, 243, 230, 0.95)',
+                borderColor: 'rgba(218, 145, 50, 0.6)',
                 padX: 7,
                 padY: 3
               }
@@ -1645,7 +1873,6 @@
         const basis = getCameraBasis();
         const camSide = basis.F.x * U1.x + basis.F.y * U1.y + basis.F.z * U1.z;
 
-        // Adaptation progressive de la taille et de l'opacité selon N tout en gardant le volume 3D
         const n = state.drawCount;
         const densityT = Math.min(1, Math.max(0, (n - 300) / 7000));
         const baseDiam = 6.6 - 2.6 * densityT;
@@ -1657,9 +1884,15 @@
         if (state.showErrors) {
           drawCloudPass(epsX, epsY, epsZ, basis, errorSprites, baseDiam, alphaBack, -1, camSide);
         }
+        if (state.showProjCloud) {
+          drawCloudPass(ybarArr, ybarArr, ybarArr, basis, projSprites, baseDiam, alphaBack, -1, camSide);
+        }
         drawPlaneAndLine1(basis);
         if (state.showResiduals) {
           drawCloudPass(resX, resY, resZ, basis, residualSprites, baseDiam, alphaRes, 0, camSide);
+        }
+        if (state.showProjCloud) {
+          drawCloudPass(ybarArr, ybarArr, ybarArr, basis, projSprites, baseDiam, alphaFront, 1, camSide);
         }
         if (state.showErrors) {
           drawCloudPass(epsX, epsY, epsZ, basis, errorSprites, baseDiam, alphaFront, 1, camSide);
@@ -1698,14 +1931,13 @@
         ctxDot.clearRect(0, 0, wDot, hDot);
 
         const padL = 44;
-        const padR = 54;
+        const padR = 66;
         const padT = 22;
         const padB = 34;
         const plotW = Math.max(40, wDot - padL - padR);
         const plotH = Math.max(40, hDot - padT - padB);
 
         const last = getLastDraw();
-        // échelle en jours, centrée sur μ, d'au moins ± 3σ
         let maxAbs = 3.0 * SIGMA;
         if (last) {
           maxAbs = Math.max(3.0 * SIGMA, Math.ceil(Math.max(
@@ -1721,11 +1953,10 @@
           return padT + ((yMax - val) / (yMax - yMin)) * plotH;
         }
 
-        // Grille horizontale et axe Y
         ctxDot.save();
-        ctxDot.strokeStyle = '#eef2f6';
+        ctxDot.strokeStyle = '#eef3ec';
         ctxDot.lineWidth = 1;
-        ctxDot.fillStyle = '#64748b';
+        ctxDot.fillStyle = '#5b6b60';
         ctxDot.font = '11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
         ctxDot.textAlign = 'right';
         ctxDot.textBaseline = 'middle';
@@ -1740,8 +1971,7 @@
           ctxDot.fillText(String(v), padL - 8, py);
         }
 
-        // Bordure gauche et basse
-        ctxDot.strokeStyle = '#cbd5e1';
+        ctxDot.strokeStyle = '#cfd9cb';
         ctxDot.lineWidth = 1.2;
         ctxDot.beginPath();
         ctxDot.moveTo(padL, padT);
@@ -1749,9 +1979,8 @@
         ctxDot.lineTo(padL + plotW, padT + plotH);
         ctxDot.stroke();
 
-        // Ligne moyenne de population μ (pointillés gris)
         const yMu = yToPx(MU);
-        ctxDot.strokeStyle = '#64748b';
+        ctxDot.strokeStyle = '#5b6b60';
         ctxDot.lineWidth = 1.5;
         ctxDot.setLineDash([5, 4]);
         ctxDot.beginPath();
@@ -1760,18 +1989,17 @@
         ctxDot.stroke();
         ctxDot.setLineDash([]);
 
-        ctxDot.fillStyle = '#475569';
+        ctxDot.fillStyle = '#5b6b60';
         ctxDot.font = '700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
         ctxDot.textAlign = 'left';
-        ctxDot.fillText('μ = 5.3', padL + plotW + 6, yMu);
+        ctxDot.fillText('μ = 5,3', padL + plotW + 6, yMu);
 
-        // Libellés des 3 individus sur l'axe X
         const xs = [
           padL + plotW * 0.2,
           padL + plotW * 0.5,
           padL + plotW * 0.8
         ];
-        ctxDot.fillStyle = '#334155';
+        ctxDot.fillStyle = '#2c4a34';
         ctxDot.font = '600 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
         ctxDot.textAlign = 'center';
         ctxDot.textBaseline = 'top';
@@ -1780,7 +2008,7 @@
         }
 
         if (!last) {
-          ctxDot.fillStyle = '#94a3b8';
+          ctxDot.fillStyle = '#94a39a';
           ctxDot.font = '13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
           ctxDot.textAlign = 'center';
           ctxDot.textBaseline = 'middle';
@@ -1789,25 +2017,23 @@
           return;
         }
 
-        // Ligne moyenne d'échantillon ȳ (émeraude)
         const yBarPx = yToPx(last.ybar);
-        ctxDot.strokeStyle = '#059669';
+        ctxDot.strokeStyle = '#da9132';
         ctxDot.lineWidth = 2;
         ctxDot.beginPath();
         ctxDot.moveTo(padL, yBarPx);
         ctxDot.lineTo(padL + plotW, yBarPx);
         ctxDot.stroke();
 
-        ctxDot.fillStyle = '#047857';
+        ctxDot.fillStyle = '#a8691a';
         ctxDot.font = '700 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
         ctxDot.textAlign = 'left';
         ctxDot.textBaseline = 'middle';
         const labelYBar = Math.abs(yBarPx - yMu) < 14
           ? (yBarPx <= yMu ? yMu - 14 : yMu + 14)
           : yBarPx;
-        ctxDot.fillText(`ȳ=${fmt(last.ybar)}`, padL + plotW + 5, labelYBar);
+        ctxDot.fillText(`ȳ = ${fmt(last.ybar)}`, padL + plotW + 5, labelYBar);
 
-        // Flèches d'erreur (bleu), de résidu (orange) et points Yᵢ
         const offset = Math.min(18, plotW * 0.055);
         for (let k = 0; k < 3; k++) {
           const x = xs[k];
@@ -1815,47 +2041,40 @@
           const eVal = yVal - last.ybar;
           const yPt = yToPx(yVal);
 
-          // Guides horizontaux très fins reliant le point aux deux flèches
-          ctxDot.strokeStyle = 'rgba(148, 163, 184, 0.5)';
+          ctxDot.strokeStyle = 'rgba(148, 163, 154, 0.5)';
           ctxDot.lineWidth = 1;
           ctxDot.beginPath();
           ctxDot.moveTo(x - offset, yPt);
           ctxDot.lineTo(x + offset, yPt);
           ctxDot.stroke();
 
-          // Erreur εᵢ (de μ vers Yᵢ) à gauche
-          drawVerticalArrow(ctxDot, x - offset, yMu, yPt, '#2563eb');
+          drawVerticalArrow(ctxDot, x - offset, yMu, yPt, '#008080');
+          drawVerticalArrow(ctxDot, x + offset, yBarPx, yPt, '#cd5c5c');
 
-          // Résidu eᵢ (de ȳ vers Yᵢ) à droite
-          drawVerticalArrow(ctxDot, x + offset, yBarPx, yPt, '#ea580c');
-
-          // Point Yᵢ
           ctxDot.beginPath();
           ctxDot.arc(x, yPt, 5.2, 0, Math.PI * 2);
-          ctxDot.fillStyle = '#0f172a';
+          ctxDot.fillStyle = '#143c1e';
           ctxDot.fill();
           ctxDot.strokeStyle = '#ffffff';
           ctxDot.lineWidth = 1.6;
           ctxDot.stroke();
 
-          // Étiquette numérique de Yᵢ au-dessus ou en dessous du point
           const above = yPt > padT + 20;
-          ctxDot.fillStyle = '#0f172a';
+          ctxDot.fillStyle = '#143c1e';
           ctxDot.font = '700 10.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
           ctxDot.textAlign = 'center';
           ctxDot.textBaseline = above ? 'bottom' : 'top';
           ctxDot.fillText(fmt(yVal), x, above ? yPt - 7 : yPt + 7);
 
-          // Valeurs εᵢ et eᵢ à mi-hauteur si suffisamment d'espace
           ctxDot.font = '600 9.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
           if (Math.abs(yPt - yMu) > 20) {
-            ctxDot.fillStyle = '#1d4ed8';
+            ctxDot.fillStyle = '#006666';
             ctxDot.textAlign = 'right';
             ctxDot.textBaseline = 'middle';
             ctxDot.fillText(fmt(yVal - MU), x - offset - 4, (yMu + yPt) * 0.5);
           }
           if (Math.abs(yPt - yBarPx) > 20) {
-            ctxDot.fillStyle = '#c2410c';
+            ctxDot.fillStyle = '#a94444';
             ctxDot.textAlign = 'left';
             ctxDot.textBaseline = 'middle';
             ctxDot.fillText(fmt(eVal), x + offset + 4, (yBarPx + yPt) * 0.5);
@@ -1892,11 +2111,10 @@
       // Contrôles de l'interface utilisateur
       // =========================================================================
       function updateSpeedFromSlider() {
-        // Échelle logarithmique de 0,5 à 250 tirages/s
         const t = parseFloat(speedSlider.value) / 100;
         const rate = 0.5 * Math.pow(500, t);
         state.rate = rate;
-        speedLabel.textContent = rate >= 10 ? `${Math.round(rate)} / s` : `${rate.toFixed(1)} / s`;
+        speedLabel.textContent = rate >= 10 ? `${Math.round(rate)} / s` : `${fr(rate, 1)} / s`;
       }
 
       function setInteractionMode(mode) {
@@ -1920,7 +2138,6 @@
 
       btnPlayPause.addEventListener('click', () => {
         if (!state.running && state.drawCount >= state.maxPoints) {
-          // Si la limite était atteinte, repartir proprement
           state.drawCount = 0;
           state.sumEpsSq = 0;
           state.sumResSq = 0;
@@ -1981,71 +2198,26 @@
       viewButtons.viewAxis1.addEventListener('click', () => setPresetView('viewAxis1'));
       viewButtons.viewProfile.addEventListener('click', () => setPresetView('viewProfile'));
 
-      chkAutoRotate.addEventListener('change', (e) => { state.autoRotate = e.target.checked; });
-      chkErrors.addEventListener('change', (e) => { state.showErrors = e.target.checked; });
-      chkResiduals.addEventListener('change', (e) => { state.showResiduals = e.target.checked; });
-      chkCoords.addEventListener('change', (e) => { state.showCoords = e.target.checked; });
-      chkPlane.addEventListener('change', (e) => { state.showPlane = e.target.checked; });
-      chkGrid12.addEventListener('change', (e) => { state.showGrid12 = e.target.checked; });
-
-      // Bouton global + 3 cases à cocher individuelles pour l'affichage des vecteurs
-      btnToggleVecs.addEventListener('click', () => {
-        const next = !(state.showVecEps || state.showVecRes || state.showVecProj);
-        state.showVecEps = next;
-        state.showVecRes = next;
-        state.showVecProj = next;
-        chkVecEps.checked = next;
-        chkVecRes.checked = next;
-        chkVecProj.checked = next;
-        updateVecToggleButtonUI();
-      });
-
-      chkVecEps.addEventListener('change', (e) => {
-        state.showVecEps = e.target.checked;
-        updateVecToggleButtonUI();
-      });
-      chkVecRes.addEventListener('change', (e) => {
-        state.showVecRes = e.target.checked;
-        updateVecToggleButtonUI();
-      });
-      chkVecProj.addEventListener('change', (e) => {
-        state.showVecProj = e.target.checked;
-        updateVecToggleButtonUI();
-      });
-
-      // Bouton global + 3 cases à cocher individuelles pour les parallélépipèdes de coordonnées
-      btnToggleBoxes.addEventListener('click', () => {
-        const next = !(state.showBoxEps || state.showBoxRes || state.showBoxProj);
-        state.showBoxEps = next;
-        state.showBoxRes = next;
-        state.showBoxProj = next;
-        chkBoxEps.checked = next;
-        chkBoxRes.checked = next;
-        chkBoxProj.checked = next;
-        updateBoxToggleButtonUI();
-      });
-
-      chkBoxEps.addEventListener('change', (e) => {
-        state.showBoxEps = e.target.checked;
-        updateBoxToggleButtonUI();
-      });
-      chkBoxRes.addEventListener('change', (e) => {
-        state.showBoxRes = e.target.checked;
-        updateBoxToggleButtonUI();
-      });
-      chkBoxProj.addEventListener('change', (e) => {
-        state.showBoxProj = e.target.checked;
-        updateBoxToggleButtonUI();
-      });
-
       // =========================================================================
-      // Interactions 3D : rotation, translation (panoramique) et zoom
+      // Interactions 3D : rotation, translation, zoom et clic droit contextuel
       // =========================================================================
-      sceneCanvas.addEventListener('contextmenu', (e) => e.preventDefault());
+      sceneCanvas.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        if (!camera.rightMoved) {
+          openGraphContextMenu('all', e.clientX, e.clientY, false);
+        }
+      });
 
       sceneCanvas.addEventListener('pointerdown', (e) => {
+        closeGraphContextMenu();
         sceneCanvas.setPointerCapture(e.pointerId);
         camera.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (e.button === 2) {
+          camera.rightDownX = e.clientX;
+          camera.rightDownY = e.clientY;
+          camera.rightMoved = false;
+        }
 
         if (camera.activePointers.size === 2) {
           const pts = Array.from(camera.activePointers.values());
@@ -2064,6 +2236,12 @@
       sceneCanvas.addEventListener('pointermove', (e) => {
         if (!camera.activePointers.has(e.pointerId)) return;
         camera.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (e.buttons & 2) {
+          if (Math.hypot(e.clientX - camera.rightDownX, e.clientY - camera.rightDownY) >= 5) {
+            camera.rightMoved = true;
+          }
+        }
 
         if (camera.activePointers.size === 2) {
           const pts = Array.from(camera.activePointers.values());
@@ -2105,11 +2283,15 @@
 
       sceneCanvas.addEventListener('wheel', (e) => {
         e.preventDefault();
+        closeGraphContextMenu();
         const factor = e.deltaY > 0 ? 1.08 : 0.92;
         camera.targetDist = Math.max(4.5, Math.min(24.0, camera.targetDist * factor));
       }, { passive: false });
 
-      window.addEventListener('resize', resizeCanvases);
+      window.addEventListener('resize', () => {
+        closeGraphContextMenu();
+        resizeCanvases();
+      });
 
       // =========================================================================
       // Boucle d'animation principale (60 fps)
@@ -2122,7 +2304,6 @@
           const dt = Math.min(0.1, (now - lastTime) / 1000);
           lastTime = now;
 
-          // Génération cadencée des tirages
           if (state.running && state.drawCount < state.maxPoints) {
             drawAccumulator += dt * state.rate;
             const toAdd = Math.min(50, Math.floor(drawAccumulator));
@@ -2139,12 +2320,10 @@
             drawAccumulator = 0;
           }
 
-          // Rotation automatique douce
           if (state.autoRotate && !camera.activeAction) {
             camera.targetYaw += dt * 0.35;
           }
 
-          // Lissage fluide de la caméra
           const smooth = 1 - Math.exp(-12 * dt);
           camera.yaw += (camera.targetYaw - camera.yaw) * smooth;
           camera.pitch += (camera.targetPitch - camera.pitch) * smooth;
@@ -2165,8 +2344,6 @@
       window.onload = function () {
         resizeCanvases();
         updateSpeedFromSlider();
-        updateVecToggleButtonUI();
-        updateBoxToggleButtonUI();
         maxPointsLabel.textContent = fmtInt(state.maxPoints);
         addDraw();
         updateStatsAndDotPlot();
