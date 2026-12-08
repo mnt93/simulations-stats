@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Modèle mixte : les serres dans ℝ⁴ (2 serres × 2 plants)</title>
+  <style>
+    :root {
+      --bg: #f6f8f5;
+      --card: #ffffff;
+      --border: #dfe6dc;
+      --text: #143c1e;
+      --muted: #5b6b60;
+      --primary: #228b22;
+      --primary-hover: #1c741c;
+      --entre: #da9132;
+      --intra: #008080;
+      --obs: #000000;
+      --u: #800080;
+      --eps: #cd5c5c;
+      --accent-soft: #e9f7e9;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.5; padding: 18px;
+    }
+    .container { max-width: 1360px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    header {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 14px 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    header h1 { font-size: 1.12rem; font-weight: 700; }
+    header p { font-size: 0.86rem; color: var(--muted); max-width: 900px; }
+    .tag-plusloin {
+      display: inline-block; background: #cc6600; color: #fff; font-size: 0.72rem; font-weight: 700;
+      padding: 2px 9px; border-radius: 999px; margin-bottom: 4px; letter-spacing: 0.02em;
+    }
+    .badge {
+      background: var(--accent-soft); color: var(--primary); border: 1px solid #c9e3c4;
+      padding: 5px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 600; white-space: nowrap;
+    }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+    @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; }
+    .card h2 { font-size: 0.86rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px; }
+    .stack { display: flex; flex-direction: column; gap: 14px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+    button {
+      font: inherit; font-size: 0.8rem; font-weight: 600; border-radius: 10px; padding: 5px 11px; cursor: pointer;
+      border: 1px solid var(--border); background: #eef3ec; color: var(--text);
+    }
+    button:hover { background: #e2ebdf; }
+    button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    button.primary:hover { background: var(--primary-hover); }
+    .canvas-wrap {
+      position: relative; width: 100%; height: 600px; border-radius: 12px; border: 1px solid var(--border);
+      background: linear-gradient(#fbfcfa, #f1f5ef); overflow: hidden;
+    }
+    canvas#scene { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+    canvas#scene:active { cursor: grabbing; }
+    .overlay {
+      position: absolute; top: 10px; right: 10px; background: rgba(255,255,255,0.93); border: 1px solid var(--border);
+      border-radius: 10px; padding: 6px 10px; font-size: 0.8rem; font-variant-numeric: tabular-nums; pointer-events: none;
+    }
+    .ctx-menu {
+      position: fixed; z-index: 50; min-width: 270px; background: #fff; border: 1px solid var(--border);
+      border-radius: 12px; box-shadow: 0 10px 30px rgba(20,60,30,0.18); padding: 6px 0; font-size: 0.82rem; display: none;
+    }
+    .ctx-menu .grp { padding: 6px 12px 3px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; color: var(--muted); letter-spacing: 0.04em; }
+    .ctx-menu .sep { border-top: 1px solid #edf1eb; margin: 4px 0; }
+    .ctx-menu .item { display: flex; align-items: center; gap: 8px; padding: 4px 12px; cursor: pointer; }
+    .ctx-menu .item:hover { background: #eef3ec; }
+    .ctx-menu .item.disabled { color: #a9b3ac; }
+    .ctx-menu .box { width: 15px; height: 15px; border-radius: 4px; border: 1px solid #b7c4b3; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; color: #fff; flex-shrink: 0; }
+    .ctx-menu .item.on .box { background: var(--primary); border-color: var(--primary); }
+    .ctx-menu .sw { width: 14px; height: 3px; border-radius: 2px; flex-shrink: 0; }
+    .ctx-menu .small { font-size: 0.72rem; color: var(--muted); }
+    .hint { font-size: 0.76rem; color: var(--muted); margin-top: 6px; text-align: center; }
+    .checks { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.8rem; margin-top: 8px; }
+    .checks label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+    .slider-row { font-size: 0.8rem; }
+    .slider-row .top { display: flex; justify-content: space-between; gap: 6px; }
+    .slider-row .val { font-weight: 700; font-variant-numeric: tabular-nums; }
+    input[type=range] { width: 100%; accent-color: var(--primary); }
+    .serre-box { border: 1px solid var(--border); border-radius: 10px; padding: 6px 8px; }
+    .serre-box .title { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+    th, td { padding: 3px 6px; text-align: right; border-bottom: 1px solid #edf1eb; }
+    th:first-child, td:first-child { text-align: left; }
+    th { color: var(--muted); font-weight: 600; }
+    .c-entre { color: var(--entre); font-weight: 700; }
+    .c-intra { color: var(--intra); font-weight: 700; }
+    .c-obs { color: var(--obs); font-weight: 700; }
+    .c-u { color: var(--u); font-weight: 700; }
+    .c-eps { color: var(--eps); font-weight: 700; }
+    .pyth {
+      margin-top: 8px; background: var(--accent-soft); border: 1px solid #c9e3c4; border-radius: 10px;
+      padding: 6px 10px; font-size: 0.82rem; font-variant-numeric: tabular-nums;
+    }
+    .note { font-size: 0.78rem; color: var(--muted); margin-top: 6px; }
+    ol.observe { font-size: 0.84rem; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+    .warn { color: #b0413e; font-weight: 600; }
+    .hat { position: relative; display: inline-block; }
+    .hat::after { content: '^'; position: absolute; left: 50%; top: -0.62em; transform: translateX(-50%); font-size: 0.8em; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div>
+      <span class="tag-plusloin">Pour aller plus loin — La vraisemblance</span>
+      <h1>Modèle mixte : les serres dans ℝ⁴ (2 serres × 2 plants)</h1>
+      <p>Modèle : y<sub>ij</sub> = μ + u<sub>j</sub> + ε<sub>ij</sub>, avec u<sub>j</sub> ~ 𝒩(0 ; τ²) et ε<sub>ij</sub> ~ 𝒩(0 ; σ²) indépendants.
+        On retire l'axe <b>1</b> (bloc moyenne, z<sub>0</sub> = 2ȳ) : il reste y − ȳ<b>1</b>, dans un espace de dimension 3
+        = 1 dimension <span class="c-entre">entre serres</span> (z<sub>1</sub>) + 2 dimensions <span class="c-intra">intra-serre</span> (w<sub>1</sub>, w<sub>2</sub>).</p>
+    </div>
+    <span class="badge" id="badgeLambda">λ = 2τ² + σ² = 17,0</span>
+  </header>
+
+  <div class="layout">
+    <!-- Colonne gauche : scène -->
+    <div>
+    <div class="card">
+      <div class="toolbar">
+        <button id="view3d">Vue 3D</button>
+        <button id="viewSide">De profil (plan intra par la tranche)</button>
+        <button id="viewTop">Vue de dessus (plan intra)</button>
+        <span style="flex:1"></span>
+        <button id="btnMenu">Affichage ▾</button>
+        <button id="rotate">Rotation : arrêt</button>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="scene"></canvas>
+        <div class="overlay" id="overlay"></div>
+      </div>
+
+      <p class="hint">Glisser : rotation · Molette : zoom · <b>Clic droit</b> (ou bouton « Affichage ») : éléments affichés · Axes gradués en cm.</p>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="toolbar" style="margin-bottom:4px">
+        <h2 style="margin:0">Estimations sur tous les tirages (<span id="nT2">0</span>)</h2>
+        <span style="flex:1"></span>
+        <button id="draw1b" class="primary">Tirer 1 jeu</button>
+        <button id="draw100b">+ 100</button>
+      </div>
+      <div style="position:relative; height:330px"><canvas id="est" style="width:100%;height:100%;display:block"></canvas></div>
+      <p class="hint" style="text-align:left">Chaque point = un tirage (le dernier est entouré). Trait noir épais : moyenne des estimations ; barre : moyenne ± 1 écart-type ;
+        trait tireté : vraie valeur. Un estimateur sans biais a sa moyenne sur le tireté. Les points au-delà du haut du graphique sont signalés par ▲.<br>Pour <span class="hat">τ</span>², la mise à 0 des valeurs négatives (points alignés en bas) déplace la moyenne : sans elle, (CM<sub>serre</sub> − CM<sub>résidus</sub>)/2 serait sans biais.</p>
+    </div>
+
+    </div>
+
+    <!-- Colonne droite -->
+    <div class="stack">
+
+      <div class="card">
+        <h2>Données observées (cm)</h2>
+        <div class="sliders">
+          <div class="serre-box">
+            <div class="title">Serre 1 (ȳ<sub>1</sub> = <span id="ybar1"></span>)</div>
+            <div class="slider-row"><div class="top"><span>y<sub>11</sub></span><span class="val" id="v0"></span></div><input type="range" id="s0" min="0" max="40" step="0.1"></div>
+            <div class="slider-row"><div class="top"><span>y<sub>12</sub></span><span class="val" id="v1"></span></div><input type="range" id="s1" min="0" max="40" step="0.1"></div>
+          </div>
+          <div class="serre-box">
+            <div class="title">Serre 2 (ȳ<sub>2</sub> = <span id="ybar2"></span>)</div>
+            <div class="slider-row"><div class="top"><span>y<sub>21</sub></span><span class="val" id="v2"></span></div><input type="range" id="s2" min="0" max="40" step="0.1"></div>
+            <div class="slider-row"><div class="top"><span>y<sub>22</sub></span><span class="val" id="v3"></span></div><input type="range" id="s3" min="0" max="40" step="0.1"></div>
+          </div>
+        </div>
+        <table style="margin-top:8px">
+          <tr><th>coordonnée</th><th>formule</th><th>valeur</th><th>carré</th></tr>
+          <tr><td class="c-entre">z<sub>1</sub> (entre)</td><td>ȳ<sub>1</sub> − ȳ<sub>2</sub></td><td id="tz1"></td><td id="tz1c"></td></tr>
+          <tr><td class="c-intra">w<sub>1</sub> (intra serre 1)</td><td>(y<sub>11</sub> − y<sub>12</sub>)/√2</td><td id="tw1"></td><td id="tw1c"></td></tr>
+          <tr><td class="c-intra">w<sub>2</sub> (intra serre 2)</td><td>(y<sub>21</sub> − y<sub>22</sub>)/√2</td><td id="tw2"></td><td id="tw2c"></td></tr>
+        </table>
+        <div class="pyth" id="pyth"></div>
+        <table style="margin-top:8px">
+          <tr><th>estimation</th><th>REML</th><th>ML</th></tr>
+          <tr><td><span class="hat">σ</span>² = CM<sub>résidus</sub> = SC<sub>résidus</sub>/2</td><td id="eS2r"></td><td id="eS2m"></td></tr>
+          <tr><td><span class="hat">λ</span> (REML : CM<sub>serre</sub> ; ML : SC<sub>serre</sub>/2)</td><td id="eLr"></td><td id="eLm"></td></tr>
+          <tr><td><span class="hat">τ</span>² = (<span class="hat">λ</span> − <span class="hat">σ</span>²)/2, ramené à 0 si négatif</td><td id="eTr"></td><td id="eTm"></td></tr>
+        </table>
+        <p class="note">Avec g = 2 serres, SC<sub>serre</sub> n'a que g − 1 = 1 ddl : l'estimation de τ² est très instable.</p>
+      </div>
+
+      <div class="card">
+        <h2>Population et tirages</h2>
+        <div class="sliders">
+          <div class="slider-row"><div class="top"><span>Variance entre serres τ²</span><span class="val c-entre" id="vtau"></span></div><input type="range" id="stau" min="0" max="20" step="0.5"></div>
+          <div class="slider-row"><div class="top"><span>Variance intra-serre σ²</span><span class="val c-intra" id="vsig"></span></div><input type="range" id="ssig" min="0.5" max="20" step="0.5"></div>
+        </div>
+        <p class="note">μ = 20 cm (sa valeur ne change rien à la figure : elle ne porte que sur z<sub>0</sub>). Changer τ² ou σ² efface le nuage.</p>
+        <div class="toolbar" style="margin-top:8px; margin-bottom:0">
+          <button class="primary" id="draw1">Tirer 1 jeu de données</button>
+          <button id="draw100">+ 100 tirages</button>
+          <button id="draw1000">+ 1000 tirages</button>
+          <button id="clear">Effacer</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Le dernier tirage : <span style="text-transform:none">y = μ + u + ε</span></h2>
+        <div id="truth"></div>
+      </div>
+
+      <div class="card">
+        <h2>Ce que montrent les tirages (<span id="nT">0</span>)</h2>
+        <table>
+          <tr><th>dans la nouvelle base</th><th>observé</th><th>théorique</th></tr>
+          <tr><td>Var(z<sub>1</sub>)</td><td id="sVz"></td><td id="tVz"></td></tr>
+          <tr><td>Var(w<sub>1</sub>) ; Var(w<sub>2</sub>)</td><td id="sVw"></td><td id="tVw"></td></tr>
+          <tr><td>corrélations (z<sub>1</sub>,w<sub>1</sub>) ; (z<sub>1</sub>,w<sub>2</sub>) ; (w<sub>1</sub>,w<sub>2</sub>)</td><td id="sCz"></td><td>0 ; 0 ; 0</td></tr>
+          <tr><th>dans les y<sub>ij</sub></th><th></th><th></th></tr>
+          <tr><td>corrélation (y<sub>11</sub>, y<sub>12</sub>), même serre</td><td id="sCy"></td><td id="tCy"></td></tr>
+          <tr><td>corrélation (y<sub>11</sub>, y<sub>21</sub>), serres différentes</td><td id="sCy2"></td><td>0</td></tr>
+          <tr><th>estimateurs</th><th></th><th></th></tr>
+          <tr><td>moyenne de <span class="hat">λ</span> REML (CM<sub>serre</sub>)</td><td id="sLr"></td><td id="tLr"></td></tr>
+          <tr><td>moyenne de <span class="hat">λ</span> ML (SC<sub>serre</sub>/2)</td><td id="sLm"></td><td id="tLm"></td></tr>
+          <tr><td>tirages où <span class="hat">τ</span>² = 0 (REML)</td><td id="sT0"></td><td></td></tr>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>À observer</h2>
+        <ol class="observe">
+          <li><b>Pythagore</b> : ‖y − ȳ<b>1</b>‖² = <span class="c-entre">SC<sub>serre</sub></span> + <span class="c-intra">SC<sub>résidus</sub></span>, car l'axe entre et le plan intra sont orthogonaux.</li>
+          <li>Après « Tirer 1 jeu de données » : <span class="c-u">u − ū<b>1</b></span> est entièrement sur l'axe z<sub>1</sub> (u est constant dans chaque serre). Les <span class="c-intra">résidus</span> sont donc exactement la partie intra de <span class="c-eps">ε</span> : CM<sub>résidus</sub> estime σ². L'<span class="c-entre">effet serre</span> z<sub>1</sub> = (u<sub>1</sub> − u<sub>2</sub>) + (ε̄<sub>1</sub> − ε̄<sub>2</sub>) mélange u et ε : CM<sub>serre</sub> estime λ = 2τ² + σ², pas 2τ².</li>
+          <li>Faire 1000 tirages : le nuage est <b>allongé le long de z<sub>1</sub></b> (variance λ = 2τ² + σ²) et <b>rond dans le plan intra</b> (variance σ²). Ses axes sont ceux de la nouvelle base : les coordonnées sont <b>non corrélées</b>, et, la loi étant normale dans son ensemble, <b>indépendantes</b>.</li>
+          <li>Les axes de y<sub>11</sub> et y<sub>12</sub> sont orthogonaux, mais leur corrélation vaut τ²/(τ² + σ²) : <b>l'orthogonalité ne suffit pas</b>, il faut les bons axes.</li>
+          <li>Mettre τ² = 0 : le nuage devient une boule, et λ = σ².</li>
+          <li>Avec seulement 2 serres, <span class="hat">τ</span>² vaut 0 dans une part importante des tirages, et <span class="hat">λ</span> ML sous-estime λ de moitié.</li>
+        </ol>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="ctx-menu" id="ctxMenu"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------- Outils ----------
+  const SQ2 = Math.SQRT2;
+  const MU = 20;
+  const MAX_T = 6000;
+  function fr(x, d) {
+    if (!isFinite(x)) return '—';
+    const c = Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x;
+    const s = Math.abs(c).toFixed(d).replace('.', ',');
+    return (c < 0 ? '−' : '') + s;
+  }
+  function gauss() {
+    let u = 0, v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+  function coords(y) {
+    const yb1 = (y[0] + y[1]) / 2, yb2 = (y[2] + y[3]) / 2;
+    return { z1: yb1 - yb2, w1: (y[0] - y[1]) / SQ2, w2: (y[2] - y[3]) / SQ2, yb1: yb1, yb2: yb2 };
+  }
+  function estimates(c) {
+    const scS = c.z1 * c.z1, scR = c.w1 * c.w1 + c.w2 * c.w2;
+    const s2 = scR / 2;
+    const lr = scS, lm = scS / 2;
+    return { scS: scS, scR: scR, s2: s2, lr: lr, lm: lm,
+             tr: Math.max(0, (lr - s2) / 2), tm: Math.max(0, (lm - s2) / 2) };
+  }
+
+  // ---------- État ----------
+  const state = {
+    y: [15.0, 19.0, 21.0, 25.0],
+    tau2: 4, sig2: 9,
+    T: [],                 // tirages : {z1, w1, w2, y:[...]}
+    yaw: 0.65, pitch: 0.32, zoom: 1,
+    tYaw: 0.65, tPitch: 0.32,
+    spin: 0,
+    truth: null,           // {u:[u1,u2], eps:[4]} du dernier tirage
+    vis: { y: true, proj: true, coordA: true, u: true, eps: true, plane: true, axesB: false, right: true, cloud: true, ell: true }
+  };
+
+  const $ = function (id) { return document.getElementById(id); };
+  const sl = [0, 1, 2, 3].map(function (i) { return $('s' + i); });
+
+  // ---------- Scène 2D projetée ----------
+  const cv = $('scene');
+  const ctx = cv.getContext('2d');
+  let W = 0, H = 0, DPR = 1;
+
+  function resize() {
+    const r = cv.getBoundingClientRect();
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = r.width; H = r.height;
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    draw();
+  }
+
+  // Monde : X = w1, Y (vertical) = z1, Z = w2
+  function world(z1, w1, w2) { return [w1, z1, w2]; }
+
+  let R = 10; // demi-étendue de la scène
+  function project(p) {
+    const cy = Math.cos(state.yaw), sy = Math.sin(state.yaw);
+    const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+    const x1 = p[0] * cy - p[2] * sy;
+    const z1 = p[0] * sy + p[2] * cy;
+    const y2 = p[1] * cp - z1 * sp;
+    const z2 = p[1] * sp + z1 * cp;
+    const d = 7 * R;
+    const f = d / (d + z2);
+    const s = state.zoom * Math.min(W, H) / (2.5 * R);
+    return { x: W / 2 + s * x1 * f, y: H / 2 - s * y2 * f, depth: z2 };
+  }
+
+  function line(a, b, color, width, dash) {
+    const A = project(a), B = project(b);
+    ctx.beginPath();
+    ctx.setLineDash(dash || []);
+    ctx.strokeStyle = color; ctx.lineWidth = width || 1;
+    ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  function arrow(a, b, color, width, dash) {
+    const A = project(a), B = project(b);
+    const dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy);
+    if (L < 2) return;
+    const ux = dx / L, uy = dy / L, h = Math.min(14, L * 0.35), w = h * 0.45;
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = width || 2.5;
+    ctx.setLineDash(dash || []);
+    ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x - ux * h * 0.8, B.y - uy * h * 0.8); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(B.x, B.y);
+    ctx.lineTo(B.x - ux * h - uy * w, B.y - uy * h + ux * w);
+    ctx.lineTo(B.x - ux * h + uy * w, B.y - uy * h - ux * w);
+    ctx.closePath(); ctx.fill();
+  }
+
+  // Texte avec indice : label(main, sub, ...)
+  function label(p, main, sub, color, dx, dy) {
+    const P = project(p);
+    const x = P.x + (dx || 0), y = P.y + (dy || 0);
+    ctx.font = '600 14px -apple-system, Segoe UI, Roboto, Arial, sans-serif';
+    const w1 = ctx.measureText(main).width;
+    ctx.font = '600 10px -apple-system, Segoe UI, Roboto, Arial, sans-serif';
+    const w2 = sub ? ctx.measureText(sub).width : 0;
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.fillRect(x - 3, y - 13, w1 + w2 + 7, 19);
+    ctx.fillStyle = color; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+    ctx.font = '600 14px -apple-system, Segoe UI, Roboto, Arial, sans-serif';
+    ctx.fillText(main, x, y);
+    if (sub) {
+      ctx.font = '600 10px -apple-system, Segoe UI, Roboto, Arial, sans-serif';
+      ctx.fillText(sub, x + w1 + 1, y + 4);
+    }
+  }
+
+  function plen(a, b) { const A = project(a), B = project(b); return Math.hypot(B.x - A.x, B.y - A.y); }
+
+  function rightAngle(corner, dirA, dirB, size, color) {
+    const na = Math.hypot(dirA[0], dirA[1], dirA[2]), nb = Math.hypot(dirB[0], dirB[1], dirB[2]);
+    if (na < 1e-6 || nb < 1e-6) return;
+    const a = dirA.map(function (v) { return v / na * size; });
+    const b = dirB.map(function (v) { return v / nb * size; });
+    const p1 = [corner[0] + a[0], corner[1] + a[1], corner[2] + a[2]];
+    const p2 = [p1[0] + b[0], p1[1] + b[1], p1[2] + b[2]];
+    const p3 = [corner[0] + b[0], corner[1] + b[1], corner[2] + b[2]];
+    line(p1, p2, color, 1.3); line(p2, p3, color, 1.3);
+  }
+
+  function ellipse(axisA, axisB, ra, rb, color) {
+    ctx.beginPath();
+    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = color; ctx.lineWidth = 1.3;
+    for (let k = 0; k <= 96; k++) {
+      const t = 2 * Math.PI * k / 96, ca = ra * Math.cos(t), cb = rb * Math.sin(t);
+      const p = [axisA[0] * ca + axisB[0] * cb, axisA[1] * ca + axisB[1] * cb, axisA[2] * ca + axisB[2] * cb];
+      const P = project(p);
+      if (k === 0) ctx.moveTo(P.x, P.y); else ctx.lineTo(P.x, P.y);
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  function draw() {
+    if (!W) return;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    const c = coords(state.y);
+    const lam = 2 * state.tau2 + state.sig2;
+    const vLen = Math.hypot(c.z1, c.w1, c.w2);
+    R = Math.max(2.4 * Math.sqrt(lam), 1.15 * vLen, 3);
+
+    const COL_E = '#da9132', COL_I = '#008080', COL_Y = '#000000', COL_AX = '#5b6b60', COL_U = '#800080', COL_EPS = '#cd5c5c', COL_B = '#8a6d3b';
+    const V = state.vis;
+
+    // Plan intra (z1 = 0)
+    if (V.plane) {
+      const h = R * 0.95;
+      const corners = [[-h, 0, -h], [h, 0, -h], [h, 0, h], [-h, 0, h]].map(project);
+      ctx.beginPath();
+      corners.forEach(function (P, k) { if (k === 0) ctx.moveTo(P.x, P.y); else ctx.lineTo(P.x, P.y); });
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(0, 128, 128, 0.07)'; ctx.fill();
+      const n = 8;
+      for (let k = -n; k <= n; k++) {
+        const s = h * k / n;
+        line([s, 0, -h], [s, 0, h], 'rgba(0, 128, 128, 0.16)', 1);
+        line([-h, 0, s], [h, 0, s], 'rgba(0, 128, 128, 0.16)', 1);
+      }
+    }
+
+    // Axes
+    const A = R * 1.05;
+    line([-A, 0, 0], [A, 0, 0], COL_AX, 1.2);
+    line([0, 0, -A], [0, 0, A], COL_AX, 1.2);
+    line([0, -A, 0], [0, A, 0], COL_E, 1.6);
+    const step = R > 25 ? 10 : (R > 12 ? 5 : (R > 5 ? 2 : 1));
+    for (let t = -Math.floor(A / step) * step; t <= A; t += step) {
+      if (t === 0) continue;
+      const k = R * 0.015;
+      line([t, -k, 0], [t, k, 0], COL_AX, 1);
+      line([0, -k, t], [0, k, t], COL_AX, 1);
+      line([-k, t, 0], [k, t, 0], COL_E, 1);
+    }
+    label([A, 0, 0], 'w', '1', COL_I, 6, 4);
+    label([0, 0, A], 'w', '2', COL_I, 6, 4);
+    if (plen([0, 0, 0], [0, A, 0]) > 30) label([0, A, 0], 'z', '1  (entre)', COL_E, 8, 0);
+    label([0, 0, 0], 'ȳ1', '', COL_AX, -30, 22);
+
+    // Anciens axes y11, y12, y21, y22 projetés (lecture B)
+    if (V.axesB) {
+      const dirs = [[0.5, 1 / SQ2, 0, 'y', '11'], [0.5, -1 / SQ2, 0, 'y', '12'], [-0.5, 0, 1 / SQ2, 'y', '21'], [-0.5, 0, -1 / SQ2, 'y', '22']];
+      dirs.forEach(function (d) {
+        const n = Math.hypot(d[0], d[1], d[2]), k = R * 0.95 / n;
+        const P = world(d[0] * k, d[1] * k, d[2] * k), M = world(-d[0] * k * 0.35, -d[1] * k * 0.35, -d[2] * k * 0.35);
+        line(M, P, COL_B, 1.4, [8, 3, 2, 3]);
+        label(P, d[3], d[4], COL_B, 4, -4);
+      });
+    }
+
+    // Ellipses théoriques (2 écarts-types)
+    if (V.ell) {
+      const rz = 2 * Math.sqrt(lam), rw = 2 * Math.sqrt(state.sig2);
+      ellipse([0, 1, 0], [1, 0, 0], rz, rw, 'rgba(91,107,96,0.7)');
+      ellipse([0, 1, 0], [0, 0, 1], rz, rw, 'rgba(91,107,96,0.7)');
+      ellipse([1, 0, 0], [0, 0, 1], rw, rw, 'rgba(91,107,96,0.7)');
+    }
+
+    // Nuage des tirages
+    if (V.cloud && state.T.length) {
+      const pts = state.T.map(function (t) { return project(world(t.z1, t.w1, t.w2)); });
+      ctx.fillStyle = 'rgba(70, 90, 78, 0.30)';
+      const r = state.T.length > 1500 ? 1.6 : 2.4;
+      pts.forEach(function (P) { ctx.beginPath(); ctx.arc(P.x, P.y, r, 0, 2 * Math.PI); ctx.fill(); });
+    }
+
+    // Vecteurs du jeu courant
+    const O = [0, 0, 0];
+    const Y = world(c.z1, c.w1, c.w2);
+    const PE = world(c.z1, 0, 0);
+    const PI = world(0, c.w1, c.w2);
+    const tr = state.truth;
+    let U = null, Ue = null;
+    if (tr) {
+      const eb1 = (tr.eps[0] + tr.eps[1]) / 2, eb2 = (tr.eps[2] + tr.eps[3]) / 2;
+      U = world(tr.u[0] - tr.u[1], 0, 0);
+      Ue = { z: eb1 - eb2, w1: (tr.eps[0] - tr.eps[1]) / SQ2, w2: (tr.eps[2] - tr.eps[3]) / SQ2 };
+    }
+    if (V.y) arrow(O, Y, COL_Y, 3.2);
+    if (V.proj) {
+      line(Y, PE, COL_AX, 1.1, [5, 4]);
+      line(Y, PI, COL_AX, 1.1, [5, 4]);
+      if (V.right) {
+        rightAngle(PE, [Y[0] - PE[0], Y[1] - PE[1], Y[2] - PE[2]], [-PE[0], -PE[1], -PE[2]], R * 0.05, COL_AX);
+        rightAngle(PI, [Y[0] - PI[0], Y[1] - PI[1], Y[2] - PI[2]], [-PI[0], -PI[1], -PI[2]], R * 0.05, COL_AX);
+      }
+      arrow(O, PE, COL_E, 3);
+      arrow(O, PI, COL_I, 3);
+    }
+    if (V.coordA) {
+      const A1 = world(0, c.w1, 0), A2 = world(0, 0, c.w2);
+      line(PI, A1, COL_I, 1.1, [3, 3]);
+      line(PI, A2, COL_I, 1.1, [3, 3]);
+      if (V.right) {
+        rightAngle(A1, [PI[0] - A1[0], PI[1] - A1[1], PI[2] - A1[2]], [-A1[0], -A1[1], -A1[2]], R * 0.04, COL_I);
+        rightAngle(A2, [PI[0] - A2[0], PI[1] - A2[1], PI[2] - A2[2]], [-A2[0], -A2[1], -A2[2]], R * 0.04, COL_I);
+      }
+      [A1, A2].forEach(function (A) { const P = project(A); ctx.beginPath(); ctx.fillStyle = COL_I; ctx.arc(P.x, P.y, 3.2, 0, 2 * Math.PI); ctx.fill(); });
+    }
+    if (tr && V.u) arrow(O, U, COL_U, 2.6);
+    if (tr && V.eps) arrow(U, Y, COL_EPS, 2.6, [7, 4]);
+    if (V.proj) {
+      if (plen(O, PE) > 25) label([PE[0], PE[1] / 2, PE[2]], 'effet serre', '', COL_E, 10, 0);
+      if (plen(O, PI) > 25) label(PI, 'résidus', '', COL_I, 8, 14);
+    }
+    if (tr && V.u && plen(O, U) > 20) label([U[0], U[1] * 0.75, U[2]], 'u − ū1', '', COL_U, -70, 0);
+    if (tr && V.eps && plen(U, Y) > 20) label([(U[0] + Y[0]) / 2, (U[1] + Y[1]) / 2, (U[2] + Y[2]) / 2], 'ε − ε̄1', '', COL_EPS, 8, 0);
+    if (V.y && plen(O, Y) > 15) label(Y, 'y − ȳ1', '', COL_Y, 8, -6);
+    ctx.beginPath(); const P0 = project(O); ctx.fillStyle = '#143c1e'; ctx.arc(P0.x, P0.y, 3.5, 0, 2 * Math.PI); ctx.fill();
+
+    // Encart
+    const e = estimates(c);
+    $('overlay').innerHTML = '‖y − ȳ<b>1</b>‖² = ' + fr(e.scS + e.scR, 2) +
+      ' = <span class="c-entre">' + fr(e.scS, 2) + '</span> + <span class="c-intra">' + fr(e.scR, 2) + '</span>';
+  }
+
+  // ---------- Panneaux numériques ----------
+  function updatePanels() {
+    const c = coords(state.y), e = estimates(c);
+    for (let i = 0; i < 4; i++) { $('v' + i).textContent = fr(state.y[i], 1); sl[i].value = String(Math.max(0, Math.min(40, state.y[i]))); }
+    $('ybar1').textContent = fr(c.yb1, 2);
+    $('ybar2').textContent = fr(c.yb2, 2);
+    $('tz1').textContent = fr(c.z1, 2); $('tz1c').textContent = fr(c.z1 * c.z1, 2);
+    $('tw1').textContent = fr(c.w1, 2); $('tw1c').textContent = fr(c.w1 * c.w1, 2);
+    $('tw2').textContent = fr(c.w2, 2); $('tw2c').textContent = fr(c.w2 * c.w2, 2);
+    $('pyth').innerHTML = '‖y − ȳ<b>1</b>‖² = SC<sub>totale</sub> = <span class="c-entre">SC<sub>serre</sub> = z<sub>1</sub>²</span> + <span class="c-intra">SC<sub>résidus</sub> = w<sub>1</sub>² + w<sub>2</sub>²</span><br>' +
+      fr(e.scS + e.scR, 2) + ' = <span class="c-entre">' + fr(e.scS, 2) + '</span> + <span class="c-intra">' + fr(e.scR, 2) + '</span>';
+    $('eS2r').textContent = fr(e.s2, 2); $('eS2m').textContent = fr(e.s2, 2);
+    $('eLr').textContent = fr(e.lr, 2); $('eLm').textContent = fr(e.lm, 2);
+    $('eTr').innerHTML = e.tr === 0 ? '<span class="warn">0</span>' : fr(e.tr, 2);
+    $('eTm').innerHTML = e.tm === 0 ? '<span class="warn">0</span>' : fr(e.tm, 2);
+
+    const lam = 2 * state.tau2 + state.sig2;
+    $('vtau').textContent = fr(state.tau2, 1);
+    $('vsig').textContent = fr(state.sig2, 1);
+    $('badgeLambda').textContent = 'λ = 2τ² + σ² = ' + fr(lam, 1);
+    updateTruth(c);
+    updateStats();
+    draw();
+    drawEst();
+  }
+
+  function updateTruth(c) {
+    const tr = state.truth;
+    if (!tr) {
+      $('truth').innerHTML = '<p class="note" style="margin-top:0">u et ε sont <b>inconnus</b> pour des données saisies à la main. Cliquer « Tirer 1 jeu de données » : la simulation connaît alors les vrais u<sub>j</sub> et ε<sub>ij</sub>.</p>';
+      return;
+    }
+    const e = tr.eps, u = tr.u;
+    const eb1 = (e[0] + e[1]) / 2, eb2 = (e[2] + e[3]) / 2;
+    const ez = eb1 - eb2, ew1 = (e[0] - e[1]) / SQ2, ew2 = (e[2] - e[3]) / SQ2;
+    $('truth').innerHTML =
+      '<table><tr><th></th><th>serre 1</th><th></th><th>serre 2</th><th></th></tr>' +
+      '<tr><td class="c-u">u<sub>j</sub></td><td colspan="2" style="text-align:center">' + fr(u[0], 2) + '</td><td colspan="2" style="text-align:center">' + fr(u[1], 2) + '</td></tr>' +
+      '<tr><td class="c-eps">ε<sub>ij</sub></td><td>' + fr(e[0], 2) + '</td><td>' + fr(e[1], 2) + '</td><td>' + fr(e[2], 2) + '</td><td>' + fr(e[3], 2) + '</td></tr></table>' +
+      '<table style="margin-top:8px"><tr><th>coordonnée</th><th>y</th><th>=</th><th class="c-u">u</th><th>+</th><th class="c-eps">ε</th></tr>' +
+      '<tr><td class="c-entre">z<sub>1</sub></td><td>' + fr(c.z1, 2) + '</td><td>=</td><td>' + fr(u[0] - u[1], 2) + '</td><td>+</td><td>' + fr(ez, 2) + '</td></tr>' +
+      '<tr><td class="c-intra">w<sub>1</sub></td><td>' + fr(c.w1, 2) + '</td><td>=</td><td><b>0</b></td><td>+</td><td>' + fr(ew1, 2) + '</td></tr>' +
+      '<tr><td class="c-intra">w<sub>2</sub></td><td>' + fr(c.w2, 2) + '</td><td>=</td><td><b>0</b></td><td>+</td><td>' + fr(ew2, 2) + '</td></tr></table>' +
+      '<p class="note">u ne contribue pas aux coordonnées intra : les résidus ne contiennent que l\'erreur ε. La coordonnée entre contient u <b>et</b> ε.</p>';
+  }
+
+  function corr(a, b) {
+    const n = a.length; if (n < 3) return NaN;
+    let ma = 0, mb = 0; for (let i = 0; i < n; i++) { ma += a[i]; mb += b[i]; } ma /= n; mb /= n;
+    let sab = 0, saa = 0, sbb = 0;
+    for (let i = 0; i < n; i++) { const da = a[i] - ma, db = b[i] - mb; sab += da * db; saa += da * da; sbb += db * db; }
+    return sab / Math.sqrt(saa * sbb);
+  }
+  function variance(a) {
+    const n = a.length; if (n < 2) return NaN;
+    let m = 0; for (let i = 0; i < n; i++) m += a[i]; m /= n;
+    let s = 0; for (let i = 0; i < n; i++) s += (a[i] - m) * (a[i] - m);
+    return s / (n - 1);
+  }
+  function mean(a) { if (!a.length) return NaN; let s = 0; for (let i = 0; i < a.length; i++) s += a[i]; return s / a.length; }
+
+  function updateStats() {
+    const T = state.T, n = T.length;
+    const lam = 2 * state.tau2 + state.sig2;
+    $('nT').textContent = n + (n === 1 ? ' tirage' : ' tirages') + (n >= MAX_T ? ', maximum atteint' : '');
+    $('tVz').textContent = 'λ = ' + fr(lam, 2);
+    $('tVw').textContent = 'σ² = ' + fr(state.sig2, 2);
+    $('tCy').textContent = 'τ²/(τ² + σ²) = ' + fr(state.tau2 / (state.tau2 + state.sig2), 2);
+    $('tLr').textContent = 'λ = ' + fr(lam, 2);
+    $('tLm').textContent = 'λ/2 = ' + fr(lam / 2, 2);
+    const z = T.map(function (t) { return t.z1; }), w1 = T.map(function (t) { return t.w1; }), w2 = T.map(function (t) { return t.w2; });
+    const y11 = T.map(function (t) { return t.y[0]; }), y12 = T.map(function (t) { return t.y[1]; }), y21 = T.map(function (t) { return t.y[2]; });
+    $('sVz').textContent = fr(variance(z), 2);
+    $('sVw').textContent = fr(variance(w1), 2) + ' ; ' + fr(variance(w2), 2);
+    $('sCz').textContent = fr(corr(z, w1), 2) + ' ; ' + fr(corr(z, w2), 2) + ' ; ' + fr(corr(w1, w2), 2);
+    $('sCy').textContent = fr(corr(y11, y12), 2);
+    $('sCy2').textContent = fr(corr(y11, y21), 2);
+    const est = T.map(function (t) { return estimates(t); });
+    $('sLr').textContent = fr(mean(est.map(function (e) { return e.lr; })), 2);
+    $('sLm').textContent = fr(mean(est.map(function (e) { return e.lm; })), 2);
+    const n0 = est.filter(function (e) { return e.tr === 0; }).length;
+    $('sT0').textContent = n ? fr(100 * n0 / n, 0) + ' %' : '—';
+  }
+
+  // ---------- Graphique des estimations ----------
+  const ecv = $('est'), ectx = ecv.getContext('2d');
+  function drawEst() {
+    const r = ecv.getBoundingClientRect();
+    const w = r.width, h = r.height, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (!w) return;
+    ecv.width = Math.round(w * dpr); ecv.height = Math.round(h * dpr);
+    ectx.setTransform(dpr, 0, 0, dpr, 0, 0); ectx.clearRect(0, 0, w, h);
+    const lam = 2 * state.tau2 + state.sig2;
+    const cols = [
+      { key: 's2', lab: 'σ²', sub: 'REML = ML', col: '#008080', truth: state.sig2 },
+      { key: 'lr', lab: 'λ', sub: 'REML (CM serre)', col: '#da9132', truth: lam },
+      { key: 'lm', lab: 'λ', sub: 'ML (SC serre / 2)', col: '#da9132', truth: lam },
+      { key: 'tr', lab: 'τ²', sub: 'REML', col: '#800080', truth: state.tau2 },
+      { key: 'tm', lab: 'τ²', sub: 'ML', col: '#800080', truth: state.tau2 }
+    ];
+    const padL = 46, padR = 12, padT = 16, padB = 46;
+    const pw = w - padL - padR, ph = h - padT - padB;
+    const ymax = Math.max(3 * lam, 1);
+    const Y = function (v) { return padT + ph - Math.min(v, ymax) / ymax * ph; };
+    // grille
+    ectx.font = '11px -apple-system, Segoe UI, Roboto, Arial, sans-serif';
+    ectx.textAlign = 'right'; ectx.textBaseline = 'middle';
+    const step = ymax > 120 ? 25 : (ymax > 60 ? 10 : (ymax > 25 ? 5 : (ymax > 10 ? 2 : 1)));
+    for (let v = 0; v <= ymax + 1e-9; v += step) {
+      ectx.strokeStyle = '#edf1eb'; ectx.lineWidth = 1;
+      ectx.beginPath(); ectx.moveTo(padL, Y(v)); ectx.lineTo(padL + pw, Y(v)); ectx.stroke();
+      ectx.fillStyle = '#5b6b60'; ectx.fillText(fr(v, 0), padL - 6, Y(v));
+    }
+    ectx.save(); ectx.translate(12, padT + ph / 2); ectx.rotate(-Math.PI / 2);
+    ectx.textAlign = 'center'; ectx.fillText('estimation (cm²)', 0, 0); ectx.restore();
+    const est = state.T.map(function (t) { return estimates(t); });
+    const n = est.length, cw = pw / cols.length;
+    cols.forEach(function (cdef, k) {
+      const cx = padL + cw * (k + 0.5), half = cw * 0.32;
+      // séparateur REML / ML
+      if (k === 1 || k === 3) { ectx.strokeStyle = '#dfe6dc'; ectx.beginPath(); ectx.moveTo(padL + cw * k, padT); ectx.lineTo(padL + cw * k, padT + ph); ectx.stroke(); }
+      // étiquettes
+      ectx.textAlign = 'center'; ectx.textBaseline = 'top';
+      ectx.fillStyle = cdef.col; ectx.font = '700 13px -apple-system, Segoe UI, Roboto, Arial, sans-serif';
+      ectx.fillText(cdef.lab, cx, padT + ph + 6);
+      // chapeau dessiné
+      const tw = ectx.measureText(cdef.lab).width;
+      ectx.fillText('^', cx - tw / 2 + 4, padT + ph + 1);
+      ectx.fillStyle = '#5b6b60'; ectx.font = '11px -apple-system, Segoe UI, Roboto, Arial, sans-serif';
+      ectx.fillText(cdef.sub, cx, padT + ph + 24);
+      // vraie valeur
+      ectx.strokeStyle = '#143c1e'; ectx.lineWidth = 1.4; ectx.setLineDash([6, 4]);
+      ectx.beginPath(); ectx.moveTo(cx - half - 8, Y(cdef.truth)); ectx.lineTo(cx + half + 8, Y(cdef.truth)); ectx.stroke(); ectx.setLineDash([]);
+      if (!n) return;
+      // points
+      let over = 0;
+      const vals = est.map(function (e) { return e[cdef.key]; });
+      const alpha = n > 500 ? 0.18 : (n > 100 ? 0.35 : 0.6);
+      ectx.fillStyle = hexA(cdef.col, alpha);
+      vals.forEach(function (v, i) {
+        if (v > ymax) { over++; return; }
+        const jx = cx + state.T[i].jit * half;
+        ectx.beginPath(); ectx.arc(jx, Y(v), n > 500 ? 2 : 3, 0, 2 * Math.PI); ectx.fill();
+      });
+      if (over) {
+        ectx.fillStyle = cdef.col; ectx.font = '600 11px -apple-system, Segoe UI, Roboto, Arial, sans-serif'; ectx.textBaseline = 'top';
+        ectx.fillText('▲ ' + over, cx, padT - 14);
+      }
+      // dernier tirage
+      const lv = vals[n - 1], lx = cx + state.T[n - 1].jit * half;
+      if (lv <= ymax) {
+        ectx.beginPath(); ectx.arc(lx, Y(lv), 5.5, 0, 2 * Math.PI);
+        ectx.fillStyle = cdef.col; ectx.fill(); ectx.lineWidth = 2; ectx.strokeStyle = '#143c1e'; ectx.stroke();
+      }
+      // moyenne ± écart-type
+      const m = mean(vals), sd = n > 1 ? Math.sqrt(variance(vals)) : 0;
+      const bx = cx + half + 12;
+      ectx.strokeStyle = cdef.col; ectx.lineWidth = 2.2;
+      ectx.beginPath();
+      ectx.moveTo(bx, Y(m + sd)); ectx.lineTo(bx, Y(Math.max(0, m - sd)));
+      ectx.moveTo(bx - 4, Y(m + sd)); ectx.lineTo(bx + 4, Y(m + sd));
+      ectx.moveTo(bx - 4, Y(Math.max(0, m - sd))); ectx.lineTo(bx + 4, Y(Math.max(0, m - sd)));
+      ectx.stroke();
+      ectx.strokeStyle = '#fff'; ectx.lineWidth = 6;
+      ectx.beginPath(); ectx.moveTo(cx - half, Y(m)); ectx.lineTo(cx + half, Y(m)); ectx.stroke();
+      ectx.strokeStyle = '#143c1e'; ectx.lineWidth = 3;
+      ectx.beginPath(); ectx.moveTo(cx - half, Y(m)); ectx.lineTo(cx + half, Y(m)); ectx.stroke();
+      // pastille moyenne
+      const txt = 'moy. ' + fr(m, 2);
+      ectx.font = '600 11px -apple-system, Segoe UI, Roboto, Arial, sans-serif';
+      const tw2 = ectx.measureText(txt).width;
+      ectx.fillStyle = 'rgba(255,255,255,0.92)'; ectx.fillRect(cx - tw2 / 2 - 4, Y(m) - 20, tw2 + 8, 15);
+      ectx.fillStyle = '#143c1e'; ectx.textBaseline = 'middle'; ectx.fillText(txt, cx, Y(m) - 12.5);
+    });
+    $('nT2').textContent = n + (n === 1 ? ' tirage' : ' tirages');
+  }
+  function hexA(hex, a) {
+    const v = parseInt(hex.slice(1), 16);
+    return 'rgba(' + (v >> 16) + ',' + ((v >> 8) & 255) + ',' + (v & 255) + ',' + a + ')';
+  }
+
+  // ---------- Tirages ----------
+  function drawOne() {
+    const st = Math.sqrt(state.tau2), ss = Math.sqrt(state.sig2);
+    const u1 = st * gauss(), u2 = st * gauss();
+    const eps = [ss * gauss(), ss * gauss(), ss * gauss(), ss * gauss()];
+    const y = [MU + u1 + eps[0], MU + u1 + eps[1], MU + u2 + eps[2], MU + u2 + eps[3]];
+    const c = coords(y);
+    return { z1: c.z1, w1: c.w1, w2: c.w2, y: y, u: [u1, u2], eps: eps, jit: Math.random() * 2 - 1 };
+  }
+  function addDraws(k, setCurrent) {
+    let last = null;
+    for (let i = 0; i < k && state.T.length < MAX_T; i++) { last = drawOne(); state.T.push(last); }
+    if (setCurrent && last) { state.y = last.y.slice(); state.truth = { u: last.u, eps: last.eps }; }
+    updatePanels();
+  }
+
+  // ---------- Événements ----------
+  sl.forEach(function (s, i) {
+    s.addEventListener('input', function () { state.y[i] = parseFloat(s.value); state.truth = null; updatePanels(); });
+  });
+  $('stau').addEventListener('input', function () { state.tau2 = parseFloat($('stau').value); state.T = []; updatePanels(); });
+  $('ssig').addEventListener('input', function () { state.sig2 = parseFloat($('ssig').value); state.T = []; updatePanels(); });
+  $('draw1').addEventListener('click', function () { addDraws(1, true); });
+  $('draw100').addEventListener('click', function () { addDraws(100, false); });
+  $('draw1b').addEventListener('click', function () { addDraws(1, true); });
+  $('draw100b').addEventListener('click', function () { addDraws(100, false); });
+  $('draw1000').addEventListener('click', function () { addDraws(1000, false); });
+  $('clear').addEventListener('click', function () { state.T = []; updatePanels(); });
+
+  const MENU = [
+    { grp: 'Vecteurs du jeu courant' },
+    { key: 'y', label: 'y − ȳ<b>1</b> (observations centrées)', col: '#000000' },
+    { key: 'proj', label: 'effet serre (entre) et résidus (intra)', col: '#da9132', col2: '#008080' },
+    { key: 'u', label: 'u − ū<b>1</b> : effet serre vrai', col: '#800080', needTruth: true },
+    { key: 'eps', label: 'ε − ε̄<b>1</b> : erreurs vraies (tireté)', col: '#cd5c5c', needTruth: true },
+    { sep: true }, { grp: 'Repères' },
+    { key: 'plane', label: 'plan intra' },
+    { key: 'coordA', label: 'coordonnées w<sub>1</sub>, w<sub>2</sub> des résidus', col: '#008080' },
+    { key: 'axesB', label: 'anciens axes y<sub>11</sub>, y<sub>12</sub>, y<sub>21</sub>, y<sub>22</sub> (projetés)', col: '#8a6d3b', note: 'orthogonaux dans ℝ⁴ ; la projection les écarte de 109°' },
+    { key: 'right', label: 'angles droits' },
+    { sep: true }, { grp: 'Tirages' },
+    { key: 'cloud', label: 'nuage des tirages', col: 'rgba(70,90,78,0.6)' },
+    { key: 'ell', label: 'ellipses théoriques (2 écarts-types)', col: '#5b6b60' }
+  ];
+  const menu = $('ctxMenu');
+  function renderMenu() {
+    menu.innerHTML = '';
+    MENU.forEach(function (m) {
+      const d = document.createElement('div');
+      if (m.sep) { d.className = 'sep'; }
+      else if (m.grp) { d.className = 'grp'; d.textContent = m.grp; }
+      else {
+        const on = state.vis[m.key];
+        const dis = m.needTruth && !state.truth;
+        d.className = 'item' + (on ? ' on' : '') + (dis ? ' disabled' : '');
+        d.innerHTML = '<span class="box">' + (on ? '✓' : '') + '</span>' +
+          (m.col ? '<span class="sw" style="background:' + m.col + '"></span>' : '<span class="sw"></span>') +
+          (m.col2 ? '<span class="sw" style="background:' + m.col2 + ';margin-left:-4px"></span>' : '') +
+          '<span>' + m.label + (dis ? ' <span class="small">(après un tirage)</span>' : '') +
+          (m.note ? '<br><span class="small">' + m.note + '</span>' : '') + '</span>';
+        d.addEventListener('click', function (ev) { ev.stopPropagation(); state.vis[m.key] = !state.vis[m.key]; renderMenu(); draw(); });
+      }
+      menu.appendChild(d);
+    });
+  }
+  function openMenu(x, y) {
+    renderMenu();
+    menu.style.display = 'block';
+    const w = menu.offsetWidth, h = menu.offsetHeight;
+    menu.style.left = Math.max(8, Math.min(x, window.innerWidth - w - 8)) + 'px';
+    menu.style.top = Math.max(8, Math.min(y, window.innerHeight - h - 8)) + 'px';
+  }
+  function closeMenu() { menu.style.display = 'none'; }
+  cv.addEventListener('contextmenu', function (e) { e.preventDefault(); openMenu(e.clientX, e.clientY); });
+  $('btnMenu').addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (menu.style.display === 'block') { closeMenu(); return; }
+    const r = $('btnMenu').getBoundingClientRect(); openMenu(r.left, r.bottom + 6);
+  });
+  document.addEventListener('mousedown', function (e) { if (!menu.contains(e.target) && e.target !== $('btnMenu')) closeMenu(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
+
+  function setView(yaw, pitch) { state.tYaw = yaw; state.tPitch = pitch; state.spin = 0; $('rotate').textContent = 'Rotation : arrêt'; }
+  $('view3d').addEventListener('click', function () { setView(0.65, 0.32); });
+  $('viewSide').addEventListener('click', function () { setView(0.65, 0); });
+  $('viewTop').addEventListener('click', function () { setView(0, Math.PI / 2 - 0.001); });
+  $('rotate').addEventListener('click', function () {
+    state.spin = state.spin ? 0 : 0.35;
+    $('rotate').textContent = state.spin ? 'Rotation : en marche' : 'Rotation : arrêt';
+  });
+
+  let dragging = false, lx = 0, ly = 0;
+  cv.addEventListener('pointerdown', function (e) { if (e.button !== 0) return; dragging = true; lx = e.clientX; ly = e.clientY; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', function (e) {
+    if (!dragging) return;
+    state.tYaw += (e.clientX - lx) * 0.008;
+    state.tPitch = Math.max(-Math.PI / 2 + 0.001, Math.min(Math.PI / 2 - 0.001, state.tPitch + (e.clientY - ly) * 0.008));
+    state.yaw = state.tYaw; state.pitch = state.tPitch;
+    lx = e.clientX; ly = e.clientY; draw();
+  });
+  cv.addEventListener('pointerup', function () { dragging = false; });
+  cv.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    state.zoom = Math.max(0.4, Math.min(4, state.zoom * Math.exp(-e.deltaY * 0.001)));
+    draw();
+  }, { passive: false });
+
+  let lastT = 0;
+  function loop(t) {
+    const dt = lastT ? Math.min(0.05, (t - lastT) / 1000) : 0; lastT = t;
+    let moved = false;
+    if (state.spin && !dragging) { state.tYaw += state.spin * dt; }
+    const dy = state.tYaw - state.yaw, dp = state.tPitch - state.pitch;
+    if (Math.abs(dy) > 1e-4 || Math.abs(dp) > 1e-4) {
+      state.yaw += dy * 0.18; state.pitch += dp * 0.18; moved = true;
+    }
+    if (moved) draw();
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('resize', function () { resize(); drawEst(); });
+  $('stau').value = String(state.tau2);
+  $('ssig').value = String(state.sig2);
+  resize();
+  updatePanels();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
