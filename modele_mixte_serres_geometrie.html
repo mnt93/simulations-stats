@@ -209,6 +209,7 @@
           <div class="slider-row"><div class="top"><span>Variance entre serres τ² <button id="tau0" style="padding:1px 7px;font-size:0.72rem;margin-left:4px">τ² = 0</button></span><span class="val c-entre" id="vtau"></span></div><input type="range" id="stau" min="0" max="1000" step="1"></div>
           <div class="slider-row"><div class="top"><span>Variance intra-serre σ² <button id="sig0" style="padding:1px 7px;font-size:0.72rem;margin-left:4px">σ² = 0</button></span><span class="val c-intra" id="vsig"></span></div><input type="range" id="ssig" min="0" max="1000" step="1"></div>
         </div>
+        <div class="pyth" id="iccBox" style="margin-top:8px"></div>
         <p class="note">μ = 20 cm (sa valeur ne change rien à la figure : elle ne porte que sur z<sub>0</sub>). Changer τ² ou σ² efface le nuage.</p>
         <div class="toolbar" style="margin-top:8px; margin-bottom:0">
           <button class="primary" id="draw1">Tirer 1 jeu de données</button>
@@ -638,6 +639,9 @@
     $('eTm').innerHTML = e.tm === 0 ? '<span class="warn">0</span>' : fr(e.tm, 2);
 
     const lam = 2 * state.tau2 + state.sig2;
+    const tot = state.tau2 + state.sig2;
+    $('iccBox').innerHTML = 'Part de la variance due aux serres : <b>τ²/(τ² + σ²) = ' + (tot > 0 ? fr(state.tau2 / tot, 2) : '—') + '</b>' +
+      ' <span style="color:var(--muted)">(corrélation entre deux plants d\'une même serre)</span>';
     $('vtau').textContent = fmtVar(state.tau2);
     $('vsig').textContent = fmtVar(state.sig2);
     $('badgeLambda').textContent = 'λ = 2τ² + σ² = ' + fr(lam, 1);
