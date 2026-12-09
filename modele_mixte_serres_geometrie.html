@@ -206,8 +206,8 @@
       <div class="card">
         <h2>Population et tirages</h2>
         <div class="sliders">
-          <div class="slider-row"><div class="top"><span>Variance entre serres τ² <button id="tau0" style="padding:1px 7px;font-size:0.72rem;margin-left:4px">τ² = 0</button></span><span class="val c-entre" id="vtau"></span></div><input type="range" id="stau" min="0" max="20" step="0.5"></div>
-          <div class="slider-row"><div class="top"><span>Variance intra-serre σ² <button id="sig0" style="padding:1px 7px;font-size:0.72rem;margin-left:4px">σ² = 0</button></span><span class="val c-intra" id="vsig"></span></div><input type="range" id="ssig" min="0" max="20" step="0.5"></div>
+          <div class="slider-row"><div class="top"><span>Variance entre serres τ² <button id="tau0" style="padding:1px 7px;font-size:0.72rem;margin-left:4px">τ² = 0</button></span><span class="val c-entre" id="vtau"></span></div><input type="range" id="stau" min="0" max="1000" step="1"></div>
+          <div class="slider-row"><div class="top"><span>Variance intra-serre σ² <button id="sig0" style="padding:1px 7px;font-size:0.72rem;margin-left:4px">σ² = 0</button></span><span class="val c-intra" id="vsig"></span></div><input type="range" id="ssig" min="0" max="1000" step="1"></div>
         </div>
         <p class="note">μ = 20 cm (sa valeur ne change rien à la figure : elle ne porte que sur z<sub>0</sub>). Changer τ² ou σ² efface le nuage.</p>
         <div class="toolbar" style="margin-top:8px; margin-bottom:0">
@@ -638,8 +638,8 @@
     $('eTm').innerHTML = e.tm === 0 ? '<span class="warn">0</span>' : fr(e.tm, 2);
 
     const lam = 2 * state.tau2 + state.sig2;
-    $('vtau').textContent = fr(state.tau2, 1);
-    $('vsig').textContent = fr(state.sig2, 1);
+    $('vtau').textContent = fmtVar(state.tau2);
+    $('vsig').textContent = fmtVar(state.sig2);
     $('badgeLambda').textContent = 'λ = 2τ² + σ² = ' + fr(lam, 1);
     updateTruth(c);
     updateStats();
@@ -926,10 +926,21 @@
   sl.forEach(function (s, i) {
     s.addEventListener('input', function () { state.y[i] = parseFloat(s.value); state.truth = null; updatePanels(); });
   });
-  $('stau').addEventListener('input', function () { state.tau2 = parseFloat($('stau').value); state.T = []; updatePanels(); });
+  // Curseurs de variance non linéaires : valeur = 20 × (position)², réglage de plus en plus fin près de 0
+  const VMAX = 20, VPOW = 2;
+  function posToVar(pos) {
+    const v = VMAX * Math.pow(pos / 1000, VPOW);
+    if (v < 0.1) return Math.round(v * 1000) / 1000;
+    if (v < 1) return Math.round(v * 100) / 100;
+    if (v < 5) return Math.round(v * 10) / 10;
+    return Math.round(v * 2) / 2;
+  }
+  function varToPos(v) { return String(Math.round(1000 * Math.pow(Math.max(0, v) / VMAX, 1 / VPOW))); }
+  function fmtVar(v) { return v === 0 ? '0' : fr(v, v < 0.1 ? 3 : (v < 1 ? 2 : 1)); }
+  $('stau').addEventListener('input', function () { state.tau2 = posToVar(parseFloat($('stau').value)); state.T = []; updatePanels(); });
   $('sig0').addEventListener('click', function () { $('ssig').value = '0'; state.sig2 = 0; state.T = []; updatePanels(); });
   $('tau0').addEventListener('click', function () { $('stau').value = '0'; state.tau2 = 0; state.T = []; updatePanels(); });
-  $('ssig').addEventListener('input', function () { state.sig2 = parseFloat($('ssig').value); state.T = []; updatePanels(); });
+  $('ssig').addEventListener('input', function () { state.sig2 = posToVar(parseFloat($('ssig').value)); state.T = []; updatePanels(); });
   $('draw1').addEventListener('click', function () { addDraws(1, true); });
   $('draw100').addEventListener('click', function () { addDraws(100, false); });
   $('draw1b').addEventListener('click', function () { addDraws(1, true); });
@@ -1046,8 +1057,8 @@
   }
 
   window.addEventListener('resize', function () { resize(); drawImg(); drawEst(); });
-  $('stau').value = String(state.tau2);
-  $('ssig').value = String(state.sig2);
+  $('stau').value = varToPos(state.tau2);
+  $('ssig').value = varToPos(state.sig2);
   resize();
   updatePanels();
   requestAnimationFrame(loop);
