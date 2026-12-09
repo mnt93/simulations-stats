@@ -720,24 +720,33 @@
     for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) h += '<span class="' + cls(i, j) + '">' + (isFinite(M[i][j]) ? fr(M[i][j], 2) : '—') + '</span>';
     return h + '</div>';
   }
+  function covMat(vecs) {
+    const n = vecs.length, m = [0, 1, 2, 3].map(function (k) { let a = 0; for (let q = 0; q < n; q++) a += vecs[q][k]; return a / n; });
+    return [0, 1, 2, 3].map(function (i) { return [0, 1, 2, 3].map(function (j) {
+      let a = 0; for (let q = 0; q < n; q++) a += (vecs[q][i] - m[i]) * (vecs[q][j] - m[j]); return a / (n - 1); }); });
+  }
   function updateCov() {
     const t2 = state.tau2, s2 = state.sig2, lam = 2 * t2 + s2;
     const same = function (i, j) { return Math.floor(i / 2) === Math.floor(j / 2); };
-    const cls = function (i, j) { return i === j ? 'd' : (same(i, j) ? 't' : 'z'); };
+    const clsY = function (i, j) { return i === j ? 'd' : (same(i, j) ? 't' : 'z'); };
+    const clsN = function (i, j) { return i === j ? (i < 2 ? 't' : 'w') : 'z'; };
     const V = [0, 1, 2, 3].map(function (i) { return [0, 1, 2, 3].map(function (j) { return i === j ? t2 + s2 : (same(i, j) ? t2 : 0); }); });
-    let html = '<div class="mats"><div><div class="cap">Théorique, ordre (y<sub>11</sub>, y<sub>12</sub>, y<sub>21</sub>, y<sub>22</sub>)</div>' + matHTML(V, cls) + '</div>';
-    const T = state.T, n = T.length;
-    if (n >= 2) {
-      const m = [0, 1, 2, 3].map(function (k) { return mean(T.map(function (t) { return t.y[k]; })); });
-      const C = [0, 1, 2, 3].map(function (i) { return [0, 1, 2, 3].map(function (j) {
-        let a = 0; for (let k = 0; k < n; k++) a += (T[k].y[i] - m[i]) * (T[k].y[j] - m[j]); return a / (n - 1); }); });
-      html += '<div><div class="cap">Observée sur les ' + n + ' tirages</div>' + matHTML(C, cls) + '</div>';
-    }
     const D = [0, 1, 2, 3].map(function (i) { return [0, 1, 2, 3].map(function (j) { return i !== j ? 0 : (i < 2 ? lam : s2); }); });
-    html += '<div><div class="cap">Dans la nouvelle base (z<sub>0</sub>, z<sub>1</sub>, w<sub>1</sub>, w<sub>2</sub>)</div>' +
-      matHTML(D, function (i, j) { return i === j ? (i < 2 ? 't' : 'w') : 'z'; }) + '</div></div>';
-    html += '<p class="note">Diagonale : τ² + σ² = ' + fr(t2 + s2, 2) + ' ; <span style="color:#a8691f;font-weight:700">même serre : τ² = ' + fr(t2, 2) + '</span> ; serres différentes : 0. ' +
-      'Dans la nouvelle base, la matrice est diagonale : λ = 2τ² + σ² = ' + fr(lam, 2) + ' pour z<sub>0</sub> et z<sub>1</sub>, σ² = ' + fr(s2, 2) + ' pour w<sub>1</sub> et w<sub>2</sub> (diapo 63).</p>';
+    const T = state.T, n = T.length;
+    let obsY = '', obsN = '';
+    if (n >= 2) {
+      obsY = '<div><div class="cap">Observée sur les ' + n + ' tirages</div>' + matHTML(covMat(T.map(function (t) { return t.y; })), clsY) + '</div>';
+      const Z = T.map(function (t) { const y = t.y; return [(y[0] + y[1] + y[2] + y[3]) / 2, t.z1, t.w1, t.w2]; });
+      obsN = '<div><div class="cap">Observée sur les ' + n + ' tirages</div>' + matHTML(covMat(Z), clsN) + '</div>';
+    } else {
+      obsY = obsN = '<div><div class="cap">Observée : faire au moins 2 tirages</div></div>';
+    }
+    let html = '<div style="font-size:0.8rem;font-weight:700;margin-bottom:2px">Base d\'origine (y<sub>11</sub>, y<sub>12</sub>, y<sub>21</sub>, y<sub>22</sub>)</div>' +
+      '<div class="mats"><div><div class="cap">Théorique</div>' + matHTML(V, clsY) + '</div>' + obsY + '</div>' +
+      '<div style="font-size:0.8rem;font-weight:700;margin:10px 0 2px">Nouvelle base (z<sub>0</sub>, z<sub>1</sub>, w<sub>1</sub>, w<sub>2</sub>)</div>' +
+      '<div class="mats"><div><div class="cap">Théorique</div>' + matHTML(D, clsN) + '</div>' + obsN + '</div>';
+    html += '<p class="note">Base d\'origine : diagonale τ² + σ² = ' + fr(t2 + s2, 2) + ' ; <span style="color:#a8691f;font-weight:700">même serre : τ² = ' + fr(t2, 2) + '</span> ; serres différentes : 0. ' +
+      'Nouvelle base : matrice diagonale, λ = 2τ² + σ² = ' + fr(lam, 2) + ' pour z<sub>0</sub> et z<sub>1</sub>, σ² = ' + fr(s2, 2) + ' pour w<sub>1</sub> et w<sub>2</sub> ; les covariances observées hors diagonale sont proches de 0 (diapo 63).</p>';
     $('covBox').innerHTML = html;
   }
 
