@@ -13,7 +13,7 @@
       --muted: #5b6b60;
       --primary: #228b22;
       --primary-hover: #1c741c;
-      --err: #cd5c5c;
+      --err: #52a9a9;
       --ml: #2f6fbf;
       --reml: #228b22;
       --res: #008080;
@@ -532,11 +532,11 @@
 
         <label class="checkbox-label">
           <input type="checkbox" id="toggleErrorLabels" checked />
-          <span>Valeurs des erreurs ε<sub>i</sub> (rouge)</span>
+          <span>Valeurs des erreurs ε<sub>i</sub> (turquoise tireté)</span>
         </label>
         <label class="checkbox-label">
           <input type="checkbox" id="toggleResidualLabels" checked />
-          <span>Valeurs des résidus e<sub>i</sub> (turquoise)</span>
+          <span>Valeurs des résidus e<sub>i</sub> (turquoise plein)</span>
         </label>
       </div>
 
@@ -551,7 +551,7 @@
       <!-- Graphique de gauche : Tirage N(0,1), droite de régression, erreurs & résidus + encart barres -->
       <div class="canvas-card">
         <div class="card-header-row">
-          <span class="card-title">Tirage courant : erreurs ε<sub>i</sub> (rouge) et résidus e<sub>i</sub> (turquoise)</span>
+          <span class="card-title">Tirage courant : erreurs ε<sub>i</sub> (tireté clair) et résidus e<sub>i</sub> (plein)</span>
           <span style="font-size:0.76rem; color:var(--muted);">Clic droit : choisir n · Glisser un point : modifier y<sub>i</sub> (tirage alors exclu des moyennes)</span>
         </div>
         <div class="canvas-wrapper" id="leftWrapper">
@@ -561,7 +561,7 @@
         <div class="legend">
           <span class="legend-item"><span class="swatch-dot" style="background:#000;"></span><span>Observation (x<sub>i</sub>, y<sub>i</sub>)</span></span>
           <span class="legend-item"><span class="swatch" style="background:#228b22;"></span><span>Droite des moindres carrés ŷ = b<sub>0</sub> + b<sub>1</sub>x</span></span>
-          <span class="legend-item"><span class="swatch" style="background:#cd5c5c;"></span><span>Erreur ε<sub>i</sub> = écart à la vraie droite y = 0</span></span>
+          <span class="legend-item"><span class="swatch" style="background:repeating-linear-gradient(90deg,#52a9a9 0 5px,transparent 5px 8px);"></span><span>Erreur ε<sub>i</sub> (tireté) = écart à la vraie droite y = 0</span></span>
           <span class="legend-item"><span class="swatch" style="background:#008080;"></span><span>Résidu e<sub>i</sub> = y<sub>i</sub> − ŷ<sub>i</sub> (écart à la droite estimée)</span></span>
         </div>
       </div>
@@ -581,7 +581,7 @@
         </div>
         <div class="legend">
           <span class="legend-item"><span class="swatch" style="background:#143c1e; height:3.5px;"></span><span>Trait horizontal : variance moyenne empirique</span></span>
-          <span class="legend-item"><span class="swatch" style="background:#143c1e;"></span><span>Vraie valeur σ² = 1</span></span>
+          <span class="legend-item"><span class="swatch" style="background:repeating-linear-gradient(90deg,#52a9a9 0 5px,transparent 5px 8px);"></span><span>Vraie valeur σ² = 1 (paramètre, tireté clair)</span></span>
           <span class="legend-item"><span class="swatch" style="background:#143c1e; width:3px; height:12px;"></span><span>Barre verticale : moyenne ± 1 écart-type</span></span>
           <span class="legend-item"><span class="swatch-dot" style="border:2px solid #143c1e;"></span><span>Tirage courant</span></span>
         </div>
@@ -1155,7 +1155,7 @@
         }
 
         const bars = [
-          { key: "var0", label: "β connus", val: curVar0, color: "#cd5c5c", isNA: false },
+          { key: "var0", label: "β connus", val: curVar0, color: "#52a9a9", isNA: false },
           { key: "varML", label: "ML", val: curVarML, color: "#2f6fbf", isNA: false },
           { key: "varREML", label: "REML", val: curVarREML, color: "#228b22", isNA: stats.varREML === null }
         ];
@@ -1256,13 +1256,15 @@
           ctx.moveTo(plotLeft, py);
           ctx.lineTo(plotRight, py);
           if (yTick === 0) {
-            ctx.strokeStyle = "#5b6b60";
-            ctx.lineWidth = 1.6;
+            ctx.strokeStyle = "#6db86d";
+            ctx.lineWidth = 2.2;
+            ctx.setLineDash([7, 4]);
           } else {
             ctx.strokeStyle = "#eef3ec";
             ctx.lineWidth = 1;
           }
           ctx.stroke();
+          ctx.setLineDash([]);
 
           ctx.fillStyle = yTick === 0 ? "#143c1e" : "#5b6b60";
           ctx.font = yTick === 0 ? "700 11.5px sans-serif" : "11.5px sans-serif";
@@ -1304,11 +1306,11 @@
 
         // Étiquette de la vraie droite y = 0
         ctx.save();
-        ctx.fillStyle = "#143c1e";
+        ctx.fillStyle = "#3f8f3f";
         ctx.font = "600 10.5px sans-serif";
         ctx.textAlign = "right";
         ctx.textBaseline = "top";
-        ctx.fillText("vraie droite y = 0", plotRight - 6, yToPx(0) + 4);
+        ctx.fillText("vraie droite y = 0 (tireté)", plotRight - 6, yToPx(0) + 4);
         ctx.restore();
 
         // Droite des moindres carrés
@@ -1333,7 +1335,7 @@
         ctx.stroke();
         ctx.restore();
 
-        // Erreurs (rouge, décalées), résidus (turquoise) et points
+        // Erreurs (turquoise clair tireté, décalées), résidus (turquoise plein) et points
         const showErrLabels = toggleErrorLabels.checked && numPoints <= 5;
         const showResLabels = toggleResidualLabels.checked && numPoints <= 5;
         const nTotal = stats.points.length;
@@ -1356,21 +1358,23 @@
           const yHatPy = yToPx(clampV(yHatAtCur));
 
           const isHovered = idx === hoveredIndex || idx === draggingIndex;
-          const errColor = "#cd5c5c";
+          const errColor = "#52a9a9";
           const resColor = "#008080";
 
           if (localT > 0.25) {
             const segAlpha = Math.min(1, (localT - 0.25) / 0.75);
 
-            // Segment rouge (erreur vraie)
+            // Segment tireté (erreur vraie)
             const errEndPy = zeroPy + (curPy - zeroPy) * segAlpha;
             ctx.save();
             ctx.beginPath();
             ctx.moveTo(errPx, zeroPy);
             ctx.lineTo(errPx, errEndPy);
             ctx.strokeStyle = errColor;
-            ctx.lineWidth = isHovered ? 3.6 : 2.4;
+            ctx.lineWidth = isHovered ? 3.6 : 2.6;
+            ctx.setLineDash([5, 3]);
             ctx.stroke();
+            ctx.setLineDash([]);
 
             ctx.beginPath();
             ctx.moveTo(errPx - 4, zeroPy);
@@ -1384,7 +1388,7 @@
               ctx.setLineDash([2, 2]);
               ctx.moveTo(errPx, curPy);
               ctx.lineTo(curPx, curPy);
-              ctx.strokeStyle = "rgba(205, 92, 92, 0.65)";
+              ctx.strokeStyle = "rgba(82, 169, 169, 0.65)";
               ctx.lineWidth = 1.2;
               ctx.stroke();
               ctx.setLineDash([]);
@@ -1517,12 +1521,12 @@
           rCtx.setLineDash([5, 4]);
           rCtx.moveTo(plotLeft, sigmaPy);
           rCtx.lineTo(plotRight, sigmaPy);
-          rCtx.strokeStyle = "#143c1e";
-          rCtx.lineWidth = 1.5;
+          rCtx.strokeStyle = "#52a9a9";
+          rCtx.lineWidth = 2.2;
           rCtx.stroke();
           rCtx.setLineDash([]);
 
-          rCtx.fillStyle = "#143c1e";
+          rCtx.fillStyle = "#2f8f8f";
           rCtx.font = "700 10.5px sans-serif";
           rCtx.textAlign = "left";
           rCtx.textBaseline = "top";
@@ -1536,8 +1540,8 @@
             key: "var0",
             label: "β0, β1 connus",
             subLabel: "Σε² / n",
-            color: "#cd5c5c",
-            fillRgba: "rgba(205, 92, 92, 0.32)",
+            color: "#52a9a9",
+            fillRgba: "rgba(82, 169, 169, 0.32)",
             meanVal: means.meanVar0,
             prevMean: prevMeanVars.var0,
             expectedVal: 1.0,

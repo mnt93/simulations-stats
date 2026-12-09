@@ -16,8 +16,8 @@
       --entre: #da9132;
       --intra: #008080;
       --obs: #000000;
-      --u: #800080;
-      --eps: #cd5c5c;
+      --u: #e2a95f;
+      --eps: #52a9a9;
       --accent-soft: #e9f7e9;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -165,7 +165,7 @@
       </div>
       <div style="position:relative; height:330px"><canvas id="est" style="width:100%;height:100%;display:block"></canvas></div>
       <p class="hint" style="text-align:left">Chaque point = un tirage (le dernier est entouré). Trait noir épais : moyenne des estimations ; barre : moyenne ± 1 écart-type ;
-        trait tireté : vraie valeur. Un estimateur sans biais a sa moyenne sur le tireté. Les points au-delà du haut du graphique sont signalés par ▲.<br>Pour <span class="hat">τ</span>², la mise à 0 des valeurs négatives (points alignés en bas) déplace la moyenne : sans elle, (CM<sub>serre</sub> − CM<sub>résidus</sub>)/2 serait sans biais.</p>
+        trait tireté clair : vraie valeur (le paramètre), de la même couleur que son estimation. Un estimateur sans biais a sa moyenne sur le tireté. Les points au-delà du haut du graphique sont signalés par ▲.<br>Pour <span class="hat">τ</span>², la mise à 0 des valeurs négatives (points alignés en bas) déplace la moyenne : sans elle, (CM<sub>serre</sub> − CM<sub>résidus</sub>)/2 serait sans biais.</p>
     </div>
 
     </div>
@@ -521,7 +521,7 @@
     const vLen = Math.hypot(c.z1, c.w1, c.w2);
     R = Math.max(2.4 * Math.sqrt(lam), 1.15 * vLen, 3);
 
-    const COL_E = '#da9132', COL_I = '#008080', COL_Y = '#000000', COL_AX = '#5b6b60', COL_U = '#800080', COL_EPS = '#cd5c5c', COL_B = '#8a6d3b';
+    const COL_E = '#da9132', COL_I = '#008080', COL_Y = '#000000', COL_AX = '#5b6b60', COL_U = '#e2a95f', COL_EPS = '#52a9a9', COL_B = '#8a6d3b';
     const V = state.vis;
 
     // Couches : moitié éloignée (de l'autre côté du plan intra), plan, moitié proche
@@ -604,8 +604,8 @@
       }
       [A1, A2].forEach(function (A) { const P = project(A); ctx.beginPath(); ctx.fillStyle = COL_I; ctx.arc(P.x, P.y, 3.2, 0, 2 * Math.PI); ctx.fill(); });
     }
-    if (tr && V.u) arrow(O, U, COL_U, 2.6);
-    if (tr && V.eps) arrow(U, Y, COL_EPS, 2.6, [7, 4]);
+    if (tr && V.u) arrow(O, U, COL_U, 2.8, [7, 4]);
+    if (tr && V.eps) arrow(U, Y, COL_EPS, 2.8, [7, 4]);
     if (V.proj) {
       if (V.labels && plen(O, PE) > 25) label([PE[0], PE[1] / 2, PE[2]], 'effet serre', '', COL_E, 10, 0);
       if (V.labels && plen(O, PI) > 25) label(PI, 'résidus', '', COL_I, 8, 14);
@@ -735,8 +735,9 @@
     }
     function hline(py) { g.strokeStyle = '#cfd9cb'; g.lineWidth = 1; g.beginPath(); g.moveTo(padL - 8, py); g.lineTo(w - padR, py); g.stroke(); }
     function dot(v, py, rad, col) { g.beginPath(); g.fillStyle = col; g.arc(X(v), py, rad, 0, 2 * Math.PI); g.fill(); }
-    function square(v, py, col) { g.fillStyle = col; g.fillRect(X(v) - 4, py - 4, 8, 8); }
-    function diamond(v, py) { const x = X(v); g.fillStyle = '#000'; g.beginPath(); g.moveTo(x, py - 6); g.lineTo(x + 5, py); g.lineTo(x, py + 6); g.lineTo(x - 5, py); g.closePath(); g.fill(); }
+    function square(v, py, col) { g.fillStyle = '#fff'; g.fillRect(X(v) - 4, py - 4, 8, 8); g.strokeStyle = col; g.lineWidth = 2; g.strokeRect(X(v) - 4, py - 4, 8, 8); }
+    function ring(v, py, rad, col) { g.beginPath(); g.fillStyle = '#fff'; g.arc(X(v), py, rad, 0, 2 * Math.PI); g.fill(); g.strokeStyle = col; g.lineWidth = 2; g.stroke(); }
+    function diamond(v, py) { const x = X(v); g.fillStyle = '#da9132'; g.beginPath(); g.moveTo(x, py - 6); g.lineTo(x + 5, py); g.lineTo(x, py + 6); g.lineTo(x - 5, py); g.closePath(); g.fill(); }
     function stext(main, sub, x, py, col, above) {
       g.fillStyle = col; g.textBaseline = above ? 'bottom' : 'top';
       g.font = '600 12px ' + F; const w1 = g.measureText(main).width;
@@ -745,11 +746,11 @@
       g.textAlign = 'left'; g.font = '600 12px ' + F; g.fillText(main, x0, py);
       g.font = '600 9px ' + F; g.fillText(sub, x0 + w1 + 1, py + (above ? 3 : 6));
     }
-    function harrow(a, b, py, col, txt, above, sub) {
+    function harrow(a, b, py, col, txt, above, sub, dash) {
       const xa = X(a), xb = X(b); if (Math.abs(xb - xa) < 3) return;
       const d = xb > xa ? 1 : -1;
       g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 2;
-      g.beginPath(); g.moveTo(xa, py); g.lineTo(xb - d * 6, py); g.stroke();
+      g.setLineDash(dash || []); g.beginPath(); g.moveTo(xa, py); g.lineTo(xb - d * 6, py); g.stroke(); g.setLineDash([]);
       g.beginPath(); g.moveTo(xb, py); g.lineTo(xb - d * 8, py - 4); g.lineTo(xb - d * 8, py + 4); g.closePath(); g.fill();
       stext(txt, sub || '', (xa + xb) / 2, above ? py - 3 : py + 3, col, above);
     }
@@ -770,21 +771,21 @@
       gauss(mu, st, yTop, 52, '#143c1e', 2);
       g.font = '12px ' + F; g.textAlign = 'left'; g.textBaseline = 'bottom'; g.fillStyle = '#143c1e';
       g.fillText('serres : 𝒩(μ ; τ²)', X(mu + 1.6 * Math.max(st, 0.5)), yTop - 34);
-      g.strokeStyle = '#143c1e'; g.lineWidth = 2; g.beginPath(); g.moveTo(X(mu), yTop + 4); g.lineTo(X(mu), yTop - 60); g.stroke();
-      g.fillStyle = '#143c1e'; g.textAlign = 'center'; g.font = '600 13px ' + F; g.fillText('μ', X(mu), yTop - 62);
+      g.strokeStyle = '#728a78'; g.lineWidth = 2; g.setLineDash([6, 4]); g.beginPath(); g.moveTo(X(mu), yTop + 4); g.lineTo(X(mu), yTop - 60); g.stroke(); g.setLineDash([]);
+      g.fillStyle = '#728a78'; g.textAlign = 'center'; g.font = '600 13px ' + F; g.fillText('μ', X(mu), yTop - 62);
       // repères μ + ū et ȳ
       g.lineWidth = 2;
-      g.strokeStyle = '#da9132'; g.beginPath(); g.moveTo(X(mub), yTop + 3); g.lineTo(X(mub), yTop + 12); g.stroke();
+      g.strokeStyle = '#e2a95f'; g.beginPath(); g.moveTo(X(mub), yTop + 3); g.lineTo(X(mub), yTop + 12); g.stroke();
       g.strokeStyle = '#000'; g.beginPath(); g.moveTo(X(ybar), yTop + 3); g.lineTo(X(ybar), yTop + 12); g.stroke();
       g.font = '11px ' + F; g.textBaseline = 'top';
       const uLeft = mub <= ybar;
       g.fillStyle = '#da9132'; g.textAlign = uLeft ? 'right' : 'left'; g.fillText('μ+ū', X(mub) + (uLeft ? -3 : 3), yTop + 12);
       g.fillStyle = '#000'; g.textAlign = uLeft ? 'left' : 'right'; g.fillText('ȳ', X(ybar) + (uLeft ? 3 : -3), yTop + 12);
       rows.forEach(function (py, j) {
-        vdash(mj[j], py, yTop, '#da9132');
+        vdash(mj[j], py, yTop, '#e2a95f');
         gauss(mj[j], ss, py, 34, '#a9b3ac', 1.4);
       });
-      mj.forEach(function (m) { dot(m, yTop, 5, '#da9132'); });
+      mj.forEach(function (m) { ring(m, yTop, 4.5, '#e2a95f'); });
     } else {
       g.font = '12px ' + F; g.fillStyle = '#5b6b60'; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText('μ, u et ε inconnus (données saisies à la main) : seuls les plants, les moyennes par serre et ȳ sont tracés.', (padL + w - padR) / 2, yTop - 26);
@@ -796,15 +797,15 @@
       pl.forEach(function (v) { dot(v, py - 8, 4.5, '#000'); });
       if (tr) {
         const m = MU + tr.u[j];
-        square(m, py, '#da9132');
-        harrow(MU, m, py - 30, '#800080', 'u', true, String(j + 1));
-        harrow(m, pl[0], py + 12, '#cd5c5c', 'ε', false, (j + 1) + '1');
-        harrow(m, yb[j], py + 34, '#cd5c5c', 'ε̄', false, String(j + 1));
+        square(m, py, '#e2a95f');
+        harrow(MU, m, py - 30, '#e2a95f', 'u', true, String(j + 1), [5, 3]);
+        harrow(m, pl[0], py + 12, '#52a9a9', 'ε', false, (j + 1) + '1', [5, 3]);
+        harrow(m, yb[j], py + 34, '#52a9a9', 'ε̄', false, String(j + 1), [5, 3]);
       }
       diamond(yb[j], py);
     });
     $('imgLegend').innerHTML = tr
-      ? '<span style="color:#143c1e;font-weight:700">μ</span> : population ; <span class="c-entre">carrés</span> : μ + u<sub>j</sub> ; <b>points</b> : plants ; losanges : ȳ<sub>j</sub> = μ + u<sub>j</sub> + ε̄<sub>j</sub> ; flèches : <span class="c-u">u<sub>j</sub></span>, <span class="c-eps">ε̄<sub>j</sub></span>, <span class="c-eps">ε<sub>j1</sub></span>. Courbe du haut : loi des serres 𝒩(μ ; τ²) ; courbes grises : loi des plants dans chaque serre 𝒩(μ + u<sub>j</sub> ; σ²).'
+      ? '<span style="color:#728a78;font-weight:700">μ</span> (tireté) : population ; <span class="c-u">carrés creux</span> : μ + u<sub>j</sub> (inconnu) ; <b>points</b> : plants ; <span class="c-entre">losanges</span> : ȳ<sub>j</sub> = μ + u<sub>j</sub> + ε̄<sub>j</sub> (observé) ; flèches tiretées (inconnues) : <span class="c-u">u<sub>j</sub></span>, <span class="c-eps">ε̄<sub>j</sub></span>, <span class="c-eps">ε<sub>j1</sub></span>. Courbe du haut : loi des serres 𝒩(μ ; τ²) ; courbes grises : loi des plants dans chaque serre 𝒩(μ + u<sub>j</sub> ; σ²).'
       : 'Cliquer « Tirer 1 jeu » pour voir μ, les u<sub>j</sub> et les ε<sub>ij</sub>.';
   }
 
@@ -818,11 +819,11 @@
     ectx.setTransform(dpr, 0, 0, dpr, 0, 0); ectx.clearRect(0, 0, w, h);
     const lam = 2 * state.tau2 + state.sig2;
     const cols = [
-      { key: 's2', lab: 'σ²', sub: 'REML = ML', col: '#008080', truth: state.sig2 },
-      { key: 'lr', lab: 'λ', sub: 'REML (CM serre)', col: '#da9132', truth: lam },
-      { key: 'lm', lab: 'λ', sub: 'ML (SC serre / 2)', col: '#da9132', truth: lam },
-      { key: 'tr', lab: 'τ²', sub: 'REML', col: '#800080', truth: state.tau2 },
-      { key: 'tm', lab: 'τ²', sub: 'ML', col: '#800080', truth: state.tau2 }
+      { key: 's2', lab: 'σ²', sub: 'REML = ML', col: '#008080', truth: state.sig2, tcol: '#52a9a9' },
+      { key: 'lr', lab: 'λ', sub: 'REML (CM serre)', col: '#da9132', truth: lam, tcol: '#e2a95f' },
+      { key: 'lm', lab: 'λ', sub: 'ML (SC serre / 2)', col: '#da9132', truth: lam, tcol: '#e2a95f' },
+      { key: 'tr', lab: 'τ²', sub: 'REML', col: '#a8691f', truth: state.tau2, tcol: '#e2a95f' },
+      { key: 'tm', lab: 'τ²', sub: 'ML', col: '#a8691f', truth: state.tau2, tcol: '#e2a95f' }
     ];
     const padL = 46, padR = 12, padT = 16, padB = 46;
     const pw = w - padL - padR, ph = h - padT - padB;
@@ -855,7 +856,7 @@
       ectx.fillStyle = '#5b6b60'; ectx.font = '11px -apple-system, Segoe UI, Roboto, Arial, sans-serif';
       ectx.fillText(cdef.sub, cx, padT + ph + 24);
       // vraie valeur
-      ectx.strokeStyle = '#143c1e'; ectx.lineWidth = 1.4; ectx.setLineDash([6, 4]);
+      ectx.strokeStyle = cdef.tcol; ectx.lineWidth = 2.2; ectx.setLineDash([6, 4]);
       ectx.beginPath(); ectx.moveTo(cx - half - 8, Y(cdef.truth)); ectx.lineTo(cx + half + 8, Y(cdef.truth)); ectx.stroke(); ectx.setLineDash([]);
       if (!n) return;
       // points
@@ -941,8 +942,8 @@
     { grp: 'Vecteurs du jeu courant' },
     { key: 'y', label: 'y − ȳ<b>1</b> (observations centrées)', col: '#000000' },
     { key: 'proj', label: 'effet serre (entre) et résidus (intra)', col: '#da9132', col2: '#008080' },
-    { key: 'u', label: 'u − ū<b>1</b> : effet serre vrai', col: '#800080', needTruth: true },
-    { key: 'eps', label: 'ε − ε̄<b>1</b> : erreurs vraies (tireté)', col: '#cd5c5c', needTruth: true },
+    { key: 'u', label: 'u − ū<b>1</b> : effet serre vrai (tireté)', col: '#e2a95f', needTruth: true },
+    { key: 'eps', label: 'ε − ε̄<b>1</b> : erreurs vraies (tireté)', col: '#52a9a9', needTruth: true },
     { sep: true }, { grp: 'Repères' },
     { key: 'plane', label: 'plan intra' },
     { key: 'coordA', label: 'coordonnées w<sub>1</sub>, w<sub>2</sub> des résidus', col: '#008080' },
