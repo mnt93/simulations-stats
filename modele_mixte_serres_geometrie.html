@@ -152,7 +152,7 @@
         <span style="flex:1"></span>
         <button id="draw1c" class="primary">Tirer 1 jeu</button>
       </div>
-      <div style="position:relative; height:370px"><canvas id="img" style="width:100%;height:100%;display:block"></canvas></div>
+      <div style="position:relative; height:420px"><canvas id="img" style="width:100%;height:100%;display:block"></canvas></div>
       <p class="hint" id="imgLegend" style="text-align:left"></p>
     </div>
 
@@ -725,7 +725,7 @@
     y.forEach(function (v) { lo = Math.min(lo, v - 1); hi = Math.max(hi, v + 1); });
     const padL = 64, padR = 20;
     const X = function (v) { return padL + (v - lo) / (hi - lo) * (w - padL - padR); };
-    const yTop = 78, rows = [168, 278], axisY = h - 26;
+    const yTop = 78, rows = [168, 300], axisY = h - 26;
     const ybar = (y[0] + y[1] + y[2] + y[3]) / 4, yb = [(y[0] + y[1]) / 2, (y[2] + y[3]) / 2];
     function gauss(cx, sd, base, amp, col, lw) {
       if (sd <= 0) return;
@@ -795,6 +795,8 @@
       rows.forEach(function (py, j) {
         vdash(mj[j], py + 9, yTop, '#e2a95f');
         gauss(mj[j], ss, py, 34, '#a9b3ac', 1.4);
+        if (j === 0) { g.font = '12px ' + F; g.fillStyle = '#7d8a82'; g.textAlign = 'left'; g.textBaseline = 'bottom';
+          g.fillText('serre 1 : 𝒩(μ + u₁ ; σ²)', X(mj[0] + 2.2 * Math.max(ss, 0.5)), py - 18); }
       });
       mj.forEach(function (m) { ring(m, yTop, 4, '#e2a95f'); });
       // mu : carré creux ; y barre : carré plein (dessiné plus bas, commun aux deux cas)
@@ -816,12 +818,13 @@
         ring(m, py + 9, 4, '#e2a95f');
         harrow(MU, m, py - 30, '#e2a95f', 'u', true, String(j + 1), [5, 3]);
         harrow(m, pl[0], py + 20, '#52a9a9', 'ε', false, (j + 1) + '1', [5, 3]);
-        harrow(m, yb[j], py + 42, '#52a9a9', 'ε̄', false, String(j + 1), [5, 3]);
+        harrow(yb[j], pl[0], py + 40, '#008080', 'e', false, (j + 1) + '1');
+        harrow(m, yb[j], py + 60, '#52a9a9', 'ε̄', false, String(j + 1), [5, 3]);
       }
       dot(yb[j], py, 4.8, '#da9132');
     });
     $('imgLegend').innerHTML = tr
-      ? '<b>Creux</b> : inconnu ; <b>plein</b> : observé. Carrés : <span style="color:#728a78;font-weight:700">μ</span> et ȳ ; <span class="c-u">cercles creux</span> : μ + u<sub>j</sub> (inconnu) ; <b>points</b> : plants ; <span class="c-entre">cercles pleins</span> : ȳ<sub>j</sub> = μ + u<sub>j</sub> + ε̄<sub>j</sub> (observé) ; flèches tiretées (inconnues) : <span class="c-u">u<sub>j</sub></span>, <span class="c-eps">ε̄<sub>j</sub></span>, <span class="c-eps">ε<sub>j1</sub></span>. Courbe du haut : loi des serres 𝒩(μ ; τ²) ; courbes grises : loi des plants dans chaque serre 𝒩(μ + u<sub>j</sub> ; σ²).'
+      ? '<b>Creux</b> : inconnu ; <b>plein</b> : observé. Carrés : <span style="color:#728a78;font-weight:700">μ</span> et ȳ ; <span class="c-u">cercles creux</span> : μ + u<sub>j</sub> (inconnu) ; <b>points</b> : plants ; <span class="c-entre">cercles pleins</span> : ȳ<sub>j</sub> = μ + u<sub>j</sub> + ε̄<sub>j</sub> (observé) ; flèches tiretées (inconnues) : <span class="c-u">u<sub>j</sub></span>, <span class="c-eps">ε̄<sub>j</sub></span>, <span class="c-eps">ε<sub>j1</sub></span> ; flèche pleine : résidu <span class="c-intra">e<sub>j1</sub> = y<sub>j1</sub> − ȳ<sub>j</sub></span> (observé). Courbe du haut : loi des serres 𝒩(μ ; τ²) ; courbes grises : loi des plants dans chaque serre 𝒩(μ + u<sub>j</sub> ; σ²).'
       : 'Cliquer « Tirer 1 jeu » pour voir μ, les u<sub>j</sub> et les ε<sub>ij</sub>.';
   }
 
