@@ -791,7 +791,6 @@
       g.font = '11px ' + F; g.textBaseline = 'top';
       const uLeft = mub <= ybar;
       g.fillStyle = '#da9132'; g.textAlign = uLeft ? 'right' : 'left'; g.fillText('μ+ū', X(mub) + (uLeft ? -3 : 3), yTop + 12);
-      g.fillStyle = '#000'; g.textAlign = uLeft ? 'left' : 'right'; g.fillText('ȳ', X(ybar) + (uLeft ? 3 : -3), yTop + 12);
       rows.forEach(function (py, j) {
         vdash(mj[j], py + 9, yTop, '#e2a95f');
         gauss(mj[j], ss, py, 34, '#a9b3ac', 1.4);
@@ -808,7 +807,6 @@
       g.font = '12px ' + F; g.fillStyle = '#5b6b60'; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText('μ, u et ε inconnus (données saisies à la main) : seuls les plants, les moyennes par serre et ȳ sont tracés.', (padL + w - padR) / 2, yTop - 26);
       g.fillStyle = '#000'; g.fillRect(X(ybar) - 4.5, yTop - 4.5, 9, 9);
-      g.fillStyle = '#000'; g.textBaseline = 'top'; g.fillText('ȳ', X(ybar) + 8, yTop + 6);
     }
     rows.forEach(function (py, j) {
       const pl = [y[2 * j], y[2 * j + 1]];
