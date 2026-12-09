@@ -942,33 +942,51 @@
     ectx.setTransform(dpr, 0, 0, dpr, 0, 0); ectx.clearRect(0, 0, w, h);
     const lam = 2 * state.tau2 + state.sig2;
     const cols = [
-      { key: 's2', lab: 'σ²', sub: 'REML = ML', col: '#008080', truth: state.sig2, tcol: '#52a9a9' },
-      { key: 'lr', lab: 'λ', sub: 'REML (CM serre)', col: '#da9132', truth: lam, tcol: '#e2a95f' },
-      { key: 'lm', lab: 'λ', sub: 'ML (SC serre / 2)', col: '#da9132', truth: lam, tcol: '#e2a95f' },
-      { key: 'tr', lab: 'τ²', sub: 'REML', col: '#a8691f', truth: state.tau2, tcol: '#e2a95f' },
-      { key: 'tm', lab: 'τ²', sub: 'ML', col: '#a8691f', truth: state.tau2, tcol: '#e2a95f' }
+      { key: 's2', g: 0, lab: 'σ²', sub: 'REML = ML', col: '#008080', truth: state.sig2, tcol: '#52a9a9' },
+      { key: 'lr', g: 1, lab: 'λ', sub: 'REML (CM serre)', col: '#da9132', truth: lam, tcol: '#e2a95f' },
+      { key: 'lm', g: 1, lab: 'λ', sub: 'ML (SC serre / 2)', col: '#da9132', truth: lam, tcol: '#e2a95f' },
+      { key: 'tr', g: 2, lab: 'τ²', sub: 'REML', col: '#a8691f', truth: state.tau2, tcol: '#e2a95f' },
+      { key: 'tm', g: 2, lab: 'τ²', sub: 'ML', col: '#a8691f', truth: state.tau2, tcol: '#e2a95f' }
     ];
     const padL = 46, padR = 12, padT = 16, padB = 46;
     const pw = w - padL - padR, ph = h - padT - padB;
-    const ymax = Math.max(3 * lam, 1);
-    const Y = function (v) { return padT + ph - Math.min(v, ymax) / ymax * ph; };
-    // grille
-    ectx.font = '11px -apple-system, Segoe UI, Roboto, Arial, sans-serif';
-    ectx.textAlign = 'right'; ectx.textBaseline = 'middle';
-    const step = ymax > 120 ? 25 : (ymax > 60 ? 10 : (ymax > 25 ? 5 : (ymax > 10 ? 2 : 1)));
-    for (let v = 0; v <= ymax + 1e-9; v += step) {
-      ectx.strokeStyle = '#edf1eb'; ectx.lineWidth = 1;
-      ectx.beginPath(); ectx.moveTo(padL, Y(v)); ectx.lineTo(padL + pw, Y(v)); ectx.stroke();
-      ectx.fillStyle = '#5b6b60'; ectx.fillText(fr(v, 0), padL - 6, Y(v));
-    }
-    ectx.save(); ectx.translate(12, padT + ph / 2); ectx.rotate(-Math.PI / 2);
-    ectx.textAlign = 'center'; ectx.fillText('estimation (cm²)', 0, 0); ectx.restore();
     const est = state.T.map(function (t) { return estimates(t); });
     const n = est.length, cw = pw / cols.length;
+    // Une échelle par paramètre (σ², λ, τ²) : jusqu'au 95e centile des estimations, et au moins 2,2 fois la vraie valeur
+    function niceCeil(v) {
+      if (!(v > 0)) return 1;
+      const p = Math.pow(10, Math.floor(Math.log10(v))), m = v / p;
+      return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
+    }
+    function pct(a, q) { if (!a.length) return 0; const b = a.slice().sort(function (x, y) { return x - y; }); return b[Math.min(b.length - 1, Math.floor(q * b.length))]; }
+    const gmax = [0, 1, 2].map(function (gi) {
+      const cg = cols.filter(function (c) { return c.g === gi; });
+      let vals = []; cg.forEach(function (c) { vals = vals.concat(est.map(function (e) { return e[c.key]; })); });
+      return niceCeil(Math.max(2.2 * cg[0].truth, 1.05 * pct(vals, 0.95), 1e-3));
+    });
+    const Y = function (v, gi) { const ym = gmax[gi]; return padT + ph - Math.min(v, ym) / ym * ph; };
+    ectx.font = '11px -apple-system, Segoe UI, Roboto, Arial, sans-serif';
+    ectx.textBaseline = 'middle';
+    [[0, 1], [1, 3], [3, 5]].forEach(function (rg, gi) {
+      const x0 = padL + cw * rg[0], x1 = padL + cw * rg[1], ym = gmax[gi], step = ym / 5;
+      for (let k2 = 0; k2 <= 5; k2++) {
+        const v = step * k2, py = Y(v, gi);
+        ectx.strokeStyle = '#edf1eb'; ectx.lineWidth = 1;
+        ectx.beginPath(); ectx.moveTo(x0, py); ectx.lineTo(x1, py); ectx.stroke();
+        ectx.fillStyle = '#5b6b60';
+        const d = ym >= 10 ? 0 : (ym >= 1 ? 1 : (ym >= 0.1 ? 2 : 3));
+        if (gi === 0) { ectx.textAlign = 'right'; ectx.fillText(fr(v, d), x0 - 6, py); }
+        else if (k2 > 0) { ectx.textAlign = 'left'; ectx.fillText(fr(v, d), x0 + 4, py - 7); }
+      }
+      if (gi > 0) { ectx.strokeStyle = '#b7c4b3'; ectx.lineWidth = 1.2; ectx.beginPath(); ectx.moveTo(x0, padT); ectx.lineTo(x0, padT + ph); ectx.stroke(); }
+    });
+    ectx.save(); ectx.translate(12, padT + ph / 2); ectx.rotate(-Math.PI / 2);
+    ectx.textAlign = 'center'; ectx.fillText('estimation (cm²) — une échelle par paramètre', 0, 0); ectx.restore();
     cols.forEach(function (cdef, k) {
-      const cx = padL + cw * (k + 0.5), half = cw * 0.32;
+      const cx = padL + cw * (k + 0.5), half = cw * 0.32, ymax = gmax[cdef.g];
+      const Yc = function (v) { return Y(v, cdef.g); };
+      
       // séparateur REML / ML
-      if (k === 1 || k === 3) { ectx.strokeStyle = '#dfe6dc'; ectx.beginPath(); ectx.moveTo(padL + cw * k, padT); ectx.lineTo(padL + cw * k, padT + ph); ectx.stroke(); }
       // étiquettes
       ectx.textAlign = 'center'; ectx.textBaseline = 'top';
       ectx.fillStyle = cdef.col; ectx.font = '700 13px -apple-system, Segoe UI, Roboto, Arial, sans-serif';
@@ -980,7 +998,7 @@
       ectx.fillText(cdef.sub, cx, padT + ph + 24);
       // vraie valeur
       ectx.strokeStyle = cdef.tcol; ectx.lineWidth = 2.2; ectx.setLineDash([6, 4]);
-      ectx.beginPath(); ectx.moveTo(cx - half - 8, Y(cdef.truth)); ectx.lineTo(cx + half + 8, Y(cdef.truth)); ectx.stroke(); ectx.setLineDash([]);
+      ectx.beginPath(); ectx.moveTo(cx - half - 8, Yc(cdef.truth)); ectx.lineTo(cx + half + 8, Yc(cdef.truth)); ectx.stroke(); ectx.setLineDash([]);
       if (!n) return;
       // points
       let over = 0;
@@ -990,7 +1008,7 @@
       vals.forEach(function (v, i) {
         if (v > ymax) { over++; return; }
         const jx = cx + state.T[i].jit * half;
-        ectx.beginPath(); ectx.arc(jx, Y(v), n > 500 ? 2 : 3, 0, 2 * Math.PI); ectx.fill();
+        ectx.beginPath(); ectx.arc(jx, Yc(v), n > 500 ? 2 : 3, 0, 2 * Math.PI); ectx.fill();
       });
       if (over) {
         ectx.fillStyle = cdef.col; ectx.font = '600 11px -apple-system, Segoe UI, Roboto, Arial, sans-serif'; ectx.textBaseline = 'top';
@@ -999,7 +1017,7 @@
       // dernier tirage
       const lv = vals[n - 1], lx = cx + state.T[n - 1].jit * half;
       if (lv <= ymax) {
-        ectx.beginPath(); ectx.arc(lx, Y(lv), 5.5, 0, 2 * Math.PI);
+        ectx.beginPath(); ectx.arc(lx, Yc(lv), 5.5, 0, 2 * Math.PI);
         ectx.fillStyle = cdef.col; ectx.fill(); ectx.lineWidth = 2; ectx.strokeStyle = '#143c1e'; ectx.stroke();
       }
       // moyenne ± écart-type
@@ -1007,20 +1025,20 @@
       const bx = cx + half + 12;
       ectx.strokeStyle = cdef.col; ectx.lineWidth = 2.2;
       ectx.beginPath();
-      ectx.moveTo(bx, Y(m + sd)); ectx.lineTo(bx, Y(Math.max(0, m - sd)));
-      ectx.moveTo(bx - 4, Y(m + sd)); ectx.lineTo(bx + 4, Y(m + sd));
-      ectx.moveTo(bx - 4, Y(Math.max(0, m - sd))); ectx.lineTo(bx + 4, Y(Math.max(0, m - sd)));
+      ectx.moveTo(bx, Yc(m + sd)); ectx.lineTo(bx, Yc(Math.max(0, m - sd)));
+      ectx.moveTo(bx - 4, Yc(m + sd)); ectx.lineTo(bx + 4, Yc(m + sd));
+      ectx.moveTo(bx - 4, Yc(Math.max(0, m - sd))); ectx.lineTo(bx + 4, Yc(Math.max(0, m - sd)));
       ectx.stroke();
       ectx.strokeStyle = '#fff'; ectx.lineWidth = 6;
-      ectx.beginPath(); ectx.moveTo(cx - half, Y(m)); ectx.lineTo(cx + half, Y(m)); ectx.stroke();
+      ectx.beginPath(); ectx.moveTo(cx - half, Yc(m)); ectx.lineTo(cx + half, Yc(m)); ectx.stroke();
       ectx.strokeStyle = '#143c1e'; ectx.lineWidth = 3;
-      ectx.beginPath(); ectx.moveTo(cx - half, Y(m)); ectx.lineTo(cx + half, Y(m)); ectx.stroke();
+      ectx.beginPath(); ectx.moveTo(cx - half, Yc(m)); ectx.lineTo(cx + half, Yc(m)); ectx.stroke();
       // pastille moyenne
       const txt = 'moy. ' + fr(m, 2);
       ectx.font = '600 11px -apple-system, Segoe UI, Roboto, Arial, sans-serif';
       const tw2 = ectx.measureText(txt).width;
-      ectx.fillStyle = 'rgba(255,255,255,0.92)'; ectx.fillRect(cx - tw2 / 2 - 4, Y(m) - 20, tw2 + 8, 15);
-      ectx.fillStyle = '#143c1e'; ectx.textBaseline = 'middle'; ectx.fillText(txt, cx, Y(m) - 12.5);
+      ectx.fillStyle = 'rgba(255,255,255,0.92)'; ectx.fillRect(cx - tw2 / 2 - 4, Yc(m) - 20, tw2 + 8, 15);
+      ectx.fillStyle = '#143c1e'; ectx.textBaseline = 'middle'; ectx.fillText(txt, cx, Yc(m) - 12.5);
     });
     $('nT2').textContent = n + (n === 1 ? ' tirage' : ' tirages');
   }
