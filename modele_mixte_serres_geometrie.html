@@ -256,6 +256,15 @@
           <tr><td>μ dans l'IC REML (t à g − 1 = 1 ddl)</td><td id="sCiR"></td><td>95 %</td></tr>
           <tr><td>μ dans l'IC ML (z = 1,96)</td><td id="sCiM"></td><td>60 %</td></tr>
         </table>
+        <table style="margin-top:10px">
+          <tr><th>prédire u<sub>j</sub> (2 serres par tirage)</th><th>moyenne de (préd. − u<sub>j</sub>)</th><th>moyenne de (préd. − u<sub>j</sub>)²</th></tr>
+          <tr><td style="color:#228b22;font-weight:700">BLUP, k avec τ², σ² vrais</td><td id="bB1"></td><td id="bB2"></td></tr>
+          <tr><td style="color:#2f6fbf;font-weight:700">EBLUP, k avec <span class="hat">τ</span>², <span class="hat">σ</span>² (REML)</td><td id="bE1"></td><td id="bE2"></td></tr>
+          <tr><td style="color:#da9132;font-weight:700">ANOVA : ȳ<sub>j</sub> − ȳ</td><td id="bA1"></td><td id="bA2"></td></tr>
+        </table>
+        <p class="note" id="bNote"></p>
+        <div style="position:relative; height:220px; margin-top:4px"><canvas id="blupc" style="width:100%;height:100%;display:block"></canvas></div>
+        <p class="note">Nuage : erreur de prédiction (préd. − u<sub>j</sub>) en fonction de u<sub>j</sub>. Les deux nuages sont centrés sur 0 : en moyenne sur toutes les serres, aucun ne se trompe dans un sens précis (sans biais). Mais l'erreur dépend de u<sub>j</sub> : une serre haute est en moyenne sous-prédite. C'est plus marqué pour le BLUP (contraction vers 0) ; pour l'ANOVA, cela vient de ce que ȳ<sub>j</sub> − ȳ mesure u<sub>j</sub> − ū et non u<sub>j</sub>. Le nuage du BLUP est pourtant plus resserré : il se trompe moins en moyenne.</p>
       </div>
 
       <div class="card">
@@ -759,6 +768,62 @@
     return { yb: yb, rl: yb - T1_975 * sr, rh: yb + T1_975 * sr, ml: yb - Z975 * sm, mh: yb + Z975 * sm };
   }
 
+  // Prédiction des u_j : BLUP (k vrai), EBLUP (k estimé, REML), ANOVA (k = 1)
+  function blupErrors() {
+    const t2 = state.tau2, s2 = state.sig2, m = 2;
+    const kT = (t2 + s2 / m) > 0 ? t2 / (t2 + s2 / m) : 0;
+    const out = { B: [], E: [], A: [], u: [] };
+    state.T.forEach(function (t) {
+      if (!t.u) return;
+      const e = estimates(t), den = e.tr + e.s2 / m, kE = den > 0 ? e.tr / den : 0;
+      const yb = (t.y[0] + t.y[1] + t.y[2] + t.y[3]) / 4, ybj = [(t.y[0] + t.y[1]) / 2, (t.y[2] + t.y[3]) / 2];
+      for (let j = 0; j < 2; j++) {
+        const d = ybj[j] - yb;
+        out.B.push(kT * d - t.u[j]); out.E.push(kE * d - t.u[j]); out.A.push(d - t.u[j]); out.u.push(t.u[j]);
+      }
+    });
+    return { kT: kT, out: out };
+  }
+  function updateBlup() {
+    const r = blupErrors(), o = r.out, n = o.u.length, t2 = state.tau2, s2 = state.sig2, k = r.kT;
+    const msq = function (a) { let q = 0; for (let i = 0; i < a.length; i++) q += a[i] * a[i]; return a.length ? q / a.length : NaN; };
+    const thA = t2 / 2 + s2 / 4, thB = t2 * (Math.pow(1 - k / 2, 2) + Math.pow(k / 2, 2)) + k * k * s2 / 4;
+    $('bB1').innerHTML = (n ? fr(mean(o.B), 3) : '—') + ' <span style="color:var(--muted)">(0)</span>';
+    $('bE1').innerHTML = (n ? fr(mean(o.E), 3) : '—') + ' <span style="color:var(--muted)">(0)</span>';
+    $('bA1').innerHTML = (n ? fr(mean(o.A), 3) : '—') + ' <span style="color:var(--muted)">(0)</span>';
+    $('bB2').innerHTML = (n ? fr(msq(o.B), 2) : '—') + ' <span style="color:var(--muted)">(' + fr(thB, 2) + ')</span>';
+    $('bE2').innerHTML = (n ? fr(msq(o.E), 2) : '—');
+    $('bA2').innerHTML = (n ? fr(msq(o.A), 2) : '—') + ' <span style="color:var(--muted)">(' + fr(thA, 2) + ')</span>';
+    $('bNote').innerHTML = 'Entre parenthèses : valeur théorique. k = τ²/(τ² + σ²/2) = ' + fr(k, 2) + '. ' +
+      (n ? 'Sur ' + n + ' prédictions : les trois moyennes des erreurs sont proches de 0 ; l\'erreur quadratique du BLUP est la plus petite.' : 'Faire des tirages pour remplir le tableau.');
+    drawBlup(o);
+  }
+  function drawBlup(o) {
+    const c = $('blupc'), rct = c.getBoundingClientRect(), w = rct.width, h = rct.height, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (!w) return;
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+    const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+    const padL = 38, padR = 10, padT = 10, padB = 26;
+    let ax = 1, ay = 1;
+    for (let i = 0; i < o.u.length; i++) { ax = Math.max(ax, Math.abs(o.u[i])); ay = Math.max(ay, Math.abs(o.A[i]), Math.abs(o.B[i])); }
+    ax *= 1.05; ay *= 1.05;
+    const X = function (v) { return padL + (v + ax) / (2 * ax) * (w - padL - padR); };
+    const Yp = function (v) { return padT + (ay - v) / (2 * ay) * (h - padT - padB); };
+    g.strokeStyle = '#cfd9cb'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(padL, Yp(0)); g.lineTo(w - padR, Yp(0)); g.moveTo(X(0), padT); g.lineTo(X(0), h - padB); g.stroke();
+    g.fillStyle = '#5b6b60'; g.font = '11px -apple-system, Segoe UI, Roboto, Arial, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'top'; g.fillText('u_j (vrai effet de la serre)', (padL + w - padR) / 2, h - padB + 8);
+    g.save(); g.translate(11, (padT + h - padB) / 2); g.rotate(-Math.PI / 2); g.textBaseline = 'middle'; g.fillText('préd. − u_j', 0, 0); g.restore();
+    const N = Math.min(o.u.length, 3000), r = N > 1000 ? 1.5 : 2.2;
+    [['A', 'rgba(218,145,50,0.35)'], ['B', 'rgba(34,139,34,0.45)']].forEach(function (q) {
+      g.fillStyle = q[1];
+      for (let i = 0; i < N; i++) { g.beginPath(); g.arc(X(o.u[i]), Yp(o[q[0]][i]), r, 0, 2 * Math.PI); g.fill(); }
+    });
+    g.textAlign = 'left'; g.textBaseline = 'top'; g.font = '600 11px -apple-system, Segoe UI, Roboto, Arial, sans-serif';
+    g.fillStyle = '#228b22'; g.fillText('● BLUP', padL + 6, padT + 2);
+    g.fillStyle = '#da9132'; g.fillText('● ANOVA', padL + 70, padT + 2);
+  }
+
   function updateCov() {
     const t2 = state.tau2, s2 = state.sig2, lam = 2 * t2 + s2;
     const same = function (i, j) { return Math.floor(i / 2) === Math.floor(j / 2); };
@@ -810,6 +875,7 @@
     T.forEach(function (t) { const c = ciMu(t.y); if (c.rl <= MU && MU <= c.rh) inR++; if (c.ml <= MU && MU <= c.mh) inM++; });
     $('sCiR').textContent = n ? fr(100 * inR / n, 0) + ' %' : '—';
     $('sCiM').textContent = n ? fr(100 * inM / n, 0) + ' %' : '—';
+    updateBlup();
     const cc = ciMu(state.y);
     $('ciInfo').innerHTML = 'IC à 95 % de μ (jeu courant, ȳ = ' + fr(cc.yb, 2) + ') : <b style="color:#228b22">REML [' + fr(cc.rl, 2) + ' ; ' + fr(cc.rh, 2) + ']</b> · <b style="color:#2f6fbf">ML [' + fr(cc.ml, 2) + ' ; ' + fr(cc.mh, 2) + ']</b>' +
       (n ? '<br>μ = 20 est dans l\'intervalle pour <b style="color:#228b22">' + fr(100 * inR / n, 0) + ' %</b> (REML) et <b style="color:#2f6fbf">' + fr(100 * inM / n, 0) + ' %</b> (ML) des ' + n + ' tirages (attendu : 95 % et 60 %).' : '');
