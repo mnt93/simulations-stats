@@ -758,6 +758,13 @@
       g.beginPath(); g.moveTo(xb, py); g.lineTo(xb - d * 8, py - 4); g.lineTo(xb - d * 8, py + 4); g.closePath(); g.fill();
       stext(txt, sub || '', (xa + xb) / 2, above ? py - 3 : py + 3, col, above);
     }
+    function dharrow(a, b, py, txt) {
+      const xa = X(a), xb = X(b); if (xb - xa < 6) return;
+      g.strokeStyle = '#000'; g.fillStyle = '#000'; g.lineWidth = 1.8;
+      g.beginPath(); g.moveTo(xa + 5, py); g.lineTo(xb - 5, py); g.stroke();
+      [[xa, 1], [xb, -1]].forEach(function (e) { g.beginPath(); g.moveTo(e[0], py); g.lineTo(e[0] + e[1] * 7, py - 3.5); g.lineTo(e[0] + e[1] * 7, py + 3.5); g.closePath(); g.fill(); });
+      g.font = 'italic 600 13px ' + F; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(txt, xb + 4, py);
+    }
     function vdash(v, y1, y2, col) { g.strokeStyle = col; g.lineWidth = 1.2; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(X(v), y1); g.lineTo(X(v), y2); g.stroke(); g.setLineDash([]); }
     // axe des y (cm)
     g.strokeStyle = '#5b6b60'; g.lineWidth = 1; g.beginPath(); g.moveTo(padL, axisY); g.lineTo(w - padR, axisY); g.stroke();
@@ -780,7 +787,7 @@
       // repères μ + ū et ȳ
       g.lineWidth = 2;
       g.strokeStyle = '#e2a95f'; g.beginPath(); g.moveTo(X(mub), yTop + 3); g.lineTo(X(mub), yTop + 12); g.stroke();
-      g.strokeStyle = '#000'; g.beginPath(); g.moveTo(X(ybar), yTop + 3); g.lineTo(X(ybar), yTop + 12); g.stroke();
+      g.fillStyle = '#000'; g.fillRect(X(ybar) - 4.5, yTop - 4.5, 9, 9);
       g.font = '11px ' + F; g.textBaseline = 'top';
       const uLeft = mub <= ybar;
       g.fillStyle = '#da9132'; g.textAlign = uLeft ? 'right' : 'left'; g.fillText('μ+ū', X(mub) + (uLeft ? -3 : 3), yTop + 12);
@@ -790,10 +797,16 @@
         gauss(mj[j], ss, py, 34, '#a9b3ac', 1.4);
       });
       mj.forEach(function (m) { ring(m, yTop, 4.5, '#e2a95f'); });
+      // mu : carré creux ; y barre : carré plein (dessiné plus bas, commun aux deux cas)
+      g.fillStyle = '#fff'; g.fillRect(X(mu) - 4.5, yTop - 4.5, 9, 9);
+      g.strokeStyle = '#728a78'; g.lineWidth = 2; g.strokeRect(X(mu) - 4.5, yTop - 4.5, 9, 9);
+      // écarts-types : tau sur la loi des serres, sigma sur la loi des plants de la serre 1
+      if (st > 0) dharrow(mu, mu + st, yTop - 52 * Math.exp(-0.5), 'τ');
+      if (ss > 0) dharrow(mj[0], mj[0] + ss, rows[0] - 34 * Math.exp(-0.5), 'σ');
     } else {
       g.font = '12px ' + F; g.fillStyle = '#5b6b60'; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText('μ, u et ε inconnus (données saisies à la main) : seuls les plants, les moyennes par serre et ȳ sont tracés.', (padL + w - padR) / 2, yTop - 26);
-      g.strokeStyle = '#000'; g.lineWidth = 2; g.beginPath(); g.moveTo(X(ybar), yTop - 8); g.lineTo(X(ybar), yTop + 8); g.stroke();
+      g.fillStyle = '#000'; g.fillRect(X(ybar) - 4.5, yTop - 4.5, 9, 9);
       g.fillStyle = '#000'; g.textBaseline = 'top'; g.fillText('ȳ', X(ybar) + 8, yTop + 6);
     }
     rows.forEach(function (py, j) {
@@ -809,7 +822,7 @@
       dot(yb[j], py, 5.5, '#da9132');
     });
     $('imgLegend').innerHTML = tr
-      ? '<span style="color:#728a78;font-weight:700">μ</span> (tireté) : population ; <span class="c-u">cercles creux</span> : μ + u<sub>j</sub> (inconnu) ; <b>points</b> : plants ; <span class="c-entre">cercles pleins</span> : ȳ<sub>j</sub> = μ + u<sub>j</sub> + ε̄<sub>j</sub> (observé) ; flèches tiretées (inconnues) : <span class="c-u">u<sub>j</sub></span>, <span class="c-eps">ε̄<sub>j</sub></span>, <span class="c-eps">ε<sub>j1</sub></span>. Courbe du haut : loi des serres 𝒩(μ ; τ²) ; courbes grises : loi des plants dans chaque serre 𝒩(μ + u<sub>j</sub> ; σ²).'
+      ? '<b>Creux</b> : inconnu ; <b>plein</b> : observé. Carrés : <span style="color:#728a78;font-weight:700">μ</span> et ȳ ; <span class="c-u">cercles creux</span> : μ + u<sub>j</sub> (inconnu) ; <b>points</b> : plants ; <span class="c-entre">cercles pleins</span> : ȳ<sub>j</sub> = μ + u<sub>j</sub> + ε̄<sub>j</sub> (observé) ; flèches tiretées (inconnues) : <span class="c-u">u<sub>j</sub></span>, <span class="c-eps">ε̄<sub>j</sub></span>, <span class="c-eps">ε<sub>j1</sub></span>. Courbe du haut : loi des serres 𝒩(μ ; τ²) ; courbes grises : loi des plants dans chaque serre 𝒩(μ + u<sub>j</sub> ; σ²).'
       : 'Cliquer « Tirer 1 jeu » pour voir μ, les u<sub>j</sub> et les ε<sub>ij</sub>.';
   }
 
