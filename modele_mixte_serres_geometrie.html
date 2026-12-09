@@ -379,18 +379,40 @@
   }
 
   // Texte avec indice : label(main, sub, ...)
+  // Texte avec barre de moyenne (caractère combinant U+0304) dessinée à la main, bien centrée sur la lettre
+  function macronText(c, text, x, y) {
+    if (text.indexOf('\u0304') < 0) { c.fillText(text, x, y); return; }
+    const align = c.textAlign; c.textAlign = 'left';
+    const plain = text.replace(/\u0304/g, '');
+    let xs = x;
+    if (align === 'center') xs = x - c.measureText(plain).width / 2; else if (align === 'right') xs = x - c.measureText(plain).width;
+    let cx = xs;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i]; if (ch === '\u0304') continue;
+      const w = c.measureText(ch).width;
+      c.fillText(ch, cx, y);
+      if (text[i + 1] === '\u0304') {
+        const m = c.measureText(ch), top = y - m.actualBoundingBoxAscent - 2.5;
+        c.save(); c.strokeStyle = c.fillStyle; c.lineWidth = 1.3; c.beginPath();
+        c.moveTo(cx + w * 0.12, top); c.lineTo(cx + w * 0.88, top); c.stroke(); c.restore();
+      }
+      cx += w;
+    }
+    c.textAlign = align;
+  }
+
   function label(p, main, sub, color, dx, dy) {
     const P = project(p);
     const x = P.x + (dx || 0), y = P.y + (dy || 0);
     ctx.font = '600 14px -apple-system, Segoe UI, Roboto, Arial, sans-serif';
-    const w1 = ctx.measureText(main).width;
+    const w1 = ctx.measureText(main.replace(/\u0304/g, '')).width;
     ctx.font = '600 10px -apple-system, Segoe UI, Roboto, Arial, sans-serif';
     const w2 = sub ? ctx.measureText(sub).width : 0;
     ctx.fillStyle = 'rgba(255,255,255,0.85)';
     ctx.fillRect(x - 3, y - 13, w1 + w2 + 7, 19);
     ctx.fillStyle = color; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
     ctx.font = '600 14px -apple-system, Segoe UI, Roboto, Arial, sans-serif';
-    ctx.fillText(main, x, y);
+    macronText(ctx, main, x, y);
     if (sub) {
       ctx.font = '600 10px -apple-system, Segoe UI, Roboto, Arial, sans-serif';
       ctx.fillText(sub, x + w1 + 1, y + 4);
@@ -827,10 +849,10 @@
     function diamond(v, py) { const x = X(v); g.fillStyle = '#da9132'; g.beginPath(); g.moveTo(x, py - 6); g.lineTo(x + 5, py); g.lineTo(x, py + 6); g.lineTo(x - 5, py); g.closePath(); g.fill(); }
     function stext(main, sub, x, py, col, above) {
       g.fillStyle = col; g.textBaseline = above ? 'bottom' : 'top';
-      g.font = '600 12px ' + F; const w1 = g.measureText(main).width;
+      g.font = '600 12px ' + F; const w1 = g.measureText(main.replace(/\u0304/g, '')).width;
       g.font = '600 9px ' + F; const w2 = g.measureText(sub).width;
       const x0 = x - (w1 + w2 + 1) / 2;
-      g.textAlign = 'left'; g.font = '600 12px ' + F; g.fillText(main, x0, py);
+      g.textAlign = 'left'; g.font = '600 12px ' + F; macronText(g, main, x0, py);
       g.font = '600 9px ' + F; g.fillText(sub, x0 + w1 + 1, py + (above ? 3 : 6));
     }
     function harrow(a, b, py, col, txt, above, sub, dash) {
