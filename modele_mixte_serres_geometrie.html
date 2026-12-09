@@ -160,7 +160,8 @@
         <span style="flex:1"></span>
         <button id="draw1c" class="primary">Tirer 1 jeu</button>
       </div>
-      <div style="position:relative; height:420px"><canvas id="img" style="width:100%;height:100%;display:block"></canvas></div>
+      <div style="position:relative; height:460px"><canvas id="img" style="width:100%;height:100%;display:block"></canvas></div>
+      <div class="pyth" id="ciInfo" style="margin-top:6px"></div>
       <p class="hint" id="imgLegend" style="text-align:left"></p>
     </div>
 
@@ -251,6 +252,9 @@
           <tr><td>moyenne de <span class="hat">λ</span> REML (CM<sub>serre</sub>)</td><td id="sLr"></td><td id="tLr"></td></tr>
           <tr><td>moyenne de <span class="hat">λ</span> ML (SC<sub>serre</sub>/2)</td><td id="sLm"></td><td id="tLm"></td></tr>
           <tr><td>tirages où <span class="hat">τ</span>² = 0 (REML)</td><td id="sT0"></td><td></td></tr>
+          <tr><th>intervalles de confiance à 95 % de μ</th><th></th><th></th></tr>
+          <tr><td>μ dans l'IC REML (t à g − 1 = 1 ddl)</td><td id="sCiR"></td><td>95 %</td></tr>
+          <tr><td>μ dans l'IC ML (z = 1,96)</td><td id="sCiM"></td><td>60 %</td></tr>
         </table>
       </div>
 
@@ -725,6 +729,14 @@
     return [0, 1, 2, 3].map(function (i) { return [0, 1, 2, 3].map(function (j) {
       let a = 0; for (let q = 0; q < n; q++) a += (vecs[q][i] - m[i]) * (vecs[q][j] - m[j]); return a / (n - 1); }); });
   }
+  // IC à 95 % de mu : REML = ybar ± t(g − 1) racine(CM_serre / n) ; ML (Wald) = ybar ± 1,96 racine(SC_serre / (g n))
+  const T1_975 = 12.7062, Z975 = 1.95996;
+  function ciMu(y) {
+    const c = coords(y), e = estimates(c), yb = (y[0] + y[1] + y[2] + y[3]) / 4;
+    const sr = Math.sqrt(e.lr / 4), sm = Math.sqrt(e.lm / 4);
+    return { yb: yb, rl: yb - T1_975 * sr, rh: yb + T1_975 * sr, ml: yb - Z975 * sm, mh: yb + Z975 * sm };
+  }
+
   function updateCov() {
     const t2 = state.tau2, s2 = state.sig2, lam = 2 * t2 + s2;
     const same = function (i, j) { return Math.floor(i / 2) === Math.floor(j / 2); };
@@ -772,6 +784,13 @@
     $('sLm').textContent = fr(mean(est.map(function (e) { return e.lm; })), 2);
     const n0 = est.filter(function (e) { return e.tr === 0; }).length;
     $('sT0').textContent = n ? fr(100 * n0 / n, 0) + ' %' : '—';
+    let inR = 0, inM = 0;
+    T.forEach(function (t) { const c = ciMu(t.y); if (c.rl <= MU && MU <= c.rh) inR++; if (c.ml <= MU && MU <= c.mh) inM++; });
+    $('sCiR').textContent = n ? fr(100 * inR / n, 0) + ' %' : '—';
+    $('sCiM').textContent = n ? fr(100 * inM / n, 0) + ' %' : '—';
+    const cc = ciMu(state.y);
+    $('ciInfo').innerHTML = 'IC à 95 % de μ (jeu courant, ȳ = ' + fr(cc.yb, 2) + ') : <b style="color:#228b22">REML [' + fr(cc.rl, 2) + ' ; ' + fr(cc.rh, 2) + ']</b> · <b style="color:#2f6fbf">ML [' + fr(cc.ml, 2) + ' ; ' + fr(cc.mh, 2) + ']</b>' +
+      (n ? '<br>μ = 20 est dans l\'intervalle pour <b style="color:#228b22">' + fr(100 * inR / n, 0) + ' %</b> (REML) et <b style="color:#2f6fbf">' + fr(100 * inM / n, 0) + ' %</b> (ML) des ' + n + ' tirages (attendu : 95 % et 60 %).' : '');
   }
 
   // ---------- Les serres en images (diapo 57) ----------
@@ -789,7 +808,7 @@
     y.forEach(function (v) { lo = Math.min(lo, v - 1); hi = Math.max(hi, v + 1); });
     const padL = 64, padR = 20;
     const X = function (v) { return padL + (v - lo) / (hi - lo) * (w - padL - padR); };
-    const yTop = 78, rows = [168, 300], axisY = h - 26;
+    const yTop = 78, rows = [208, 340], axisY = h - 26;
     const ybar = (y[0] + y[1] + y[2] + y[3]) / 4, yb = [(y[0] + y[1]) / 2, (y[2] + y[3]) / 2];
     function gauss(cx, sd, base, amp, col, lw) {
       if (sd <= 0) return;
@@ -874,6 +893,27 @@
       g.fillStyle = '#000'; g.fillRect(X(ybar) - 4.5, yTop - 4.5, 9, 9);
       g.fillStyle = '#000'; g.textBaseline = 'top'; g.fillText('ȳ', X(ybar) + 8, yTop + 6);
     }
+    // Intervalles de confiance à 95 % de mu autour de y barre (jeu courant)
+    const ci = ciMu(y);
+    function ciBar(a, b, py, col, txt) {
+      const xa = X(Math.max(a, lo)), xb = X(Math.min(b, hi));
+      g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 2.4;
+      g.beginPath(); g.moveTo(xa, py); g.lineTo(xb, py); g.stroke();
+      [[a, xa, -1], [b, xb, 1]].forEach(function (e) {
+        if ((e[2] < 0 && e[0] < lo) || (e[2] > 0 && e[0] > hi)) {      // hors du graphique : pointe de flèche
+          g.beginPath(); g.moveTo(e[1] + e[2] * 2, py); g.lineTo(e[1] - e[2] * 7, py - 4.5); g.lineTo(e[1] - e[2] * 7, py + 4.5); g.closePath(); g.fill();
+        } else { g.beginPath(); g.moveTo(e[1], py - 5); g.lineTo(e[1], py + 5); g.stroke(); }
+      });
+      g.font = '600 11px ' + F; g.textAlign = 'right'; g.textBaseline = 'middle';
+      g.fillText(txt, padL - 8, py);
+      g.fillStyle = '#000'; g.fillRect(X(ybar) - 2.5, py - 2.5, 5, 5);
+    }
+    ciBar(ci.rl, ci.rh, yTop + 36, '#228b22', 'IC REML');
+    ciBar(ci.ml, ci.mh, yTop + 52, '#2f6fbf', 'IC ML');
+    g.strokeStyle = '#000'; g.lineWidth = 1; g.setLineDash([2, 3]);
+    g.beginPath(); g.moveTo(X(ybar), yTop - 6); g.lineTo(X(ybar), yTop + 56); g.stroke(); g.setLineDash([]);
+    if (tr) { g.strokeStyle = '#728a78'; g.lineWidth = 1.5; g.setLineDash([6, 4]); g.beginPath(); g.moveTo(X(MU), yTop + 4); g.lineTo(X(MU), yTop + 60); g.stroke(); g.setLineDash([]); }
+
     rows.forEach(function (py, j) {
       const pl = [y[2 * j], y[2 * j + 1]];
       pl.forEach(function (v) { dot(v, py - 11, 4, '#000'); });
