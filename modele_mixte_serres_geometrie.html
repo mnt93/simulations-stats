@@ -207,7 +207,7 @@
         <h2>Population et tirages</h2>
         <div class="sliders">
           <div class="slider-row"><div class="top"><span>Variance entre serres τ² <button id="tau0" style="padding:1px 7px;font-size:0.72rem;margin-left:4px">τ² = 0</button></span><span class="val c-entre" id="vtau"></span></div><input type="range" id="stau" min="0" max="20" step="0.5"></div>
-          <div class="slider-row"><div class="top"><span>Variance intra-serre σ²</span><span class="val c-intra" id="vsig"></span></div><input type="range" id="ssig" min="0.5" max="20" step="0.5"></div>
+          <div class="slider-row"><div class="top"><span>Variance intra-serre σ² <button id="sig0" style="padding:1px 7px;font-size:0.72rem;margin-left:4px">σ² = 0</button></span><span class="val c-intra" id="vsig"></span></div><input type="range" id="ssig" min="0" max="20" step="0.5"></div>
         </div>
         <p class="note">μ = 20 cm (sa valeur ne change rien à la figure : elle ne porte que sur z<sub>0</sub>). Changer τ² ou σ² efface le nuage.</p>
         <div class="toolbar" style="margin-top:8px; margin-bottom:0">
@@ -299,7 +299,7 @@
     tYaw: 0.65, tPitch: 0.32,
     spin: 0,
     truth: null,           // {u:[u1,u2], eps:[4]} du dernier tirage
-    vis: { y: true, proj: true, coordA: true, u: true, eps: true, plane: true, axesB: false, right: true, cloud: true, ell: true }
+    vis: { y: true, proj: true, coordA: true, u: true, eps: true, plane: true, axesB: false, right: true, cloud: true, ell: true, labels: true }
   };
 
   const $ = function (id) { return document.getElementById(id); };
@@ -329,7 +329,7 @@
     const z1 = p[0] * sy + p[2] * cy;
     const y2 = p[1] * cp - z1 * sp;
     const z2 = p[1] * sp + z1 * cp;
-    const d = 7 * R;
+    const d = eyeDist();
     const f = d / (d + z2);
     const s = state.zoom * Math.min(W, H) / (2.5 * R);
     return { x: W / 2 + state.panX + s * x1 * f, y: H / 2 + state.panY - s * y2 * f, depth: z2 };
@@ -392,6 +392,112 @@
     line(p1, p2, color, 1.3); line(p2, p3, color, 1.3);
   }
 
+  // Rotation seule (sans perspective) : pour les normales
+  function rotate(p) {
+    const cy = Math.cos(state.yaw), sy = Math.sin(state.yaw);
+    const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+    const x1 = p[0] * cy - p[2] * sy, z1 = p[0] * sy + p[2] * cy;
+    return [x1, p[1] * cp - z1 * sp, p[1] * sp + z1 * cp];
+  }
+  const LIGHT = [-0.35, 0.55, -0.76]; // lumière (repère de vue) : en haut à gauche, côté observateur
+  function norm3(v) { const m = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / m, v[1] / m, v[2] / m]; }
+  function eyeDist() { return 7 * R; }
+
+  // Ellipsoïde de demi-axes a (w1), b (z1, vertical), c (w2), découpé en deux moitiés par le plan intra
+  function ellipsoidQuads(a, b, c) {
+    const NT = 30, NP = 60, quads = [];
+    function pt(t, ph) { return [a * Math.sin(t) * Math.cos(ph), b * Math.cos(t), c * Math.sin(t) * Math.sin(ph)]; }
+    const Hv = norm3([LIGHT[0], LIGHT[1], LIGHT[2] - 1]);
+    let best = null, bestV = -2;
+    for (let i = 0; i < NT; i++) {
+      const t0 = Math.PI * i / NT, t1 = Math.PI * (i + 1) / NT;
+      for (let j = 0; j < NP; j++) {
+        const p0 = 2 * Math.PI * j / NP, p1 = 2 * Math.PI * (j + 1) / NP;
+        const v = [pt(t0, p0), pt(t1, p0), pt(t1, p1), pt(t0, p1)];
+        const m = pt((t0 + t1) / 2, (p0 + p1) / 2);
+        const n = norm3(rotate([m[0] / (a * a), m[1] / (b * b), m[2] / (c * c)]));
+        const P = v.map(project);
+        const front = n[2] < 0;
+        const dif = Math.max(0, n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]);
+        const rim = Math.pow(1 - Math.abs(n[2]), 3);
+        const k = 0.2 + 0.8 * dif;
+        const q = { P: P, depth: (P[0].depth + P[1].depth + P[2].depth + P[3].depth) / 4, n: n, up: m[1] > 0,
+          fill: 'rgba(' + Math.round(40 + 150 * k) + ',' + Math.round(75 + 150 * k) + ',' + Math.round(60 + 145 * k) + ',' +
+                (front ? 0.06 + 0.16 * (1 - dif) + 0.2 * rim : 0.04 + 0.05 * dif).toFixed(3) + ')' };
+        if (front) { const sp = n[0] * Hv[0] + n[1] * Hv[1] + n[2] * Hv[2]; if (sp > bestV) { bestV = sp; best = q; } }
+        quads.push(q);
+      }
+    }
+    quads.sort(function (q1, q2) { return q2.depth - q1.depth; });
+    return { quads: quads, best: best, rmin: Math.min(a, c) };
+  }
+  function drawEllQuads(E, up) {
+    E.quads.forEach(function (q) {
+      if (q.up !== up) return;
+      ctx.beginPath(); ctx.moveTo(q.P[0].x, q.P[0].y);
+      for (let k = 1; k < 4; k++) ctx.lineTo(q.P[k].x, q.P[k].y);
+      ctx.closePath(); ctx.fillStyle = q.fill; ctx.fill();
+    });
+    // contour apparent
+    ctx.strokeStyle = 'rgba(70, 90, 78, 0.35)'; ctx.lineWidth = 1;
+    E.quads.forEach(function (q) {
+      if (q.up === up && Math.abs(q.n[2]) < 0.09) { ctx.beginPath(); ctx.moveTo(q.P[0].x, q.P[0].y); ctx.lineTo(q.P[1].x, q.P[1].y); ctx.stroke(); }
+    });
+    // reflet spéculaire
+    if (E.best && E.best.up === up) {
+      const cx = (E.best.P[0].x + E.best.P[2].x) / 2, cy = (E.best.P[0].y + E.best.P[2].y) / 2;
+      const O2 = project([0, 0, 0]), A2 = project([E.rmin, 0, 0]);
+      const rad = Math.max(8, 0.55 * Math.hypot(A2.x - O2.x, A2.y - O2.y));
+      const gr = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
+      gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(cx, cy, rad, 0, 2 * Math.PI); ctx.fill();
+    }
+  }
+  // Plan intra éclairé : diffus + reflet (qui dépend de la position sur le plan)
+  function drawPlane(h) {
+    const N = 16, d = eyeDist();
+    let np = rotate([0, 1, 0]);
+    if (np[2] > 0) np = [-np[0], -np[1], -np[2]]; // face tournée vers l'observateur
+    const dif = Math.max(0, np[0] * LIGHT[0] + np[1] * LIGHT[1] + np[2] * LIGHT[2]);
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+      const x0 = -h + 2 * h * i / N, x1 = -h + 2 * h * (i + 1) / N, z0 = -h + 2 * h * j / N, z1 = -h + 2 * h * (j + 1) / N;
+      const pv = rotate([(x0 + x1) / 2, 0, (z0 + z1) / 2]);
+      const Vd = norm3([-pv[0], -pv[1], -d - pv[2]]);
+      const Hh = norm3([LIGHT[0] + Vd[0], LIGHT[1] + Vd[1], LIGHT[2] + Vd[2]]);
+      const spec = Math.pow(Math.max(0, np[0] * Hh[0] + np[1] * Hh[1] + np[2] * Hh[2]), 60);
+      const P = [[x0, 0, z0], [x1, 0, z0], [x1, 0, z1], [x0, 0, z1]].map(project);
+      const r = Math.round(0 + 255 * 0.85 * spec), g = Math.round(128 + 127 * 0.85 * spec), b = Math.round(128 + 127 * 0.85 * spec);
+      ctx.beginPath(); ctx.moveTo(P[0].x, P[0].y);
+      for (let k = 1; k < 4; k++) ctx.lineTo(P[k].x, P[k].y);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(' + r + ',' + g + ',' + b + ',' + (0.10 + 0.07 * dif + 0.35 * spec).toFixed(3) + ')';
+      ctx.fill();
+    }
+    for (let k = 0; k <= N; k++) {
+      const t = -h + 2 * h * k / N;
+      line([t, 0, -h], [t, 0, h], 'rgba(0, 128, 128, 0.16)', 1);
+      line([-h, 0, t], [h, 0, t], 'rgba(0, 128, 128, 0.16)', 1);
+    }
+  }
+  // Intersection de l'ellipsoïde et du plan intra : cercle de rayon 2 sigma
+  function drawSection(r) {
+    ctx.beginPath(); ctx.strokeStyle = 'rgba(0, 110, 110, 0.9)'; ctx.lineWidth = 2;
+    for (let k = 0; k <= 120; k++) {
+      const t = 2 * Math.PI * k / 120, P = project([r * Math.cos(t), 0, r * Math.sin(t)]);
+      if (k === 0) ctx.moveTo(P.x, P.y); else ctx.lineTo(P.x, P.y);
+    }
+    ctx.stroke();
+  }
+  function drawCloud(up) {
+    if (!state.T.length) return;
+    ctx.fillStyle = 'rgba(70, 90, 78, 0.30)';
+    const r = state.T.length > 1500 ? 1.6 : 2.4;
+    state.T.forEach(function (t) {
+      if ((t.z1 > 0) !== up) return;
+      const P = project(world(t.z1, t.w1, t.w2)); ctx.beginPath(); ctx.arc(P.x, P.y, r, 0, 2 * Math.PI); ctx.fill();
+    });
+  }
+
   function ellipse(axisA, axisB, ra, rb, color) {
     ctx.beginPath();
     ctx.setLineDash([5, 4]);
@@ -418,20 +524,20 @@
     const COL_E = '#da9132', COL_I = '#008080', COL_Y = '#000000', COL_AX = '#5b6b60', COL_U = '#800080', COL_EPS = '#cd5c5c', COL_B = '#8a6d3b';
     const V = state.vis;
 
-    // Plan intra (z1 = 0)
-    if (V.plane) {
-      const h = R * 0.95;
-      const corners = [[-h, 0, -h], [h, 0, -h], [h, 0, h], [-h, 0, h]].map(project);
-      ctx.beginPath();
-      corners.forEach(function (P, k) { if (k === 0) ctx.moveTo(P.x, P.y); else ctx.lineTo(P.x, P.y); });
-      ctx.closePath();
-      ctx.fillStyle = 'rgba(0, 128, 128, 0.07)'; ctx.fill();
-      const n = 8;
-      for (let k = -n; k <= n; k++) {
-        const s = h * k / n;
-        line([s, 0, -h], [s, 0, h], 'rgba(0, 128, 128, 0.16)', 1);
-        line([-h, 0, s], [h, 0, s], 'rgba(0, 128, 128, 0.16)', 1);
-      }
+    // Couches : moitié éloignée (de l'autre côté du plan intra), plan, moitié proche
+    const eyeUp = -Math.sin(state.pitch) > 0;   // l'observateur est-il du côté z1 > 0 du plan ?
+    const E = V.ell && state.sig2 > 0 ? ellipsoidQuads(2 * Math.sqrt(state.sig2), 2 * Math.sqrt(lam), 2 * Math.sqrt(state.sig2)) : null;
+    ctx.globalAlpha = V.plane ? 0.65 : 1;     // vue à travers le plan : atténuée
+    if (E) drawEllQuads(E, !eyeUp);
+    if (V.cloud) drawCloud(!eyeUp);
+    ctx.globalAlpha = 1;
+    if (V.plane) drawPlane(R * 0.95);
+    if (E) drawSection(2 * Math.sqrt(state.sig2));
+    if (E) drawEllQuads(E, eyeUp);
+    if (V.cloud) drawCloud(eyeUp);
+    if (V.ell && state.sig2 === 0 && lam > 0) {   // sigma2 = 0 : l'ellipsoïde se réduit au segment ±2 racine(lambda) sur z1
+      const zz = 2 * Math.sqrt(lam);
+      line([0, -zz, 0], [0, zz, 0], 'rgba(70, 90, 78, 0.55)', 7);
     }
 
     // Axes
@@ -463,21 +569,7 @@
       });
     }
 
-    // Ellipses théoriques (2 écarts-types)
-    if (V.ell) {
-      const rz = 2 * Math.sqrt(lam), rw = 2 * Math.sqrt(state.sig2);
-      ellipse([0, 1, 0], [1, 0, 0], rz, rw, 'rgba(91,107,96,0.7)');
-      ellipse([0, 1, 0], [0, 0, 1], rz, rw, 'rgba(91,107,96,0.7)');
-      ellipse([1, 0, 0], [0, 0, 1], rw, rw, 'rgba(91,107,96,0.7)');
-    }
 
-    // Nuage des tirages
-    if (V.cloud && state.T.length) {
-      const pts = state.T.map(function (t) { return project(world(t.z1, t.w1, t.w2)); });
-      ctx.fillStyle = 'rgba(70, 90, 78, 0.30)';
-      const r = state.T.length > 1500 ? 1.6 : 2.4;
-      pts.forEach(function (P) { ctx.beginPath(); ctx.arc(P.x, P.y, r, 0, 2 * Math.PI); ctx.fill(); });
-    }
 
     // Vecteurs du jeu courant
     const O = [0, 0, 0];
@@ -515,12 +607,12 @@
     if (tr && V.u) arrow(O, U, COL_U, 2.6);
     if (tr && V.eps) arrow(U, Y, COL_EPS, 2.6, [7, 4]);
     if (V.proj) {
-      if (plen(O, PE) > 25) label([PE[0], PE[1] / 2, PE[2]], 'effet serre', '', COL_E, 10, 0);
-      if (plen(O, PI) > 25) label(PI, 'résidus', '', COL_I, 8, 14);
+      if (V.labels && plen(O, PE) > 25) label([PE[0], PE[1] / 2, PE[2]], 'effet serre', '', COL_E, 10, 0);
+      if (V.labels && plen(O, PI) > 25) label(PI, 'résidus', '', COL_I, 8, 14);
     }
-    if (tr && V.u && plen(O, U) > 20) label([U[0], U[1] * 0.75, U[2]], 'u − ū1', '', COL_U, -70, 0);
-    if (tr && V.eps && plen(U, Y) > 20) label([(U[0] + Y[0]) / 2, (U[1] + Y[1]) / 2, (U[2] + Y[2]) / 2], 'ε − ε̄1', '', COL_EPS, 8, 0);
-    if (V.y && plen(O, Y) > 15) label(Y, 'y − ȳ1', '', COL_Y, 8, -6);
+    if (V.labels && tr && V.u && plen(O, U) > 20) label([U[0], U[1] * 0.75, U[2]], 'u − ū1', '', COL_U, -70, 0);
+    if (V.labels && tr && V.eps && plen(U, Y) > 20) label([(U[0] + Y[0]) / 2, (U[1] + Y[1]) / 2, (U[2] + Y[2]) / 2], 'ε − ε̄1', '', COL_EPS, 8, 0);
+    if (V.labels && V.y && plen(O, Y) > 15) label(Y, 'y − ȳ1', '', COL_Y, 8, -6);
     ctx.beginPath(); const P0 = project(O); ctx.fillStyle = '#143c1e'; ctx.arc(P0.x, P0.y, 3.5, 0, 2 * Math.PI); ctx.fill();
 
     // Encart
@@ -834,6 +926,7 @@
     s.addEventListener('input', function () { state.y[i] = parseFloat(s.value); state.truth = null; updatePanels(); });
   });
   $('stau').addEventListener('input', function () { state.tau2 = parseFloat($('stau').value); state.T = []; updatePanels(); });
+  $('sig0').addEventListener('click', function () { $('ssig').value = '0'; state.sig2 = 0; state.T = []; updatePanels(); });
   $('tau0').addEventListener('click', function () { $('stau').value = '0'; state.tau2 = 0; state.T = []; updatePanels(); });
   $('ssig').addEventListener('input', function () { state.sig2 = parseFloat($('ssig').value); state.T = []; updatePanels(); });
   $('draw1').addEventListener('click', function () { addDraws(1, true); });
@@ -854,10 +947,11 @@
     { key: 'plane', label: 'plan intra' },
     { key: 'coordA', label: 'coordonnées w<sub>1</sub>, w<sub>2</sub> des résidus', col: '#008080' },
     { key: 'axesB', label: 'anciens axes y<sub>11</sub>, y<sub>12</sub>, y<sub>21</sub>, y<sub>22</sub> (projetés)', col: '#8a6d3b', note: 'orthogonaux dans ℝ⁴ ; la projection les écarte de 109°' },
+    { key: 'labels', label: 'étiquettes des vecteurs' },
     { key: 'right', label: 'angles droits' },
     { sep: true }, { grp: 'Tirages' },
     { key: 'cloud', label: 'nuage des tirages', col: 'rgba(70,90,78,0.6)' },
-    { key: 'ell', label: 'ellipses théoriques (2 écarts-types)', col: '#5b6b60' }
+    { key: 'ell', label: 'ellipsoïde théorique (2 écarts-types)', col: '#9fb0a5' }
   ];
   const menu = $('ctxMenu');
   function renderMenu() {
