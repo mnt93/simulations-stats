@@ -127,18 +127,33 @@
     <div class="card">
       <div class="toolbar">
         <button id="view3d">Vue 3D</button>
-        <button id="viewSide">De profil (plan intra par la tranche)</button>
-        <button id="viewTop">Vue de dessus (plan intra)</button>
+        <button id="viewSide" title="Axe z1 vertical, plan intra vu par la tranche">De profil</button>
+        <button id="viewTop" title="Regard le long de z1 : on voit le plan intra">De dessus</button>
+        <span style="width:6px"></span>
+        <button id="zoomIn" title="Zoomer">＋</button>
+        <button id="zoomOut" title="Dézoomer">−</button>
+        <button id="modeBtn" title="Glisser la souris : tourner ou déplacer l'image">Glisser : rotation</button>
+        <button id="recenter" title="Remettre le zoom et la position par défaut">Recentrer</button>
         <span style="flex:1"></span>
         <button id="btnMenu">Affichage ▾</button>
-        <button id="rotate">Rotation : arrêt</button>
+        <button id="rotate" title="Rotation automatique">Rotation : arrêt</button>
       </div>
       <div class="canvas-wrap">
         <canvas id="scene"></canvas>
         <div class="overlay" id="overlay"></div>
       </div>
 
-      <p class="hint">Glisser : rotation · Molette : zoom · <b>Clic droit</b> (ou bouton « Affichage ») : éléments affichés · Axes gradués en cm.</p>
+      <p class="hint">Glisser : rotation ou déplacement (bouton « Glisser », ou touche Maj enfoncée) · Molette ou ＋/− : zoom · <b>Clic droit</b> (ou bouton « Affichage ») : éléments affichés · Axes gradués en cm.</p>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="toolbar" style="margin-bottom:4px">
+        <h2 style="margin:0">Les serres en images (comme la diapo 57)</h2>
+        <span style="flex:1"></span>
+        <button id="draw1c" class="primary">Tirer 1 jeu</button>
+      </div>
+      <div style="position:relative; height:370px"><canvas id="img" style="width:100%;height:100%;display:block"></canvas></div>
+      <p class="hint" id="imgLegend" style="text-align:left"></p>
     </div>
 
     <div class="card" style="margin-top:14px">
@@ -191,7 +206,7 @@
       <div class="card">
         <h2>Population et tirages</h2>
         <div class="sliders">
-          <div class="slider-row"><div class="top"><span>Variance entre serres τ²</span><span class="val c-entre" id="vtau"></span></div><input type="range" id="stau" min="0" max="20" step="0.5"></div>
+          <div class="slider-row"><div class="top"><span>Variance entre serres τ² <button id="tau0" style="padding:1px 7px;font-size:0.72rem;margin-left:4px">τ² = 0</button></span><span class="val c-entre" id="vtau"></span></div><input type="range" id="stau" min="0" max="20" step="0.5"></div>
           <div class="slider-row"><div class="top"><span>Variance intra-serre σ²</span><span class="val c-intra" id="vsig"></span></div><input type="range" id="ssig" min="0.5" max="20" step="0.5"></div>
         </div>
         <p class="note">μ = 20 cm (sa valeur ne change rien à la figure : elle ne porte que sur z<sub>0</sub>). Changer τ² ou σ² efface le nuage.</p>
@@ -280,7 +295,7 @@
     y: [15.0, 19.0, 21.0, 25.0],
     tau2: 4, sig2: 9,
     T: [],                 // tirages : {z1, w1, w2, y:[...]}
-    yaw: 0.65, pitch: 0.32, zoom: 1,
+    yaw: 0.65, pitch: 0.32, zoom: 1, panX: 0, panY: 0, panMode: false,
     tYaw: 0.65, tPitch: 0.32,
     spin: 0,
     truth: null,           // {u:[u1,u2], eps:[4]} du dernier tirage
@@ -317,7 +332,7 @@
     const d = 7 * R;
     const f = d / (d + z2);
     const s = state.zoom * Math.min(W, H) / (2.5 * R);
-    return { x: W / 2 + s * x1 * f, y: H / 2 - s * y2 * f, depth: z2 };
+    return { x: W / 2 + state.panX + s * x1 * f, y: H / 2 + state.panY - s * y2 * f, depth: z2 };
   }
 
   function line(a, b, color, width, dash) {
@@ -537,6 +552,7 @@
     updateTruth(c);
     updateStats();
     draw();
+    drawImg();
     drawEst();
   }
 
@@ -596,6 +612,108 @@
     $('sLm').textContent = fr(mean(est.map(function (e) { return e.lm; })), 2);
     const n0 = est.filter(function (e) { return e.tr === 0; }).length;
     $('sT0').textContent = n ? fr(100 * n0 / n, 0) + ' %' : '—';
+  }
+
+  // ---------- Les serres en images (diapo 57) ----------
+  const icv = $('img'), ictx = icv.getContext('2d');
+  function drawImg() {
+    const r = icv.getBoundingClientRect();
+    const w = r.width, h = r.height, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (!w) return;
+    icv.width = Math.round(w * dpr); icv.height = Math.round(h * dpr);
+    const g = ictx; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+    const F = '-apple-system, Segoe UI, Roboto, Arial, sans-serif';
+    const tr = state.truth, y = state.y;
+    const sdTot = Math.sqrt(state.tau2 + state.sig2), st = Math.sqrt(state.tau2), ss = Math.sqrt(state.sig2);
+    let lo = MU - 3.6 * sdTot, hi = MU + 3.6 * sdTot;
+    y.forEach(function (v) { lo = Math.min(lo, v - 1); hi = Math.max(hi, v + 1); });
+    const padL = 64, padR = 20;
+    const X = function (v) { return padL + (v - lo) / (hi - lo) * (w - padL - padR); };
+    const yTop = 78, rows = [168, 278], axisY = h - 26;
+    const ybar = (y[0] + y[1] + y[2] + y[3]) / 4, yb = [(y[0] + y[1]) / 2, (y[2] + y[3]) / 2];
+    function gauss(cx, sd, base, amp, col, lw) {
+      if (sd <= 0) return;
+      g.beginPath(); g.strokeStyle = col; g.lineWidth = lw;
+      for (let k = 0; k <= 160; k++) {
+        const v = cx - 4 * sd + 8 * sd * k / 160;
+        const px = X(v), py = base - amp * Math.exp(-Math.pow((v - cx) / sd, 2) / 2);
+        if (k === 0) g.moveTo(px, py); else g.lineTo(px, py);
+      }
+      g.stroke();
+    }
+    function hline(py) { g.strokeStyle = '#cfd9cb'; g.lineWidth = 1; g.beginPath(); g.moveTo(padL - 8, py); g.lineTo(w - padR, py); g.stroke(); }
+    function dot(v, py, rad, col) { g.beginPath(); g.fillStyle = col; g.arc(X(v), py, rad, 0, 2 * Math.PI); g.fill(); }
+    function square(v, py, col) { g.fillStyle = col; g.fillRect(X(v) - 4, py - 4, 8, 8); }
+    function diamond(v, py) { const x = X(v); g.fillStyle = '#000'; g.beginPath(); g.moveTo(x, py - 6); g.lineTo(x + 5, py); g.lineTo(x, py + 6); g.lineTo(x - 5, py); g.closePath(); g.fill(); }
+    function stext(main, sub, x, py, col, above) {
+      g.fillStyle = col; g.textBaseline = above ? 'bottom' : 'top';
+      g.font = '600 12px ' + F; const w1 = g.measureText(main).width;
+      g.font = '600 9px ' + F; const w2 = g.measureText(sub).width;
+      const x0 = x - (w1 + w2 + 1) / 2;
+      g.textAlign = 'left'; g.font = '600 12px ' + F; g.fillText(main, x0, py);
+      g.font = '600 9px ' + F; g.fillText(sub, x0 + w1 + 1, py + (above ? 3 : 6));
+    }
+    function harrow(a, b, py, col, txt, above, sub) {
+      const xa = X(a), xb = X(b); if (Math.abs(xb - xa) < 3) return;
+      const d = xb > xa ? 1 : -1;
+      g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(xa, py); g.lineTo(xb - d * 6, py); g.stroke();
+      g.beginPath(); g.moveTo(xb, py); g.lineTo(xb - d * 8, py - 4); g.lineTo(xb - d * 8, py + 4); g.closePath(); g.fill();
+      stext(txt, sub || '', (xa + xb) / 2, above ? py - 3 : py + 3, col, above);
+    }
+    function vdash(v, y1, y2, col) { g.strokeStyle = col; g.lineWidth = 1.2; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(X(v), y1); g.lineTo(X(v), y2); g.stroke(); g.setLineDash([]); }
+    // axe des y (cm)
+    g.strokeStyle = '#5b6b60'; g.lineWidth = 1; g.beginPath(); g.moveTo(padL, axisY); g.lineTo(w - padR, axisY); g.stroke();
+    g.fillStyle = '#5b6b60'; g.font = '11px ' + F; g.textAlign = 'center'; g.textBaseline = 'top';
+    const stp = (hi - lo) > 40 ? 10 : 5;
+    for (let v = Math.ceil(lo / stp) * stp; v <= hi; v += stp) { g.beginPath(); g.moveTo(X(v), axisY); g.lineTo(X(v), axisY + 4); g.stroke(); g.fillText(String(v), X(v), axisY + 6); }
+    g.textAlign = 'left'; g.fillText('y (cm)', w - padR - 30, axisY - 16);
+    // ligne du haut : population des serres
+    hline(yTop);
+    g.font = '11px ' + F; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillStyle = '#143c1e';
+    g.fillText('serres', padL - 12, yTop - 6);
+    rows.forEach(function (py, j) { hline(py); g.fillStyle = '#143c1e'; g.textAlign = 'right'; g.fillText('serre ' + (j + 1), padL - 12, py - 6); });
+    if (tr) {
+      const mu = MU, mj = [MU + tr.u[0], MU + tr.u[1]], mub = MU + (tr.u[0] + tr.u[1]) / 2;
+      gauss(mu, st, yTop, 52, '#143c1e', 2);
+      g.font = '12px ' + F; g.textAlign = 'left'; g.textBaseline = 'bottom'; g.fillStyle = '#143c1e';
+      g.fillText('serres : 𝒩(μ ; τ²)', X(mu + 1.6 * Math.max(st, 0.5)), yTop - 34);
+      g.strokeStyle = '#cd5c5c'; g.lineWidth = 2; g.beginPath(); g.moveTo(X(mu), yTop + 4); g.lineTo(X(mu), yTop - 60); g.stroke();
+      g.fillStyle = '#cd5c5c'; g.textAlign = 'center'; g.font = '600 13px ' + F; g.fillText('μ', X(mu), yTop - 62);
+      // repères μ + ū et ȳ
+      g.lineWidth = 2;
+      g.strokeStyle = '#da9132'; g.beginPath(); g.moveTo(X(mub), yTop + 3); g.lineTo(X(mub), yTop + 12); g.stroke();
+      g.strokeStyle = '#000'; g.beginPath(); g.moveTo(X(ybar), yTop + 3); g.lineTo(X(ybar), yTop + 12); g.stroke();
+      g.font = '11px ' + F; g.textBaseline = 'top';
+      const uLeft = mub <= ybar;
+      g.fillStyle = '#da9132'; g.textAlign = uLeft ? 'right' : 'left'; g.fillText('μ+ū', X(mub) + (uLeft ? -3 : 3), yTop + 12);
+      g.fillStyle = '#000'; g.textAlign = uLeft ? 'left' : 'right'; g.fillText('ȳ', X(ybar) + (uLeft ? 3 : -3), yTop + 12);
+      rows.forEach(function (py, j) {
+        vdash(mj[j], py, yTop, '#da9132');
+        gauss(mj[j], ss, py, 34, '#a9b3ac', 1.4);
+      });
+      mj.forEach(function (m) { dot(m, yTop, 5, '#da9132'); });
+    } else {
+      g.font = '12px ' + F; g.fillStyle = '#5b6b60'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('μ, u et ε inconnus (données saisies à la main) : seuls les plants, les moyennes par serre et ȳ sont tracés.', (padL + w - padR) / 2, yTop - 26);
+      g.strokeStyle = '#000'; g.lineWidth = 2; g.beginPath(); g.moveTo(X(ybar), yTop - 8); g.lineTo(X(ybar), yTop + 8); g.stroke();
+      g.fillStyle = '#000'; g.textBaseline = 'top'; g.fillText('ȳ', X(ybar) + 8, yTop + 6);
+    }
+    rows.forEach(function (py, j) {
+      const pl = [y[2 * j], y[2 * j + 1]];
+      pl.forEach(function (v) { dot(v, py - 8, 4.5, '#008080'); });
+      if (tr) {
+        const m = MU + tr.u[j];
+        square(m, py, '#da9132');
+        harrow(MU, m, py - 30, '#800080', 'u', true, String(j + 1));
+        harrow(m, pl[0], py + 12, '#008080', 'ε', false, (j + 1) + '1');
+        harrow(m, yb[j], py + 34, '#000', 'ε̄', false, String(j + 1));
+      }
+      diamond(yb[j], py);
+    });
+    $('imgLegend').innerHTML = tr
+      ? '<span style="color:#cd5c5c">μ</span> : population ; <span class="c-entre">carrés</span> : μ + u<sub>j</sub> ; <span class="c-intra">points</span> : plants ; losanges : ȳ<sub>j</sub> = μ + u<sub>j</sub> + ε̄<sub>j</sub> ; flèches : <span class="c-u">u<sub>j</sub></span>, ε̄<sub>j</sub>, <span class="c-intra">ε<sub>j1</sub></span>. Courbe du haut : loi des serres 𝒩(μ ; τ²) ; courbes grises : loi des plants dans chaque serre 𝒩(μ + u<sub>j</sub> ; σ²).'
+      : 'Cliquer « Tirer 1 jeu » pour voir μ, les u<sub>j</sub> et les ε<sub>ij</sub>.';
   }
 
   // ---------- Graphique des estimations ----------
@@ -716,10 +834,12 @@
     s.addEventListener('input', function () { state.y[i] = parseFloat(s.value); state.truth = null; updatePanels(); });
   });
   $('stau').addEventListener('input', function () { state.tau2 = parseFloat($('stau').value); state.T = []; updatePanels(); });
+  $('tau0').addEventListener('click', function () { $('stau').value = '0'; state.tau2 = 0; state.T = []; updatePanels(); });
   $('ssig').addEventListener('input', function () { state.sig2 = parseFloat($('ssig').value); state.T = []; updatePanels(); });
   $('draw1').addEventListener('click', function () { addDraws(1, true); });
   $('draw100').addEventListener('click', function () { addDraws(100, false); });
   $('draw1b').addEventListener('click', function () { addDraws(1, true); });
+  $('draw1c').addEventListener('click', function () { addDraws(1, true); });
   $('draw100b').addEventListener('click', function () { addDraws(100, false); });
   $('draw1000').addEventListener('click', function () { addDraws(1000, false); });
   $('clear').addEventListener('click', function () { state.T = []; updatePanels(); });
@@ -786,10 +906,25 @@
     $('rotate').textContent = state.spin ? 'Rotation : en marche' : 'Rotation : arrêt';
   });
 
+  function setZoom(z) { state.zoom = Math.max(0.3, Math.min(6, z)); draw(); }
+  $('zoomIn').addEventListener('click', function () { setZoom(state.zoom * 1.25); });
+  $('zoomOut').addEventListener('click', function () { setZoom(state.zoom / 1.25); });
+  $('recenter').addEventListener('click', function () { state.zoom = 1; state.panX = 0; state.panY = 0; draw(); });
+  $('modeBtn').addEventListener('click', function () {
+    state.panMode = !state.panMode;
+    $('modeBtn').textContent = state.panMode ? 'Glisser : déplacement' : 'Glisser : rotation';
+    $('modeBtn').classList.toggle('primary', state.panMode);
+    cv.style.cursor = state.panMode ? 'move' : '';
+  });
+
   let dragging = false, lx = 0, ly = 0;
-  cv.addEventListener('pointerdown', function (e) { if (e.button !== 0) return; dragging = true; lx = e.clientX; ly = e.clientY; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointerdown', function (e) { if (e.button !== 0 && e.button !== 1) return; e.preventDefault(); dragging = true; lx = e.clientX; ly = e.clientY; cv.setPointerCapture(e.pointerId); });
   cv.addEventListener('pointermove', function (e) {
     if (!dragging) return;
+    if (state.panMode || e.shiftKey || (e.buttons & 4)) {
+      state.panX += e.clientX - lx; state.panY += e.clientY - ly;
+      lx = e.clientX; ly = e.clientY; draw(); return;
+    }
     state.tYaw += (e.clientX - lx) * 0.008;
     state.tPitch = Math.max(-Math.PI / 2 + 0.001, Math.min(Math.PI / 2 - 0.001, state.tPitch + (e.clientY - ly) * 0.008));
     state.yaw = state.tYaw; state.pitch = state.tPitch;
@@ -798,7 +933,7 @@
   cv.addEventListener('pointerup', function () { dragging = false; });
   cv.addEventListener('wheel', function (e) {
     e.preventDefault();
-    state.zoom = Math.max(0.4, Math.min(4, state.zoom * Math.exp(-e.deltaY * 0.001)));
+    state.zoom = Math.max(0.3, Math.min(6, state.zoom * Math.exp(-e.deltaY * 0.001)));
     draw();
   }, { passive: false });
 
@@ -815,7 +950,7 @@
     requestAnimationFrame(loop);
   }
 
-  window.addEventListener('resize', function () { resize(); drawEst(); });
+  window.addEventListener('resize', function () { resize(); drawImg(); drawEst(); });
   $('stau').value = String(state.tau2);
   $('ssig').value = String(state.sig2);
   resize();
