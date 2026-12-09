@@ -13,9 +13,10 @@
       --muted: #5b6b60;
       --primary: #228b22;
       --primary-hover: #1c741c;
-      --err-green: #228b22;
-      --ml-orange: #da9132;
-      --res-red: #cd5c5c;
+      --err: #cd5c5c;
+      --ml: #2f6fbf;
+      --reml: #228b22;
+      --res: #008080;
       --accent-soft: #e9f7e9;
     }
 
@@ -364,15 +365,15 @@
     }
 
     .var-card.v0 {
-      border-top: 3px solid var(--err-green);
+      border-top: 3px solid var(--err);
     }
 
     .var-card.vml {
-      border-top: 3px solid var(--ml-orange);
+      border-top: 3px solid var(--ml);
     }
 
     .var-card.vreml {
-      border-top: 3px solid var(--res-red);
+      border-top: 3px solid var(--reml);
     }
 
     .stat-title {
@@ -435,12 +436,12 @@
     }
 
     .err-text {
-      color: var(--err-green);
+      color: var(--err);
       font-weight: 600;
     }
 
     .res-text {
-      color: var(--res-red);
+      color: var(--res);
       font-weight: 600;
     }
 
@@ -531,11 +532,11 @@
 
         <label class="checkbox-label">
           <input type="checkbox" id="toggleErrorLabels" checked />
-          <span>Valeurs des erreurs ε<sub>i</sub> (vert)</span>
+          <span>Valeurs des erreurs ε<sub>i</sub> (rouge)</span>
         </label>
         <label class="checkbox-label">
           <input type="checkbox" id="toggleResidualLabels" checked />
-          <span>Valeurs des résidus e<sub>i</sub> (rouge)</span>
+          <span>Valeurs des résidus e<sub>i</sub> (turquoise)</span>
         </label>
       </div>
 
@@ -550,7 +551,7 @@
       <!-- Graphique de gauche : Tirage N(0,1), droite de régression, erreurs & résidus + encart barres -->
       <div class="canvas-card">
         <div class="card-header-row">
-          <span class="card-title">Tirage courant : erreurs ε<sub>i</sub> (vert) et résidus e<sub>i</sub> (rouge)</span>
+          <span class="card-title">Tirage courant : erreurs ε<sub>i</sub> (rouge) et résidus e<sub>i</sub> (turquoise)</span>
           <span style="font-size:0.76rem; color:var(--muted);">Clic droit : choisir n · Glisser un point : modifier y<sub>i</sub> (tirage alors exclu des moyennes)</span>
         </div>
         <div class="canvas-wrapper" id="leftWrapper">
@@ -558,10 +559,10 @@
           <div class="tooltip" id="leftTooltip"></div>
         </div>
         <div class="legend">
-          <span class="legend-item"><span class="swatch-dot" style="background:#2f6fbf;"></span><span>Observation (x<sub>i</sub>, y<sub>i</sub>)</span></span>
-          <span class="legend-item"><span class="swatch" style="background:#008080;"></span><span>Droite des moindres carrés ŷ = b<sub>0</sub> + b<sub>1</sub>x</span></span>
-          <span class="legend-item"><span class="swatch" style="background:#228b22;"></span><span>Erreur ε<sub>i</sub> = écart à la vraie droite y = 0</span></span>
-          <span class="legend-item"><span class="swatch" style="background:#cd5c5c;"></span><span>Résidu e<sub>i</sub> = y<sub>i</sub> − ŷ<sub>i</sub> (écart à la droite estimée)</span></span>
+          <span class="legend-item"><span class="swatch-dot" style="background:#000;"></span><span>Observation (x<sub>i</sub>, y<sub>i</sub>)</span></span>
+          <span class="legend-item"><span class="swatch" style="background:#228b22;"></span><span>Droite des moindres carrés ŷ = b<sub>0</sub> + b<sub>1</sub>x</span></span>
+          <span class="legend-item"><span class="swatch" style="background:#cd5c5c;"></span><span>Erreur ε<sub>i</sub> = écart à la vraie droite y = 0</span></span>
+          <span class="legend-item"><span class="swatch" style="background:#008080;"></span><span>Résidu e<sub>i</sub> = y<sub>i</sub> − ŷ<sub>i</sub> (écart à la droite estimée)</span></span>
         </div>
       </div>
 
@@ -1154,9 +1155,9 @@
         }
 
         const bars = [
-          { key: "var0", label: "β connus", val: curVar0, color: "#228b22", isNA: false },
-          { key: "varML", label: "ML", val: curVarML, color: "#da9132", isNA: false },
-          { key: "varREML", label: "REML", val: curVarREML, color: "#cd5c5c", isNA: stats.varREML === null }
+          { key: "var0", label: "β connus", val: curVar0, color: "#cd5c5c", isNA: false },
+          { key: "varML", label: "ML", val: curVarML, color: "#2f6fbf", isNA: false },
+          { key: "varREML", label: "REML", val: curVarREML, color: "#228b22", isNA: stats.varREML === null }
         ];
 
         const slotW = chartW / 3;
@@ -1233,9 +1234,9 @@
         }
         ctx.lineTo(bellBaseX, yToPx(yMax));
         ctx.closePath();
-        ctx.fillStyle = "rgba(47, 111, 191, 0.10)";
+        ctx.fillStyle = "rgba(20, 60, 30, 0.07)";
         ctx.fill();
-        ctx.strokeStyle = "rgba(47, 111, 191, 0.55)";
+        ctx.strokeStyle = "rgba(20, 60, 30, 0.55)";
         ctx.lineWidth = 1.5;
         ctx.stroke();
 
@@ -1327,12 +1328,12 @@
         ctx.beginPath();
         ctx.moveTo(xToPx(regX1), yToPx(regY1));
         ctx.lineTo(xToPx(regX2), yToPx(regY2));
-        ctx.strokeStyle = "#008080";
+        ctx.strokeStyle = "#228b22";
         ctx.lineWidth = 2.6;
         ctx.stroke();
         ctx.restore();
 
-        // Erreurs (vert, décalées), résidus (rouge) et points
+        // Erreurs (rouge, décalées), résidus (turquoise) et points
         const showErrLabels = toggleErrorLabels.checked && numPoints <= 5;
         const showResLabels = toggleResidualLabels.checked && numPoints <= 5;
         const nTotal = stats.points.length;
@@ -1355,13 +1356,13 @@
           const yHatPy = yToPx(clampV(yHatAtCur));
 
           const isHovered = idx === hoveredIndex || idx === draggingIndex;
-          const errColor = "#228b22";
-          const resColor = "#cd5c5c";
+          const errColor = "#cd5c5c";
+          const resColor = "#008080";
 
           if (localT > 0.25) {
             const segAlpha = Math.min(1, (localT - 0.25) / 0.75);
 
-            // Segment vert (erreur vraie)
+            // Segment rouge (erreur vraie)
             const errEndPy = zeroPy + (curPy - zeroPy) * segAlpha;
             ctx.save();
             ctx.beginPath();
@@ -1383,7 +1384,7 @@
               ctx.setLineDash([2, 2]);
               ctx.moveTo(errPx, curPy);
               ctx.lineTo(curPx, curPy);
-              ctx.strokeStyle = "rgba(34, 139, 34, 0.65)";
+              ctx.strokeStyle = "rgba(205, 92, 92, 0.65)";
               ctx.lineWidth = 1.2;
               ctx.stroke();
               ctx.setLineDash([]);
@@ -1400,7 +1401,7 @@
             }
             ctx.restore();
 
-            // Segment rouge (résidu)
+            // Segment turquoise (résidu)
             const resEndPy = yHatPy + (curPy - yHatPy) * segAlpha;
             ctx.save();
             ctx.beginPath();
@@ -1433,7 +1434,7 @@
           ctx.save();
           ctx.beginPath();
           ctx.arc(curPx, curPy, isHovered ? 8 : 6.2, 0, Math.PI * 2);
-          ctx.fillStyle = isHovered ? "#245a9e" : "#2f6fbf";
+          ctx.fillStyle = isHovered ? "#555555" : "#000000";
           ctx.fill();
           ctx.lineWidth = 2;
           ctx.strokeStyle = "#ffffff";
@@ -1535,8 +1536,8 @@
             key: "var0",
             label: "β0, β1 connus",
             subLabel: "Σε² / n",
-            color: "#228b22",
-            fillRgba: "rgba(34, 139, 34, 0.30)",
+            color: "#cd5c5c",
+            fillRgba: "rgba(205, 92, 92, 0.32)",
             meanVal: means.meanVar0,
             prevMean: prevMeanVars.var0,
             expectedVal: 1.0,
@@ -1546,8 +1547,8 @@
             key: "varML",
             label: "ML",
             subLabel: "SCR / n",
-            color: "#da9132",
-            fillRgba: "rgba(218, 145, 50, 0.38)",
+            color: "#2f6fbf",
+            fillRgba: "rgba(47, 111, 191, 0.32)",
             meanVal: means.meanVarML,
             prevMean: prevMeanVars.varML,
             expectedVal: (numPoints - 2) / numPoints,
@@ -1557,8 +1558,8 @@
             key: "varREML",
             label: "REML",
             subLabel: "SCR / (n − 2)",
-            color: "#cd5c5c",
-            fillRgba: "rgba(205, 92, 92, 0.32)",
+            color: "#228b22",
+            fillRgba: "rgba(34, 139, 34, 0.30)",
             meanVal: means.meanVarREML,
             prevMean: prevMeanVars.varREML,
             expectedVal: numPoints > 2 ? 1.0 : null,
