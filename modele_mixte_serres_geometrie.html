@@ -801,15 +801,15 @@
       pl.forEach(function (v) { dot(v, py - 8, 4.5, '#000'); });
       if (tr) {
         const m = MU + tr.u[j];
-        square(m, py, '#e2a95f');
+        ring(m, py, 4.5, '#e2a95f');
         harrow(MU, m, py - 30, '#e2a95f', 'u', true, String(j + 1), [5, 3]);
         harrow(m, pl[0], py + 12, '#52a9a9', 'ε', false, (j + 1) + '1', [5, 3]);
         harrow(m, yb[j], py + 34, '#52a9a9', 'ε̄', false, String(j + 1), [5, 3]);
       }
-      diamond(yb[j], py);
+      dot(yb[j], py, 5.5, '#da9132');
     });
     $('imgLegend').innerHTML = tr
-      ? '<span style="color:#728a78;font-weight:700">μ</span> (tireté) : population ; <span class="c-u">carrés creux</span> : μ + u<sub>j</sub> (inconnu) ; <b>points</b> : plants ; <span class="c-entre">losanges</span> : ȳ<sub>j</sub> = μ + u<sub>j</sub> + ε̄<sub>j</sub> (observé) ; flèches tiretées (inconnues) : <span class="c-u">u<sub>j</sub></span>, <span class="c-eps">ε̄<sub>j</sub></span>, <span class="c-eps">ε<sub>j1</sub></span>. Courbe du haut : loi des serres 𝒩(μ ; τ²) ; courbes grises : loi des plants dans chaque serre 𝒩(μ + u<sub>j</sub> ; σ²).'
+      ? '<span style="color:#728a78;font-weight:700">μ</span> (tireté) : population ; <span class="c-u">cercles creux</span> : μ + u<sub>j</sub> (inconnu) ; <b>points</b> : plants ; <span class="c-entre">cercles pleins</span> : ȳ<sub>j</sub> = μ + u<sub>j</sub> + ε̄<sub>j</sub> (observé) ; flèches tiretées (inconnues) : <span class="c-u">u<sub>j</sub></span>, <span class="c-eps">ε̄<sub>j</sub></span>, <span class="c-eps">ε<sub>j1</sub></span>. Courbe du haut : loi des serres 𝒩(μ ; τ²) ; courbes grises : loi des plants dans chaque serre 𝒩(μ + u<sub>j</sub> ; σ²).'
       : 'Cliquer « Tirer 1 jeu » pour voir μ, les u<sub>j</sub> et les ε<sub>ij</sub>.';
   }
 
