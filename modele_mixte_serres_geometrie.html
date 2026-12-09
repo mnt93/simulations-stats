@@ -293,14 +293,14 @@
 
   // ---------- État ----------
   const state = {
-    y: [15.0, 19.0, 21.0, 25.0],
+    y: [21.0, 25.0, 15.0, 19.0],
     tau2: 4, sig2: 9,
     T: [],                 // tirages : {z1, w1, w2, y:[...]}
-    yaw: 0.65, pitch: 0.32, zoom: 1, panX: 0, panY: 0, panMode: false,
-    tYaw: 0.65, tPitch: 0.32,
+    yaw: 0.65, pitch: -0.32, zoom: 1, panX: 0, panY: 0, panMode: false,
+    tYaw: 0.65, tPitch: -0.32,
     spin: 0,
     truth: null,           // {u:[u1,u2], eps:[4]} du dernier tirage
-    vis: { y: true, proj: true, coordA: true, u: true, eps: true, plane: true, axesB: false, right: true, cloud: true, ell: true, labels: true }
+    vis: { y: true, proj: true, coordA: true, u: true, eps: true, plane: true, axesB: false, right: true, cloud: true, ell: false, labels: true }
   };
 
   const $ = function (id) { return document.getElementById(id); };
@@ -382,6 +382,22 @@
 
   function plen(a, b) { const A = project(a), B = project(b); return Math.hypot(B.x - A.x, B.y - A.y); }
 
+  // Étiquette composée : [[texte, indice], ...]
+  function labelRich(p, parts, color, dx, dy) {
+    const P = project(p);
+    const x0 = P.x + (dx || 0), y = P.y + (dy || 0);
+    const FM = '600 15px -apple-system, Segoe UI, Roboto, Arial, sans-serif', FS = '600 11px -apple-system, Segoe UI, Roboto, Arial, sans-serif';
+    let w = 0;
+    parts.forEach(function (q) { ctx.font = FM; w += ctx.measureText(q[0]).width; if (q[1]) { ctx.font = FS; w += ctx.measureText(q[1]).width + 1; } });
+    ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(x0 - 3, y - 14, w + 8, 21);
+    ctx.fillStyle = color; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+    let x = x0;
+    parts.forEach(function (q) {
+      ctx.font = FM; ctx.fillText(q[0], x, y); x += ctx.measureText(q[0]).width;
+      if (q[1]) { ctx.font = FS; ctx.fillText(q[1], x + 1, y + 4); x += ctx.measureText(q[1]).width + 1; }
+    });
+  }
+
   function rightAngle(corner, dirA, dirB, size, color) {
     const na = Math.hypot(dirA[0], dirA[1], dirA[2]), nb = Math.hypot(dirB[0], dirB[1], dirB[2]);
     if (na < 1e-6 || nb < 1e-6) return;
@@ -424,7 +440,7 @@
         const k = 0.2 + 0.8 * dif;
         const q = { P: P, depth: (P[0].depth + P[1].depth + P[2].depth + P[3].depth) / 4, n: n, up: m[1] > 0,
           fill: 'rgba(' + Math.round(40 + 150 * k) + ',' + Math.round(75 + 150 * k) + ',' + Math.round(60 + 145 * k) + ',' +
-                (front ? 0.06 + 0.16 * (1 - dif) + 0.2 * rim : 0.04 + 0.05 * dif).toFixed(3) + ')' };
+                (front ? 0.09 + 0.21 * (1 - dif) + 0.25 * rim : 0.06 + 0.07 * dif).toFixed(3) + ')' };
         if (front) { const sp = n[0] * Hv[0] + n[1] * Hv[1] + n[2] * Hv[2]; if (sp > bestV) { bestV = sp; best = q; } }
         quads.push(q);
       }
@@ -607,10 +623,10 @@
     if (tr && V.u) arrow(O, U, COL_U, 2.8, [7, 4]);
     if (tr && V.eps) arrow(U, Y, COL_EPS, 2.8, [7, 4]);
     if (V.proj) {
-      if (V.labels && plen(O, PE) > 25) label(PE, 'effet serre', '', COL_E, 10, 4);
-      if (V.labels && plen(O, PI) > 25) label(PI, 'résidus', '', COL_I, 8, 14);
+      if (V.labels && plen(O, PE) > 25) labelRich(PE, [['ȳ', 'j'], [' − ȳ', '']], COL_E, -64, 4);
+      if (V.labels && plen(O, PI) > 25) labelRich(PI, [['e', 'ij']], COL_I, 8, 14);
     }
-    if (V.labels && tr && V.u && plen(O, U) > 20) label(U, 'u − ū1', '', COL_U, -62, 4);
+    if (V.labels && tr && V.u && plen(O, U) > 20) label(U, 'u − ū1', '', COL_U, 10, 4);
     if (V.labels && tr && V.eps && plen(U, Y) > 20) label([(U[0] + Y[0]) / 2, (U[1] + Y[1]) / 2, (U[2] + Y[2]) / 2], 'ε − ε̄1', '', COL_EPS, 8, 0);
     if (V.labels && V.y && plen(O, Y) > 15) label(Y, 'y − ȳ1', '', COL_Y, 8, -6);
     ctx.beginPath(); const P0 = project(O); ctx.fillStyle = '#143c1e'; ctx.arc(P0.x, P0.y, 3.5, 0, 2 * Math.PI); ctx.fill();
@@ -970,7 +986,7 @@
   const MENU = [
     { grp: 'Vecteurs du jeu courant' },
     { key: 'y', label: 'y − ȳ<b>1</b> (observations centrées)', col: '#000000' },
-    { key: 'proj', label: 'effet serre (entre) et résidus (intra)', col: '#da9132', col2: '#008080' },
+    { key: 'proj', label: 'ȳ<sub>j</sub> − ȳ (entre) et résidus e<sub>ij</sub> (intra)', col: '#da9132', col2: '#008080' },
     { key: 'u', label: 'u − ū<b>1</b> : effet serre vrai (tireté)', col: '#e2a95f', needTruth: true },
     { key: 'eps', label: 'ε − ε̄<b>1</b> : erreurs vraies (tireté)', col: '#52a9a9', needTruth: true },
     { sep: true }, { grp: 'Repères' },
@@ -1022,7 +1038,7 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
 
   function setView(yaw, pitch) { state.tYaw = yaw; state.tPitch = pitch; state.spin = 0; $('rotate').textContent = 'Rotation : arrêt'; }
-  $('view3d').addEventListener('click', function () { setView(0.65, 0.32); });
+  $('view3d').addEventListener('click', function () { setView(0.65, -0.32); });
   $('viewSide').addEventListener('click', function () { setView(0.65, 0); });
   $('viewTop').addEventListener('click', function () { setView(0, Math.PI / 2 - 0.001); });
   $('rotate').addEventListener('click', function () {
