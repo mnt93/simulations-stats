@@ -124,7 +124,7 @@
       <h1>Modèle mixte : les serres dans ℝ⁴ (2 serres × 2 plants)</h1>
       <p>Modèle : y<sub>ij</sub> = μ + u<sub>j</sub> + ε<sub>ij</sub>, avec u<sub>j</sub> ~ 𝒩(0 ; τ²) et ε<sub>ij</sub> ~ 𝒩(0 ; σ²) indépendants.
         On retire l'axe <b>1</b> (bloc moyenne, z<sub>0</sub> = 2ȳ) : il reste y − ȳ<b>1</b>, dans un espace de dimension 3
-        = 1 dimension <span class="c-entre">entre serres</span> (z<sub>1</sub>) + 2 dimensions <span class="c-intra">intra-serre</span> (w<sub>1</sub>, w<sub>2</sub>).</p>
+        = 1 dimension <span class="c-entre">inter-serres</span> (z<sub>1</sub>) + 2 dimensions <span class="c-intra">intra-serre</span> (w<sub>1</sub>, w<sub>2</sub>).</p>
     </div>
     <span class="badge" id="badgeLambda">λ = 2τ² + σ² = 17,0</span>
   </header>
@@ -198,7 +198,7 @@
         </div>
         <table style="margin-top:8px">
           <tr><th>coordonnée</th><th>formule</th><th>valeur</th><th>carré</th></tr>
-          <tr><td class="c-entre">z<sub>1</sub> (entre)</td><td>ȳ<sub>1</sub> − ȳ<sub>2</sub></td><td id="tz1"></td><td id="tz1c"></td></tr>
+          <tr><td class="c-entre">z<sub>1</sub> (inter)</td><td>ȳ<sub>1</sub> − ȳ<sub>2</sub></td><td id="tz1"></td><td id="tz1c"></td></tr>
           <tr><td class="c-intra">w<sub>1</sub> (intra serre 1)</td><td>(y<sub>11</sub> − y<sub>12</sub>)/√2</td><td id="tw1"></td><td id="tw1c"></td></tr>
           <tr><td class="c-intra">w<sub>2</sub> (intra serre 2)</td><td>(y<sub>21</sub> − y<sub>22</sub>)/√2</td><td id="tw2"></td><td id="tw2c"></td></tr>
         </table>
@@ -270,7 +270,7 @@
       <div class="card">
         <h2>À observer</h2>
         <ol class="observe">
-          <li><b>Pythagore</b> : ‖y − ȳ<b>1</b>‖² = <span class="c-entre">SC<sub>serre</sub></span> + <span class="c-intra">SC<sub>résidus</sub></span>, car l'axe entre et le plan intra sont orthogonaux.</li>
+          <li><b>Pythagore</b> : ‖y − ȳ<b>1</b>‖² = <span class="c-entre">SC<sub>serre</sub></span> + <span class="c-intra">SC<sub>résidus</sub></span>, car l'axe inter et le plan intra sont orthogonaux.</li>
           <li>Après « Tirer 1 jeu de données » : <span class="c-u">u − ū<b>1</b></span> est entièrement sur l'axe z<sub>1</sub> (u est constant dans chaque serre). Les <span class="c-intra">résidus</span> sont donc exactement la partie intra de <span class="c-eps">ε</span> : CM<sub>résidus</sub> estime σ². L'<span class="c-entre">effet serre</span> z<sub>1</sub> = (u<sub>1</sub> − u<sub>2</sub>) + (ε̄<sub>1</sub> − ε̄<sub>2</sub>) mélange u et ε : CM<sub>serre</sub> estime λ = 2τ² + σ², pas 2τ².</li>
           <li>Faire 1000 tirages : le nuage est <b>allongé le long de z<sub>1</sub></b> (variance λ = 2τ² + σ²) et <b>rond dans le plan intra</b> (variance σ²). Ses axes sont ceux de la nouvelle base : les coordonnées sont <b>non corrélées</b>, et, la loi étant normale dans son ensemble, <b>indépendantes</b>.</li>
           <li>Les axes de y<sub>11</sub> et y<sub>12</sub> sont orthogonaux, mais leur corrélation vaut τ²/(τ² + σ²) : <b>l'orthogonalité ne suffit pas</b>, il faut les bons axes.</li>
@@ -620,7 +620,7 @@
     }
     label([A, 0, 0], 'w', '1', COL_I, 6, 4);
     label([0, 0, A], 'w', '2', COL_I, 6, 4);
-    if (plen([0, 0, 0], [0, A, 0]) > 30) label([0, A, 0], 'z', '1  (entre)', COL_E, 8, 0);
+    if (plen([0, 0, 0], [0, A, 0]) > 30) label([0, A, 0], 'z', '1  (inter)', COL_E, 8, 0);
 
     // Anciens axes y11, y12, y21, y22 projetés (lecture B)
     if (V.axesB) {
@@ -732,7 +732,7 @@
       '<tr><td class="c-entre">z<sub>1</sub></td><td>' + fr(c.z1, 2) + '</td><td>=</td><td>' + fr(u[0] - u[1], 2) + '</td><td>+</td><td>' + fr(ez, 2) + '</td></tr>' +
       '<tr><td class="c-intra">w<sub>1</sub></td><td>' + fr(c.w1, 2) + '</td><td>=</td><td><b>0</b></td><td>+</td><td>' + fr(ew1, 2) + '</td></tr>' +
       '<tr><td class="c-intra">w<sub>2</sub></td><td>' + fr(c.w2, 2) + '</td><td>=</td><td><b>0</b></td><td>+</td><td>' + fr(ew2, 2) + '</td></tr></table>' +
-      '<p class="note">u ne contribue pas aux coordonnées intra : les résidus ne contiennent que l\'erreur ε. La coordonnée entre contient u <b>et</b> ε.</p>';
+      '<p class="note">u ne contribue pas aux coordonnées intra : les résidus ne contiennent que l\'erreur ε. La coordonnée inter contient u <b>et</b> ε.</p>';
   }
 
   function corr(a, b) {
@@ -1181,7 +1181,7 @@
   const MENU = [
     { grp: 'Vecteurs du jeu courant' },
     { key: 'y', label: 'y − ȳ<b>1</b> (observations centrées)', col: '#000000' },
-    { key: 'proj', label: 'ȳ<sub>j</sub> − ȳ (entre) et résidus e<sub>ij</sub> (intra)', col: '#da9132', col2: '#008080' },
+    { key: 'proj', label: 'ȳ<sub>j</sub> − ȳ (inter) et résidus e<sub>ij</sub> (intra)', col: '#da9132', col2: '#008080' },
     { key: 'u', label: 'u − ū<b>1</b> : effet serre vrai (tireté)', col: '#e2a95f', needTruth: true },
     { key: 'eps', label: 'ε − ε̄<b>1</b> : erreurs vraies (tireté)', col: '#52a9a9', needTruth: true },
     { sep: true }, { grp: 'Repères' },
