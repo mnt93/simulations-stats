@@ -156,7 +156,7 @@
 
     <div class="card" style="margin-top:14px">
       <div class="toolbar" style="margin-bottom:4px">
-        <h2 style="margin:0">Les serres en images (comme la diapo 57)</h2>
+        <h2 style="margin:0">Les serres en images (comme la diapo 58)</h2>
         <span style="flex:1"></span>
         <button id="draw1c" class="primary">Tirer 1 jeu</button>
       </div>
@@ -845,7 +845,7 @@
       '<div style="font-size:0.8rem;font-weight:700;margin:10px 0 2px">Nouvelle base (z<sub>0</sub>, z<sub>1</sub>, w<sub>1</sub>, w<sub>2</sub>)</div>' +
       '<div class="mats"><div><div class="cap">Théorique</div>' + matHTML(D, clsN) + '</div>' + obsN + '</div>';
     html += '<p class="note">Base d\'origine : diagonale τ² + σ² = ' + fr(t2 + s2, 2) + ' ; <span style="color:#a8691f;font-weight:700">même serre : τ² = ' + fr(t2, 2) + '</span> ; serres différentes : 0. ' +
-      'Nouvelle base : matrice diagonale, λ = 2τ² + σ² = ' + fr(lam, 2) + ' pour z<sub>0</sub> et z<sub>1</sub>, σ² = ' + fr(s2, 2) + ' pour w<sub>1</sub> et w<sub>2</sub> ; les covariances observées hors diagonale sont proches de 0 (diapo 66).</p>';
+      'Nouvelle base : matrice diagonale, λ = 2τ² + σ² = ' + fr(lam, 2) + ' pour z<sub>0</sub> et z<sub>1</sub>, σ² = ' + fr(s2, 2) + ' pour w<sub>1</sub> et w<sub>2</sub> ; les covariances observées hors diagonale sont proches de 0 (diapo 67).</p>';
     $('covBox').innerHTML = html;
   }
 
@@ -881,7 +881,7 @@
       (n ? '<br>μ = 20 est dans l\'intervalle pour <b style="color:#228b22">' + fr(100 * inR / n, 0) + ' %</b> (REML) et <b style="color:#2f6fbf">' + fr(100 * inM / n, 0) + ' %</b> (ML) des ' + n + ' tirages (attendu : 95 % et 60 %).' : '');
   }
 
-  // ---------- Les serres en images (diapo 57) ----------
+  // ---------- Les serres en images (diapo 58) ----------
   const icv = $('img'), ictx = icv.getContext('2d');
   function drawImg() {
     const r = icv.getBoundingClientRect();
