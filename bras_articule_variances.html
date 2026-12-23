@@ -78,6 +78,14 @@
         <line id="sI1" stroke="#da9132" stroke-width="7" stroke-linecap="round" opacity="0.55"/>
         <line id="sI2" stroke="#008080" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
       </g>
+      <g id="gMoy">
+        <line id="mD1" stroke="#143c1e" stroke-width="1" stroke-dasharray="2 3"/>
+        <line id="mD2" stroke="#143c1e" stroke-width="1" stroke-dasharray="2 3"/>
+        <polyline id="mRa" fill="none" stroke="#143c1e" stroke-width="1"/>
+        <line id="mSeg" stroke="#143c1e" stroke-width="4" stroke-linecap="round" opacity="0.35"/>
+        <circle id="cMoy" r="5" fill="#fff" stroke="#143c1e" stroke-width="2"/>
+        <text id="tMoy" font-size="13" fill="#143c1e" font-weight="600">ȳ1</text>
+      </g>
       <g id="gProj">
         <line id="pZ" stroke="#da9132" stroke-width="1.5" stroke-dasharray="5 4"/>
         <polyline id="ra" fill="none" stroke="#da9132" stroke-width="1.3"/>
@@ -101,13 +109,14 @@
     </div>
     <p class="muted">Glisser : tourner la vue en 3D. Maj + glisser, ou clic droit : déplacer. Molette ou pincement à deux doigts : zoom.</p>
     <label class="chk"><input type="checkbox" id="kProj" checked onchange="redraw()"> projection de Zu sur la direction inter</label>
+    <label class="chk"><input type="checkbox" id="kMoy" checked onchange="redraw()"> estimation de la moyenne ȳ1</label>
     <label class="chk"><input type="checkbox" id="kShadow" checked onchange="redraw()"> ombres sur les axes</label>
   </div>
 
   <div class="stack">
     <div class="card note">
       <h2>Ce que l'on mesure, ce que l'on cherche</h2>
-      <p><b>Mesuré</b> : le vecteur y, donc ses ombres complètes sur la strate inter et sur la strate intra, c'est-à-dire SC<sub>serre</sub> et SC<sub>rés</sub>. Elles ne dépendent pas de μ, qui n'a de part que sur la direction 1.</p>
+      <p><b>Mesuré</b> : le vecteur y, donc sa projection ȳ1 sur la direction 1 (l'estimation de la moyenne) et ses ombres complètes sur la strate inter et sur la strate intra, c'est-à-dire SC<sub>serre</sub> et SC<sub>rés</sub>. Elles ne dépendent pas de μ, qui n'a de part que sur la direction 1.</p>
       <p><b>Inconnus</b> : le point μ1 et le coude, donc le bras Zu et l'avant-bras ε, et la part de chacun dans l'ombre inter. La simulation les montre parce qu'elle les tire au sort ; dans une vraie expérience, on ne les voit pas.</p>
       <p><b>Cherché</b> : σ² et τ², les variances des deux bâtons (curseurs ci-dessous), à estimer à partir des seules ombres mesurées.</p>
     </div>
@@ -127,6 +136,7 @@
         <tr class="inc"><td>&nbsp;&nbsp;dont <span class="o">bras²</span> <span class="tagi">inconnu</span></td><td id="cA"></td><td id="mA"></td><td id="eA"></td></tr>
         <tr class="inc"><td>&nbsp;&nbsp;dont <span class="t">avant-bras²</span> <span class="tagi">inconnu</span></td><td id="cB"></td><td id="mB"></td><td id="eB"></td></tr>
         <tr class="inc"><td>&nbsp;&nbsp;dont terme croisé 2ab <span class="tagi">inconnu</span></td><td id="cX"></td><td id="mX"></td><td>0</td></tr>
+        <tr class="inc"><td>direction 1² = n(ȳ − μ)² <span class="tagi">inconnu</span></td><td id="cM"></td><td id="mM"></td><td id="eM"></td></tr>
       </table>
       <p class="muted" style="margin-top:8px">Chaque ombre au carré est la contribution d'une direction à SC<sub>rés</sub> (intra) ou à SC<sub>serre</sub> (inter) : sa moyenne est E(CM<sub>rés</sub>) = σ² ou E(CM<sub>serre</sub>) = mτ² + σ².</p>
       <p style="margin-top:10px">Méthode des moments : (moyenne inter² − moyenne intra²)/m = <span class="big" id="tHat">–</span> <span class="muted">(τ² = <span id="tTrue"></span>)</span></p>
@@ -136,6 +146,7 @@
       <p><b>Sur la strate intra</b>, seul l'avant-bras laisse une ombre : le bras est couché dans le plan 𝒞(Z), qui est orthogonal à cette strate. La moyenne de intra² tend vers σ².</p>
       <p><b>Sur l'axe inter</b>, les deux ombres se suivent : sur un tirage, elles s'ajoutent ou se retranchent. Mais le terme croisé 2ab est en moyenne nul, car les deux orientations sont indépendantes : <b>en moyenne, les carrés s'additionnent</b>, et inter² tend vers mτ² + σ².</p>
       <p><b>La méthode des moments</b> soustrait les deux : ce qui reste est l'ombre du bras seul, mτ².</p>
+      <p><b>L'estimation de la moyenne</b> : la projection de y sur la direction 1 est ȳ1, que l'on mesure. Son écart à μ1 est inconnu, puisque μ l'est. Sur cette direction aussi, le bras et l'avant-bras se projettent : en moyenne, n(ȳ − μ)² vaut mτ² + σ², comme une direction inter. D'où Var(ȳ) = (mτ² + σ²)/n, que l'on estime par CM<sub>serre</sub>/n : c'est l'erreur type de μ̂.</p>
       <p class="muted">Limites : le dessin a un plan 𝒞(Z) à 2 dimensions (moyenne et une direction inter) et une strate intra à 1 ; pour 5 serres de 4 plants, la strate inter a 4 dimensions et la strate intra 15. SC<sub>serre</sub> et SC<sub>rés</sub> sont les carrés des longueurs des projections de y dans ces strates.</p>
     </div>
   </div>
@@ -158,7 +169,7 @@ function L(id, p, q) { const e = document.getElementById(id); e.setAttribute('x1
 function T(id, p, dx, dy) { const e = document.getElementById(id); e.setAttribute('x', p.x + dx); e.setAttribute('y', p.y + dy); }
 function C(id, p) { const e = document.getElementById(id); e.setAttribute('cx', p.x); e.setAttribute('cy', p.y); }
 function g() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
-let tau2, sig2, m, cur = null, n = 0, sum = { W: 0, I: 0, A: 0, B: 0, X: 0 };
+let tau2, sig2, m, cur = null, n = 0, sum = { W: 0, I: 0, A: 0, B: 0, X: 0, M: 0 };
 function param() {
   tau2 = +document.getElementById('tau2').value; sig2 = +document.getElementById('sig2').value; m = +document.getElementById('m').value;
   document.getElementById('vTau2').textContent = fmt(tau2); document.getElementById('vSig2').textContent = fmt(sig2);
@@ -169,17 +180,21 @@ function param() {
   raz(); tire(1);
 }
 function axes() {
-  const R = 180 / S, Rm = 110 / S, Rw = 150 / S;
-  const f = [P(-R * 0.45, -Rm, 0), P(R, -Rm, 0), P(R, Rm, 0), P(-R * 0.45, Rm, 0)];
+  const R = 180 / S, Rm = 110 / S, Rw = 150 / S, pad = 30 / S;
+  let a0 = -R * 0.45, a1 = R, b0 = -Rm, b1 = Rm;
+  if (cur) { const [Za, Zb, ea, eb] = cur; const ya = Za + ea, yb = Zb + eb;
+    a0 = Math.min(a0, ya - pad, Za - pad); a1 = Math.max(a1, ya + pad, Za + pad);
+    b0 = Math.min(b0, yb - pad, Zb - pad); b1 = Math.max(b1, yb + pad, Zb + pad); }
+  const f = [P(a0, b0, 0), P(a1, b0, 0), P(a1, b1, 0), P(a0, b1, 0)];
   document.getElementById('floor').setAttribute('points', f.map(p => p.x + ',' + p.y).join(' '));
-  T('tFloor', P(R, -Rm, 0), -95, 18);
+  T('tFloor', P(a1, b0, 0), -95, 18);
   const gr = document.getElementById('grid'); let st = 1; while (st * S * cam.zoom < 22) st *= 2;
   let h = '';
-  for (let a = Math.ceil(-R * 0.45 / st) * st; a <= R; a += st) { if (Math.abs(a) < 1e-9) continue; const p = P(a, -Rm, 0), q = P(a, Rm, 0); h += `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}"/>`; }
-  for (let b = Math.ceil(-Rm / st) * st; b <= Rm; b += st) { if (Math.abs(b) < 1e-9) continue; const p = P(-R * 0.45, b, 0), q = P(R, b, 0); h += `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}"/>`; }
+  for (let a = Math.ceil(a0 / st) * st; a <= a1; a += st) { if (Math.abs(a) < 1e-9) continue; const p = P(a, b0, 0), q = P(a, b1, 0); h += `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}"/>`; }
+  for (let b = Math.ceil(b0 / st) * st; b <= b1; b += st) { if (Math.abs(b) < 1e-9) continue; const p = P(a0, b, 0), q = P(a1, b, 0); h += `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}"/>`; }
   gr.innerHTML = h;
-  L('axI', P(-R * 0.45, 0, 0), P(R * 1.05, 0, 0)); L('axM', P(0, -Rm, 0), P(0, Rm * 1.1, 0)); L('axW', P(0, 0, -Rw * 0.6), P(0, 0, Rw * 1.25));
-  T('tI', P(R * 1.05, 0, 0), -30, 18); T('tM', P(0, Rm * 1.1, 0), -70, -6); T('tW', P(0, 0, Rw * 1.25), 8, 4);
+  L('axI', P(a0, 0, 0), P(a1 + pad, 0, 0)); L('axM', P(0, b0, 0), P(0, b1 + pad, 0)); L('axW', P(0, 0, -Rw * 0.6), P(0, 0, Rw * 1.25));
+  T('tI', P(a1 + pad, 0, 0), -30, 18); T('tM', P(0, b1 + pad, 0), -70, -6); T('tW', P(0, 0, Rw * 1.25), 8, 4);
 }
 function redraw() {
   if (!cur) return;
@@ -190,6 +205,11 @@ function redraw() {
   T('tS', s, -30, 20); T('tH', h, 10, 4);
   T('tZ', { x: (s.x + e.x) / 2, y: (s.y + e.y) / 2 }, -6, -8); T('tE', { x: (e.x + h.x) / 2, y: (e.y + h.y) / 2 }, 8, 0);
   const showS = document.getElementById('kShadow').checked, showP = document.getElementById('kProj').checked;
+  document.getElementById('gMoy').style.display = document.getElementById('kMoy').checked ? '' : 'none';
+  const ya = Za + ea, yb = Zb + eb, Fp = P(ya, yb, 0), Fm = P(0, yb, 0);
+  L('mD1', h, Fp); L('mD2', Fp, Fm); L('mSeg', s, Fm); C('cMoy', Fm); T('tMoy', Fm, -28, -8);
+  { const r = 10 / S, da = ya > 0 ? r : -r, db = 0; const q1 = P(0, yb + (yb > 0 ? -r : r), 0), q2 = P(da, yb + (yb > 0 ? -r : r), 0), q3 = P(da, yb, 0);
+    document.getElementById('mRa').setAttribute('points', q1.x + ',' + q1.y + ' ' + q2.x + ',' + q2.y + ' ' + q3.x + ',' + q3.y); }
   document.getElementById('gShadow').style.display = showS ? '' : 'none';
   document.getElementById('gProj').style.display = showP ? '' : 'none';
   L('sW', P(0, 0, 0), P(0, 0, ec)); L('sI1', P(0, 0, 0), P(Za, 0, 0)); L('sI2', P(Za, 0, 0), P(Za + ea, 0, 0));
@@ -204,21 +224,21 @@ function tire(k) {
   for (let i = 0; i < k; i++) {
     const Za = sa * g(), Zb = sa * g(), ea = se * g(), eb = se * g(), ec = se * g();
     cur = [Za, Zb, ea, eb, ec]; n++;
-    sum.W += ec * ec; sum.I += (Za + ea) * (Za + ea); sum.A += Za * Za; sum.B += ea * ea; sum.X += 2 * Za * ea;
+    sum.W += ec * ec; sum.I += (Za + ea) * (Za + ea); sum.A += Za * Za; sum.B += ea * ea; sum.X += 2 * Za * ea; sum.M += (Zb + eb) * (Zb + eb);
   }
   redraw(); upd();
 }
 function upd() {
   document.getElementById('nb').textContent = n + ' tirage' + (n > 1 ? 's' : '');
   const set = (id, v) => document.getElementById(id).textContent = v;
-  if (cur) { const [Za, , ea, , ec] = cur;
+  if (cur) { const [Za, Zb, ea, eb, ec] = cur; set('cM', fmt((Zb + eb) ** 2));
     set('cW', fmt(ec * ec)); set('cI', fmt((Za + ea) ** 2)); set('cA', fmt(Za * Za)); set('cB', fmt(ea * ea)); set('cX', fmt(2 * Za * ea)); }
   const mean = k => n ? fmt(sum[k] / n) : '–';
-  set('mW', mean('W')); set('mI', mean('I')); set('mA', mean('A')); set('mB', mean('B')); set('mX', mean('X'));
-  set('eW', fmt(sig2)); set('eI', fmt(m * tau2 + sig2)); set('eA', fmt(m * tau2)); set('eB', fmt(sig2));
+  set('mW', mean('W')); set('mI', mean('I')); set('mA', mean('A')); set('mB', mean('B')); set('mX', mean('X')); set('mM', mean('M'));
+  set('eW', fmt(sig2)); set('eI', fmt(m * tau2 + sig2)); set('eA', fmt(m * tau2)); set('eB', fmt(sig2)); set('eM', fmt(m * tau2 + sig2));
   set('tHat', n ? fmt((sum.I - sum.W) / n / m) : '–');
 }
-function raz() { n = 0; sum = { W: 0, I: 0, A: 0, B: 0, X: 0 }; upd(); }
+function raz() { n = 0; sum = { W: 0, I: 0, A: 0, B: 0, X: 0, M: 0 }; upd(); }
 const sv = document.getElementById('sv');
 sv.addEventListener('contextmenu', e => e.preventDefault());
 function svgScale() { const r = sv.getBoundingClientRect(); return 760 / r.width; }
