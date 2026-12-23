@@ -29,7 +29,8 @@
   button:hover { background: #e2ebdf; }
   button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
   button.primary:hover { background: var(--primary-hover); }
-  svg { width: 100%; height: auto; display: block; border: 1px solid var(--border); border-radius: 12px; background: #fbfcfa; }
+  svg { width: 100%; height: auto; display: block; border: 1px solid var(--border); border-radius: 12px; background: #fbfcfa; cursor: grab; touch-action: none; user-select: none; }
+  svg.drag { cursor: grabbing; }
   .ctrl { display: grid; grid-template-columns: 150px 1fr 60px; gap: 8px; align-items: center; font-size: 0.86rem; margin: 6px 0; }
   .ctrl input { width: 100%; }
   .val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
@@ -43,6 +44,10 @@
   .note p { margin-bottom: 8px; }
   .muted { color: var(--muted); font-size: 0.82rem; }
   .big { font-size: 1.05rem; font-weight: 700; }
+  .tagm, .tagi { font-size: 0.7rem; font-weight: 700; padding: 1px 6px; border-radius: 999px; margin-left: 4px; }
+  .tagm { background: #e9f7e9; color: #1c741c; border: 1px solid #c9e3c4; }
+  .tagi { background: #f3f3f3; color: #777; border: 1px solid #ddd; }
+  tr.inc td { color: #777; }
 </style>
 </head>
 <body>
@@ -50,21 +55,22 @@
 <header>
   <span class="tag-plusloin">Pour aller plus loin</span>
   <h1>Le bras articulé : les ombres de y et la méthode des moments</h1>
-  <p>Modèle des serres : y<sub>ij</sub> = μ + u<sub>j</sub> + ε<sub>ij</sub>. Le vecteur y − μ<b>1</b> = Zu + ε est un bras articulé : le <span class="o">bras Zu</span> reste dans le plancher 𝒞(Z), l'<span class="t">avant-bras ε</span> est orienté au hasard dans tout l'espace, indépendamment du bras. On regarde leurs ombres sur la strate inter et sur la strate intra (le mur). Cours sur les modèles mixtes, diapos « L'image du bras articulé ».</p>
+  <p>Modèle des serres : y<sub>ij</sub> = μ + u<sub>j</sub> + ε<sub>ij</sub>. Le vecteur y − μ<b>1</b> = Zu + ε est un bras articulé : le <span class="o">bras Zu</span> reste dans le plan 𝒞(Z), l'<span class="t">avant-bras ε</span> est orienté au hasard dans tout l'espace, indépendamment du bras. On regarde leurs ombres sur la strate inter et sur la strate intra. Cours sur les modèles mixtes, diapos « L'image du bras articulé ».</p>
 </header>
 
 <div class="layout">
   <div class="card">
     <h2>Le bras et ses ombres</h2>
-    <svg id="sv" viewBox="0 0 760 480" role="img" aria-label="Bras articulé et ses ombres sur les axes inter et intra">
+    <svg id="sv" viewBox="0 0 760 480" role="img" aria-label="Bras articulé, plan C(Z) quadrillé, et ombres sur les axes inter et intra">
       <polygon id="floor" fill="#da9132" fill-opacity="0.08" stroke="#da9132" stroke-opacity="0.45" stroke-width="1"/>
-      <text id="tFloor" font-size="13" fill="#b06e1e">plancher 𝒞(Z)</text>
+      <g id="grid" stroke="#da9132" stroke-opacity="0.25" stroke-width="0.8"></g>
+      <text id="tFloor" font-size="13" fill="#b06e1e">plan 𝒞(Z)</text>
       <line id="axI" stroke="#888" stroke-width="1.2"/>
       <line id="axM" stroke="#888" stroke-width="1.2"/>
       <line id="axW" stroke="#888" stroke-width="1.2"/>
       <text id="tI" font-size="13" fill="#143c1e">inter</text>
       <text id="tM" font-size="13" fill="#143c1e">moyenne 1</text>
-      <text id="tW" font-size="13" fill="#143c1e">intra (le mur)</text>
+      <text id="tW" font-size="13" fill="#143c1e">intra</text>
       <g id="gShadow">
         <line id="dW" stroke="#888" stroke-width="1" stroke-dasharray="3 3"/>
         <line id="dI" stroke="#888" stroke-width="1" stroke-dasharray="3 3"/>
@@ -90,15 +96,23 @@
       <button onclick="tire(100)">100 tirages</button>
       <button onclick="tire(1000)">1000 tirages</button>
       <button onclick="raz()">Remettre à zéro</button>
+      <button onclick="vueInit()">Vue initiale</button>
       <span class="muted" id="nb"></span>
     </div>
+    <p class="muted">Glisser : tourner la vue en 3D. Maj + glisser, ou clic droit : déplacer. Molette ou pincement à deux doigts : zoom.</p>
     <label class="chk"><input type="checkbox" id="kProj" checked onchange="redraw()"> projection de Zu sur la direction inter</label>
     <label class="chk"><input type="checkbox" id="kShadow" checked onchange="redraw()"> ombres sur les axes</label>
   </div>
 
   <div class="stack">
+    <div class="card note">
+      <h2>Ce que l'on mesure, ce que l'on cherche</h2>
+      <p><b>Mesuré</b> : la main y, donc ses ombres complètes sur la strate inter et sur la strate intra, c'est-à-dire SC<sub>serre</sub> et SC<sub>rés</sub>. Elles ne dépendent pas de μ, qui n'a de part que sur la direction 1.</p>
+      <p><b>Inconnus</b> : l'épaule μ1 et le coude, donc le bras Zu et l'avant-bras ε, et la part de chacun dans l'ombre inter. La simulation les montre parce qu'elle les tire au sort ; dans une vraie expérience, on ne les voit pas.</p>
+      <p><b>Cherché</b> : σ² et τ², les variances des deux bâtons (curseurs ci-dessous), à estimer à partir des seules ombres mesurées.</p>
+    </div>
     <div class="card">
-      <h2>Paramètres</h2>
+      <h2>Paramètres (inconnus dans une vraie expérience)</h2>
       <div class="ctrl"><span>τ² (entre serres)</span><input type="range" id="tau2" min="0" max="6" step="0.1" value="1" oninput="param()"><span class="val" id="vTau2"></span></div>
       <div class="ctrl"><span>σ² (entre plants)</span><input type="range" id="sig2" min="0.2" max="4" step="0.1" value="1" oninput="param()"><span class="val" id="vSig2"></span></div>
       <div class="ctrl"><span>m (plants par serre)</span><input type="range" id="m" min="1" max="10" step="1" value="4" oninput="param()"><span class="val" id="vM"></span></div>
@@ -108,30 +122,38 @@
       <h2>Ombres, par direction</h2>
       <table>
         <tr><th></th><th>dernier tirage</th><th>moyenne</th><th>attendu</th></tr>
-        <tr><td>mur² (intra)</td><td id="cW"></td><td id="mW"></td><td id="eW"></td></tr>
-        <tr><td>inter²</td><td id="cI"></td><td id="mI"></td><td id="eI"></td></tr>
-        <tr><td>&nbsp;&nbsp;dont <span class="o">bras²</span></td><td id="cA"></td><td id="mA"></td><td id="eA"></td></tr>
-        <tr><td>&nbsp;&nbsp;dont <span class="t">avant-bras²</span></td><td id="cB"></td><td id="mB"></td><td id="eB"></td></tr>
-        <tr><td>&nbsp;&nbsp;dont terme croisé 2ab</td><td id="cX"></td><td id="mX"></td><td>0</td></tr>
+        <tr><td>intra² <span class="tagm">mesuré</span></td><td id="cW"></td><td id="mW"></td><td id="eW"></td></tr>
+        <tr><td>inter² <span class="tagm">mesuré</span></td><td id="cI"></td><td id="mI"></td><td id="eI"></td></tr>
+        <tr class="inc"><td>&nbsp;&nbsp;dont <span class="o">bras²</span> <span class="tagi">inconnu</span></td><td id="cA"></td><td id="mA"></td><td id="eA"></td></tr>
+        <tr class="inc"><td>&nbsp;&nbsp;dont <span class="t">avant-bras²</span> <span class="tagi">inconnu</span></td><td id="cB"></td><td id="mB"></td><td id="eB"></td></tr>
+        <tr class="inc"><td>&nbsp;&nbsp;dont terme croisé 2ab <span class="tagi">inconnu</span></td><td id="cX"></td><td id="mX"></td><td>0</td></tr>
       </table>
-      <p class="muted" style="margin-top:8px">Chaque ombre au carré est la contribution d'une direction à SC<sub>rés</sub> (mur) ou à SC<sub>serre</sub> (inter) : sa moyenne est E(CM<sub>rés</sub>) = σ² ou E(CM<sub>serre</sub>) = mτ² + σ².</p>
-      <p style="margin-top:10px">Méthode des moments : (moyenne inter² − moyenne mur²)/m = <span class="big" id="tHat">–</span> <span class="muted">(τ² = <span id="tTrue"></span>)</span></p>
+      <p class="muted" style="margin-top:8px">Chaque ombre au carré est la contribution d'une direction à SC<sub>rés</sub> (intra) ou à SC<sub>serre</sub> (inter) : sa moyenne est E(CM<sub>rés</sub>) = σ² ou E(CM<sub>serre</sub>) = mτ² + σ².</p>
+      <p style="margin-top:10px">Méthode des moments : (moyenne inter² − moyenne intra²)/m = <span class="big" id="tHat">–</span> <span class="muted">(τ² = <span id="tTrue"></span>)</span></p>
     </div>
     <div class="card note">
       <h2>Ce qu'il faut regarder</h2>
-      <p><b>Sur le mur</b>, seul l'avant-bras laisse une ombre : le bras est couché dans le plancher, perpendiculaire au mur. La moyenne de mur² tend vers σ².</p>
+      <p><b>Sur la strate intra</b>, seul l'avant-bras laisse une ombre : le bras est couché dans le plan 𝒞(Z), qui est orthogonal à cette strate. La moyenne de intra² tend vers σ².</p>
       <p><b>Sur l'axe inter</b>, les deux ombres se suivent : sur un tirage, elles s'ajoutent ou se retranchent. Mais le terme croisé 2ab est en moyenne nul, car les deux orientations sont indépendantes : <b>en moyenne, les carrés s'additionnent</b>, et inter² tend vers mτ² + σ².</p>
       <p><b>La méthode des moments</b> soustrait les deux : ce qui reste est l'ombre du bras seul, mτ².</p>
-      <p class="muted">Limites : le dessin a un plancher à 2 dimensions (moyenne et une direction inter) et un mur à 1 ; pour 5 serres de 4 plants, la strate inter a 4 dimensions et le mur 15. SC<sub>serre</sub> et SC<sub>rés</sub> sont les carrés des longueurs des projections de y dans ces strates.</p>
+      <p class="muted">Limites : le dessin a un plan 𝒞(Z) à 2 dimensions (moyenne et une direction inter) et une strate intra à 1 ; pour 5 serres de 4 plants, la strate inter a 4 dimensions et la strate intra 15. SC<sub>serre</sub> et SC<sub>rés</sub> sont les carrés des longueurs des projections de y dans ces strates.</p>
     </div>
   </div>
 </div>
 </div>
 <script>
-const O = { x: 360, y: 300 };
+const O0 = { x: 360, y: 300 };
 let S = 40;
+const cam = { yaw: 30, pitch: 20, zoom: 1, px: 0, py: 0 };
 const fmt = v => (Math.abs(v) < 1e-9 ? '0' : v.toFixed(2).replace('.', ','));
-function P(a, b, c) { return { x: O.x + a * S - b * S * 0.62, y: O.y - c * S - b * S * 0.38 }; }
+function P(a, b, c) {
+  const t = cam.yaw * Math.PI / 180, f = cam.pitch * Math.PI / 180;
+  const x1 = a * Math.cos(t) - b * Math.sin(t), y1 = a * Math.sin(t) + b * Math.cos(t);
+  const up = c * Math.cos(f) + y1 * Math.sin(f);
+  const k = S * cam.zoom;
+  return { x: O0.x + cam.px + x1 * k, y: O0.y + cam.py - up * k };
+}
+function vueInit() { cam.yaw = 30; cam.pitch = 20; cam.zoom = 1; cam.px = 0; cam.py = 0; redraw(); }
 function L(id, p, q) { const e = document.getElementById(id); e.setAttribute('x1', p.x); e.setAttribute('y1', p.y); e.setAttribute('x2', q.x); e.setAttribute('y2', q.y); }
 function T(id, p, dx, dy) { const e = document.getElementById(id); e.setAttribute('x', p.x + dx); e.setAttribute('y', p.y + dy); }
 function C(id, p) { const e = document.getElementById(id); e.setAttribute('cx', p.x); e.setAttribute('cy', p.y); }
@@ -151,6 +173,11 @@ function axes() {
   const f = [P(-R * 0.45, -Rm, 0), P(R, -Rm, 0), P(R, Rm, 0), P(-R * 0.45, Rm, 0)];
   document.getElementById('floor').setAttribute('points', f.map(p => p.x + ',' + p.y).join(' '));
   T('tFloor', P(R, -Rm, 0), -95, 18);
+  const gr = document.getElementById('grid'); let st = 1; while (st * S * cam.zoom < 22) st *= 2;
+  let h = '';
+  for (let a = Math.ceil(-R * 0.45 / st) * st; a <= R; a += st) { if (Math.abs(a) < 1e-9) continue; const p = P(a, -Rm, 0), q = P(a, Rm, 0); h += `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}"/>`; }
+  for (let b = Math.ceil(-Rm / st) * st; b <= Rm; b += st) { if (Math.abs(b) < 1e-9) continue; const p = P(-R * 0.45, b, 0), q = P(R, b, 0); h += `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}"/>`; }
+  gr.innerHTML = h;
   L('axI', P(-R * 0.45, 0, 0), P(R * 1.05, 0, 0)); L('axM', P(0, -Rm, 0), P(0, Rm * 1.1, 0)); L('axW', P(0, 0, -Rw * 0.6), P(0, 0, Rw * 1.25));
   T('tI', P(R * 1.05, 0, 0), -30, 18); T('tM', P(0, Rm * 1.1, 0), -70, -6); T('tW', P(0, 0, Rw * 1.25), 8, 4);
 }
@@ -192,6 +219,42 @@ function upd() {
   set('tHat', n ? fmt((sum.I - sum.W) / n / m) : '–');
 }
 function raz() { n = 0; sum = { W: 0, I: 0, A: 0, B: 0, X: 0 }; upd(); }
+const sv = document.getElementById('sv');
+sv.addEventListener('contextmenu', e => e.preventDefault());
+function svgScale() { const r = sv.getBoundingClientRect(); return 760 / r.width; }
+const ptrs = new Map(); let mode = null, last = null, pinch0 = null;
+sv.addEventListener('pointerdown', e => {
+  sv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  sv.classList.add('drag');
+  if (ptrs.size === 2) { const [p1, p2] = [...ptrs.values()]; pinch0 = { d: Math.hypot(p1.x - p2.x, p1.y - p2.y), z: cam.zoom, cx: (p1.x + p2.x) / 2, cy: (p1.y + p2.y) / 2 }; mode = 'pinch'; }
+  else { mode = (e.shiftKey || e.button === 2 || e.button === 1) ? 'pan' : 'rot'; last = { x: e.clientX, y: e.clientY }; }
+});
+sv.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  const sc = svgScale();
+  if (mode === 'pinch' && ptrs.size === 2) {
+    const [p1, p2] = [...ptrs.values()];
+    const d = Math.hypot(p1.x - p2.x, p1.y - p2.y), cx = (p1.x + p2.x) / 2, cy = (p1.y + p2.y) / 2;
+    cam.zoom = Math.min(6, Math.max(0.25, pinch0.z * d / pinch0.d));
+    cam.px += (cx - pinch0.cx) * sc; cam.py += (cy - pinch0.cy) * sc; pinch0.cx = cx; pinch0.cy = cy;
+  } else if (last) {
+    const dx = e.clientX - last.x, dy = e.clientY - last.y; last = { x: e.clientX, y: e.clientY };
+    if (mode === 'pan') { cam.px += dx * sc; cam.py += dy * sc; }
+    else { cam.yaw += dx * 0.5; cam.pitch = Math.min(89, Math.max(-89, cam.pitch + dy * 0.4)); }
+  }
+  redraw();
+});
+function fin(e) { ptrs.delete(e.pointerId); if (ptrs.size === 0) { mode = null; last = null; sv.classList.remove('drag'); } else if (ptrs.size === 1) { mode = 'rot'; const p = [...ptrs.values()][0]; last = { x: p.x, y: p.y }; } }
+sv.addEventListener('pointerup', fin); sv.addEventListener('pointercancel', fin);
+sv.addEventListener('wheel', e => {
+  e.preventDefault();
+  const r = sv.getBoundingClientRect(), sc = svgScale();
+  const mx = (e.clientX - r.left) * sc - O0.x - cam.px, my = (e.clientY - r.top) * sc - O0.y - cam.py;
+  const z1 = Math.min(6, Math.max(0.25, cam.zoom * Math.exp(-e.deltaY * 0.0015)));
+  const q = z1 / cam.zoom; cam.px -= mx * (q - 1); cam.py -= my * (q - 1); cam.zoom = z1;
+  redraw();
+}, { passive: false });
 param();
 </script>
 </body>
