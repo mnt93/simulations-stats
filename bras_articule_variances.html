@@ -86,8 +86,8 @@
       <line id="arm" stroke="#da9132" stroke-width="4" stroke-linecap="round"/>
       <line id="fore" stroke="#008080" stroke-width="4" stroke-linecap="round"/>
       <circle id="cS" r="5" fill="#143c1e"/><circle id="cE" r="4.5" fill="#da9132"/><circle id="cH" r="5.5" fill="#008080"/>
-      <text id="tS" font-size="13" fill="#143c1e">épaule μ1</text>
-      <text id="tH" font-size="13" fill="#143c1e">main y</text>
+      <text id="tS" font-size="13" fill="#143c1e">μ1</text>
+      <text id="tH" font-size="13" fill="#143c1e">y</text>
       <text id="tZ" font-size="13" fill="#b06e1e">Zu</text>
       <text id="tE" font-size="13" fill="#006666">ε</text>
     </svg>
@@ -107,8 +107,8 @@
   <div class="stack">
     <div class="card note">
       <h2>Ce que l'on mesure, ce que l'on cherche</h2>
-      <p><b>Mesuré</b> : la main y, donc ses ombres complètes sur la strate inter et sur la strate intra, c'est-à-dire SC<sub>serre</sub> et SC<sub>rés</sub>. Elles ne dépendent pas de μ, qui n'a de part que sur la direction 1.</p>
-      <p><b>Inconnus</b> : l'épaule μ1 et le coude, donc le bras Zu et l'avant-bras ε, et la part de chacun dans l'ombre inter. La simulation les montre parce qu'elle les tire au sort ; dans une vraie expérience, on ne les voit pas.</p>
+      <p><b>Mesuré</b> : le vecteur y, donc ses ombres complètes sur la strate inter et sur la strate intra, c'est-à-dire SC<sub>serre</sub> et SC<sub>rés</sub>. Elles ne dépendent pas de μ, qui n'a de part que sur la direction 1.</p>
+      <p><b>Inconnus</b> : le point μ1 et le coude, donc le bras Zu et l'avant-bras ε, et la part de chacun dans l'ombre inter. La simulation les montre parce qu'elle les tire au sort ; dans une vraie expérience, on ne les voit pas.</p>
       <p><b>Cherché</b> : σ² et τ², les variances des deux bâtons (curseurs ci-dessous), à estimer à partir des seules ombres mesurées.</p>
     </div>
     <div class="card">
@@ -187,7 +187,7 @@ function redraw() {
   const [Za, Zb, ea, eb, ec] = cur;
   const s = P(0, 0, 0), e = P(Za, Zb, 0), h = P(Za + ea, Zb + eb, ec);
   L('arm', s, e); L('fore', e, h); L('vy', s, h); C('cS', s); C('cE', e); C('cH', h);
-  T('tS', s, -78, 20); T('tH', h, 10, 4);
+  T('tS', s, -30, 20); T('tH', h, 10, 4);
   T('tZ', { x: (s.x + e.x) / 2, y: (s.y + e.y) / 2 }, -6, -8); T('tE', { x: (e.x + h.x) / 2, y: (e.y + h.y) / 2 }, 8, 0);
   const showS = document.getElementById('kShadow').checked, showP = document.getElementById('kProj').checked;
   document.getElementById('gShadow').style.display = showS ? '' : 'none';
