@@ -55,7 +55,7 @@
 <header>
   <span class="tag-plusloin">Pour aller plus loin</span>
   <h1>Le bras articulé : les ombres de y et la méthode des moments</h1>
-  <p>Modèle des serres : y<sub>ij</sub> = μ + u<sub>j</sub> + ε<sub>ij</sub>. Le vecteur y − μ<b>1</b> = Zu + ε est un bras articulé : le <span class="o">bras Zu</span> reste dans le plan 𝒞(Z), l'<span class="t">avant-bras ε</span> est orienté au hasard dans tout l'espace, indépendamment du bras. On regarde leurs ombres sur la strate inter et sur la strate intra. Cours sur les modèles mixtes, diapos « L'image du bras articulé ».</p>
+  <p>Modèle des serres : y<sub>ij</sub> = μ + u<sub>j</sub> + ε<sub>ij</sub>. Le vecteur y − μ<b>1</b> = Zu + ε est un bras articulé : le <span class="o">bras Zu</span> reste dans le sous-espace 𝒞(Z), l'<span class="t">avant-bras ε</span> est orienté au hasard dans tout l'espace, indépendamment du bras. On regarde leurs ombres sur la strate inter et sur la strate intra. Cours sur les modèles mixtes, diapos « L'image du bras articulé ».</p>
 </header>
 
 <div class="layout">
@@ -64,13 +64,13 @@
     <svg id="sv" viewBox="0 0 760 480" role="img" aria-label="Bras articulé, plan C(Z) quadrillé, et ombres sur les axes inter et intra">
       <polygon id="floor" fill="#da9132" fill-opacity="0.08" stroke="#da9132" stroke-opacity="0.45" stroke-width="1"/>
       <g id="grid" stroke="#da9132" stroke-opacity="0.25" stroke-width="0.8"></g>
-      <text id="tFloor" font-size="13" fill="#b06e1e">plan 𝒞(Z)</text>
+      <text id="tFloor" font-size="13" fill="#b06e1e">sous-espace 𝒞(Z) (dim. g)</text>
       <line id="axI" stroke="#888" stroke-width="1.2"/>
       <line id="axM" stroke="#888" stroke-width="1.2"/>
       <line id="axW" stroke="#888" stroke-width="1.2"/>
-      <text id="tI" font-size="13" fill="#143c1e">inter</text>
-      <text id="tM" font-size="13" fill="#143c1e">moyenne 1</text>
-      <text id="tW" font-size="13" fill="#143c1e">intra</text>
+      <text id="tI" font-size="13" fill="#143c1e">inter (dim. g − 1)</text>
+      <text id="tM" font-size="13" fill="#143c1e">moyenne 1 (dim. 1)</text>
+      <text id="tW" font-size="13" fill="#143c1e">intra (dim. n − g)</text>
       <g id="gShadow">
         <line id="dW" stroke="#888" stroke-width="1" stroke-dasharray="3 3"/>
         <line id="dI" stroke="#888" stroke-width="1" stroke-dasharray="3 3"/>
@@ -144,11 +144,11 @@
     </div>
     <div class="card note">
       <h2>Ce qu'il faut regarder</h2>
-      <p><b>Sur la strate intra</b>, seul l'avant-bras laisse une ombre : le bras est couché dans le plan 𝒞(Z), qui est orthogonal à cette strate. La moyenne de intra² tend vers σ².</p>
+      <p><b>Sur la strate intra</b>, seul l'avant-bras laisse une ombre : le bras est couché dans le sous-espace 𝒞(Z), qui est orthogonal à cette strate. La moyenne de intra² tend vers σ².</p>
       <p><b>Sur l'axe inter</b>, les deux ombres se suivent : sur un tirage, elles s'ajoutent ou se retranchent. Mais le terme croisé 2ab est en moyenne nul, car les deux orientations sont indépendantes : <b>en moyenne, les carrés s'additionnent</b>, et inter² tend vers mτ² + σ².</p>
       <p><b>La méthode des moments</b> soustrait les deux : ce qui reste est l'ombre du bras seul, mτ².</p>
       <p><b>L'estimation de la moyenne</b> : la projection de y sur la direction 1 est ȳ1, que l'on mesure. Son écart à μ1 est inconnu, puisque μ l'est. Sur cette direction aussi, le bras et l'avant-bras se projettent : en moyenne, n(ȳ − μ)² vaut mτ² + σ², comme une direction inter. D'où Var(ȳ) = (mτ² + σ²)/n, que l'on estime par CM<sub>serre</sub>/n : c'est l'erreur type de μ̂.</p>
-      <p class="muted">Limites : le dessin a un plan 𝒞(Z) à 2 dimensions (moyenne et une direction inter) et une strate intra à 1 ; pour 5 serres de 4 plants, la strate inter a 4 dimensions et la strate intra 15. SC<sub>serre</sub> et SC<sub>rés</sub> sont les carrés des longueurs des projections de y dans ces strates.</p>
+      <p class="muted">Limites : le dessin représente le sous-espace 𝒞(Z), de dimension g, par un plan (moyenne et une direction inter), et la strate intra, de dimension n − g, par un axe ; pour 5 serres de 4 plants, g = 5, la strate inter a 4 dimensions et la strate intra 15. SC<sub>serre</sub> et SC<sub>rés</sub> sont les carrés des longueurs des projections de y dans ces strates.</p>
     </div>
   </div>
 </div>
@@ -188,14 +188,14 @@ function axes() {
     b0 = Math.min(b0, yb - pad, Zb - pad); b1 = Math.max(b1, yb + pad, Zb + pad); }
   const f = [P(a0, b0, 0), P(a1, b0, 0), P(a1, b1, 0), P(a0, b1, 0)];
   document.getElementById('floor').setAttribute('points', f.map(p => p.x + ',' + p.y).join(' '));
-  T('tFloor', P(a1, b0, 0), -95, 18);
+  T('tFloor', P(a1, b0, 0), -170, 18);
   const gr = document.getElementById('grid'); let st = 1; while (st * S * cam.zoom < 22) st *= 2;
   let h = '';
   for (let a = Math.ceil(a0 / st) * st; a <= a1; a += st) { if (Math.abs(a) < 1e-9) continue; const p = P(a, b0, 0), q = P(a, b1, 0); h += `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}"/>`; }
   for (let b = Math.ceil(b0 / st) * st; b <= b1; b += st) { if (Math.abs(b) < 1e-9) continue; const p = P(a0, b, 0), q = P(a1, b, 0); h += `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}"/>`; }
   gr.innerHTML = h;
   L('axI', P(a0, 0, 0), P(a1 + pad, 0, 0)); L('axM', P(0, b0, 0), P(0, b1 + pad, 0)); L('axW', P(0, 0, -Rw * 0.6), P(0, 0, Rw * 1.25));
-  T('tI', P(a1 + pad, 0, 0), -30, 18); T('tM', P(0, b1 + pad, 0), -70, -6); T('tW', P(0, 0, Rw * 1.25), 8, 4);
+  T('tI', P(a1 + pad, 0, 0), 6, 4); T('tM', P(0, b1 + pad, 0), -110, -6); T('tW', P(0, 0, Rw * 1.25), 8, 4);
 }
 function redraw() {
   if (!cur) return;
