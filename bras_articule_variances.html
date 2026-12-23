@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Le bras articulé : les ombres et la méthode des moments</title>
+<style>
+  :root {
+    --bg: #f6f8f5; --card: #ffffff; --border: #dfe6dc; --text: #143c1e; --muted: #5b6b60;
+    --primary: #228b22; --primary-hover: #1c741c; --entre: #da9132; --intra: #008080; --accent-soft: #e9f7e9;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.5; padding: 18px; }
+  .container { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  header { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px 20px; }
+  header h1 { font-size: 1.12rem; font-weight: 700; }
+  header p { font-size: 0.88rem; color: var(--muted); max-width: 1000px; margin-top: 4px; }
+  .tag-plusloin { display: inline-block; background: #cc6600; color: #fff; font-size: 0.72rem; font-weight: 700;
+    padding: 2px 9px; border-radius: 999px; margin-bottom: 4px; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+  @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; }
+  .card h2 { font-size: 0.86rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px; }
+  .stack { display: flex; flex-direction: column; gap: 14px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+  button { font: inherit; font-size: 0.82rem; font-weight: 600; border-radius: 10px; padding: 5px 11px; cursor: pointer;
+    border: 1px solid var(--border); background: #eef3ec; color: var(--text); }
+  button:hover { background: #e2ebdf; }
+  button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  button.primary:hover { background: var(--primary-hover); }
+  svg { width: 100%; height: auto; display: block; border: 1px solid var(--border); border-radius: 12px; background: #fbfcfa; }
+  .ctrl { display: grid; grid-template-columns: 150px 1fr 60px; gap: 8px; align-items: center; font-size: 0.86rem; margin: 6px 0; }
+  .ctrl input { width: 100%; }
+  .val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  label.chk { font-size: 0.84rem; display: inline-flex; gap: 6px; align-items: center; margin-right: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+  th, td { padding: 5px 6px; border-bottom: 1px solid var(--border); text-align: right; font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 600; }
+  .o { color: var(--entre); font-weight: 600; } .t { color: var(--intra); font-weight: 600; }
+  .note { font-size: 0.86rem; color: var(--text); }
+  .note p { margin-bottom: 8px; }
+  .muted { color: var(--muted); font-size: 0.82rem; }
+  .big { font-size: 1.05rem; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+  <span class="tag-plusloin">Pour aller plus loin</span>
+  <h1>Le bras articulé : les ombres de y et la méthode des moments</h1>
+  <p>Modèle des serres : y<sub>ij</sub> = μ + u<sub>j</sub> + ε<sub>ij</sub>. Le vecteur y − μ<b>1</b> = Zu + ε est un bras articulé : le <span class="o">bras Zu</span> reste dans le plancher 𝒞(Z), l'<span class="t">avant-bras ε</span> est orienté au hasard dans tout l'espace, indépendamment du bras. On regarde leurs ombres sur la strate inter et sur la strate intra (le mur). Cours sur les modèles mixtes, diapos « L'image du bras articulé ».</p>
+</header>
+
+<div class="layout">
+  <div class="card">
+    <h2>Le bras et ses ombres</h2>
+    <svg id="sv" viewBox="0 0 760 480" role="img" aria-label="Bras articulé et ses ombres sur les axes inter et intra">
+      <polygon id="floor" fill="#da9132" fill-opacity="0.08" stroke="#da9132" stroke-opacity="0.45" stroke-width="1"/>
+      <text id="tFloor" font-size="13" fill="#b06e1e">plancher 𝒞(Z)</text>
+      <line id="axI" stroke="#888" stroke-width="1.2"/>
+      <line id="axM" stroke="#888" stroke-width="1.2"/>
+      <line id="axW" stroke="#888" stroke-width="1.2"/>
+      <text id="tI" font-size="13" fill="#143c1e">inter</text>
+      <text id="tM" font-size="13" fill="#143c1e">moyenne 1</text>
+      <text id="tW" font-size="13" fill="#143c1e">intra (le mur)</text>
+      <g id="gShadow">
+        <line id="dW" stroke="#888" stroke-width="1" stroke-dasharray="3 3"/>
+        <line id="dI" stroke="#888" stroke-width="1" stroke-dasharray="3 3"/>
+        <line id="sW" stroke="#008080" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
+        <line id="sI1" stroke="#da9132" stroke-width="7" stroke-linecap="round" opacity="0.55"/>
+        <line id="sI2" stroke="#008080" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
+      </g>
+      <g id="gProj">
+        <line id="pZ" stroke="#da9132" stroke-width="1.5" stroke-dasharray="5 4"/>
+        <polyline id="ra" fill="none" stroke="#da9132" stroke-width="1.3"/>
+      </g>
+      <line id="vy" stroke="#143c1e" stroke-width="1.3" stroke-dasharray="6 4"/>
+      <line id="arm" stroke="#da9132" stroke-width="4" stroke-linecap="round"/>
+      <line id="fore" stroke="#008080" stroke-width="4" stroke-linecap="round"/>
+      <circle id="cS" r="5" fill="#143c1e"/><circle id="cE" r="4.5" fill="#da9132"/><circle id="cH" r="5.5" fill="#008080"/>
+      <text id="tS" font-size="13" fill="#143c1e">épaule μ1</text>
+      <text id="tH" font-size="13" fill="#143c1e">main y</text>
+      <text id="tZ" font-size="13" fill="#b06e1e">Zu</text>
+      <text id="tE" font-size="13" fill="#006666">ε</text>
+    </svg>
+    <div class="toolbar">
+      <button class="primary" onclick="tire(1)">Nouveau tirage</button>
+      <button onclick="tire(100)">100 tirages</button>
+      <button onclick="tire(1000)">1000 tirages</button>
+      <button onclick="raz()">Remettre à zéro</button>
+      <span class="muted" id="nb"></span>
+    </div>
+    <label class="chk"><input type="checkbox" id="kProj" checked onchange="redraw()"> projection de Zu sur la direction inter</label>
+    <label class="chk"><input type="checkbox" id="kShadow" checked onchange="redraw()"> ombres sur les axes</label>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <h2>Paramètres</h2>
+      <div class="ctrl"><span>τ² (entre serres)</span><input type="range" id="tau2" min="0" max="6" step="0.1" value="1" oninput="param()"><span class="val" id="vTau2"></span></div>
+      <div class="ctrl"><span>σ² (entre plants)</span><input type="range" id="sig2" min="0.2" max="4" step="0.1" value="1" oninput="param()"><span class="val" id="vSig2"></span></div>
+      <div class="ctrl"><span>m (plants par serre)</span><input type="range" id="m" min="1" max="10" step="1" value="4" oninput="param()"><span class="val" id="vM"></span></div>
+      <p class="muted">Le bras a une variance mτ² = <b id="vMt"></b> par direction ; l'avant-bras σ² par direction. Changer un paramètre remet les compteurs à zéro.</p>
+    </div>
+    <div class="card">
+      <h2>Ombres, par direction</h2>
+      <table>
+        <tr><th></th><th>dernier tirage</th><th>moyenne</th><th>attendu</th></tr>
+        <tr><td>mur² (intra)</td><td id="cW"></td><td id="mW"></td><td id="eW"></td></tr>
+        <tr><td>inter²</td><td id="cI"></td><td id="mI"></td><td id="eI"></td></tr>
+        <tr><td>&nbsp;&nbsp;dont <span class="o">bras²</span></td><td id="cA"></td><td id="mA"></td><td id="eA"></td></tr>
+        <tr><td>&nbsp;&nbsp;dont <span class="t">avant-bras²</span></td><td id="cB"></td><td id="mB"></td><td id="eB"></td></tr>
+        <tr><td>&nbsp;&nbsp;dont terme croisé 2ab</td><td id="cX"></td><td id="mX"></td><td>0</td></tr>
+      </table>
+      <p class="muted" style="margin-top:8px">Chaque ombre au carré est la contribution d'une direction à SC<sub>rés</sub> (mur) ou à SC<sub>serre</sub> (inter) : sa moyenne est E(CM<sub>rés</sub>) = σ² ou E(CM<sub>serre</sub>) = mτ² + σ².</p>
+      <p style="margin-top:10px">Méthode des moments : (moyenne inter² − moyenne mur²)/m = <span class="big" id="tHat">–</span> <span class="muted">(τ² = <span id="tTrue"></span>)</span></p>
+    </div>
+    <div class="card note">
+      <h2>Ce qu'il faut regarder</h2>
+      <p><b>Sur le mur</b>, seul l'avant-bras laisse une ombre : le bras est couché dans le plancher, perpendiculaire au mur. La moyenne de mur² tend vers σ².</p>
+      <p><b>Sur l'axe inter</b>, les deux ombres se suivent : sur un tirage, elles s'ajoutent ou se retranchent. Mais le terme croisé 2ab est en moyenne nul, car les deux orientations sont indépendantes : <b>en moyenne, les carrés s'additionnent</b>, et inter² tend vers mτ² + σ².</p>
+      <p><b>La méthode des moments</b> soustrait les deux : ce qui reste est l'ombre du bras seul, mτ².</p>
+      <p class="muted">Limites : le dessin a un plancher à 2 dimensions (moyenne et une direction inter) et un mur à 1 ; pour 5 serres de 4 plants, la strate inter a 4 dimensions et le mur 15. SC<sub>serre</sub> et SC<sub>rés</sub> sont les carrés des longueurs des projections de y dans ces strates.</p>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+const O = { x: 360, y: 300 };
+let S = 40;
+const fmt = v => (Math.abs(v) < 1e-9 ? '0' : v.toFixed(2).replace('.', ','));
+function P(a, b, c) { return { x: O.x + a * S - b * S * 0.62, y: O.y - c * S - b * S * 0.38 }; }
+function L(id, p, q) { const e = document.getElementById(id); e.setAttribute('x1', p.x); e.setAttribute('y1', p.y); e.setAttribute('x2', q.x); e.setAttribute('y2', q.y); }
+function T(id, p, dx, dy) { const e = document.getElementById(id); e.setAttribute('x', p.x + dx); e.setAttribute('y', p.y + dy); }
+function C(id, p) { const e = document.getElementById(id); e.setAttribute('cx', p.x); e.setAttribute('cy', p.y); }
+function g() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+let tau2, sig2, m, cur = null, n = 0, sum = { W: 0, I: 0, A: 0, B: 0, X: 0 };
+function param() {
+  tau2 = +document.getElementById('tau2').value; sig2 = +document.getElementById('sig2').value; m = +document.getElementById('m').value;
+  document.getElementById('vTau2').textContent = fmt(tau2); document.getElementById('vSig2').textContent = fmt(sig2);
+  document.getElementById('vM').textContent = m; document.getElementById('vMt').textContent = fmt(m * tau2);
+  document.getElementById('tTrue').textContent = fmt(tau2);
+  const sd = Math.sqrt(m * tau2 + sig2);
+  S = Math.min(60, 110 / Math.max(sd, 0.5));
+  raz(); tire(1);
+}
+function axes() {
+  const R = 180 / S, Rm = 110 / S, Rw = 150 / S;
+  const f = [P(-R * 0.45, -Rm, 0), P(R, -Rm, 0), P(R, Rm, 0), P(-R * 0.45, Rm, 0)];
+  document.getElementById('floor').setAttribute('points', f.map(p => p.x + ',' + p.y).join(' '));
+  T('tFloor', P(R, -Rm, 0), -95, 18);
+  L('axI', P(-R * 0.45, 0, 0), P(R * 1.05, 0, 0)); L('axM', P(0, -Rm, 0), P(0, Rm * 1.1, 0)); L('axW', P(0, 0, -Rw * 0.6), P(0, 0, Rw * 1.25));
+  T('tI', P(R * 1.05, 0, 0), -30, 18); T('tM', P(0, Rm * 1.1, 0), -70, -6); T('tW', P(0, 0, Rw * 1.25), 8, 4);
+}
+function redraw() {
+  if (!cur) return;
+  axes();
+  const [Za, Zb, ea, eb, ec] = cur;
+  const s = P(0, 0, 0), e = P(Za, Zb, 0), h = P(Za + ea, Zb + eb, ec);
+  L('arm', s, e); L('fore', e, h); L('vy', s, h); C('cS', s); C('cE', e); C('cH', h);
+  T('tS', s, -78, 20); T('tH', h, 10, 4);
+  T('tZ', { x: (s.x + e.x) / 2, y: (s.y + e.y) / 2 }, -6, -8); T('tE', { x: (e.x + h.x) / 2, y: (e.y + h.y) / 2 }, 8, 0);
+  const showS = document.getElementById('kShadow').checked, showP = document.getElementById('kProj').checked;
+  document.getElementById('gShadow').style.display = showS ? '' : 'none';
+  document.getElementById('gProj').style.display = showP ? '' : 'none';
+  L('sW', P(0, 0, 0), P(0, 0, ec)); L('sI1', P(0, 0, 0), P(Za, 0, 0)); L('sI2', P(Za, 0, 0), P(Za + ea, 0, 0));
+  L('dW', h, P(0, 0, ec)); L('dI', h, P(Za + ea, 0, 0));
+  L('pZ', e, P(Za, 0, 0));
+  const r = 10 / S, da = Za > 0 ? -r : r, db = Zb > 0 ? r : -r;
+  const q1 = P(Za + da, 0, 0), q2 = P(Za + da, db, 0), q3 = P(Za, db, 0);
+  document.getElementById('ra').setAttribute('points', q1.x + ',' + q1.y + ' ' + q2.x + ',' + q2.y + ' ' + q3.x + ',' + q3.y);
+}
+function tire(k) {
+  const sa = Math.sqrt(m * tau2), se = Math.sqrt(sig2);
+  for (let i = 0; i < k; i++) {
+    const Za = sa * g(), Zb = sa * g(), ea = se * g(), eb = se * g(), ec = se * g();
+    cur = [Za, Zb, ea, eb, ec]; n++;
+    sum.W += ec * ec; sum.I += (Za + ea) * (Za + ea); sum.A += Za * Za; sum.B += ea * ea; sum.X += 2 * Za * ea;
+  }
+  redraw(); upd();
+}
+function upd() {
+  document.getElementById('nb').textContent = n + ' tirage' + (n > 1 ? 's' : '');
+  const set = (id, v) => document.getElementById(id).textContent = v;
+  if (cur) { const [Za, , ea, , ec] = cur;
+    set('cW', fmt(ec * ec)); set('cI', fmt((Za + ea) ** 2)); set('cA', fmt(Za * Za)); set('cB', fmt(ea * ea)); set('cX', fmt(2 * Za * ea)); }
+  const mean = k => n ? fmt(sum[k] / n) : '–';
+  set('mW', mean('W')); set('mI', mean('I')); set('mA', mean('A')); set('mB', mean('B')); set('mX', mean('X'));
+  set('eW', fmt(sig2)); set('eI', fmt(m * tau2 + sig2)); set('eA', fmt(m * tau2)); set('eB', fmt(sig2));
+  set('tHat', n ? fmt((sum.I - sum.W) / n / m) : '–');
+}
+function raz() { n = 0; sum = { W: 0, I: 0, A: 0, B: 0, X: 0 }; upd(); }
+param();
+</script>
+</body>
+</html>
