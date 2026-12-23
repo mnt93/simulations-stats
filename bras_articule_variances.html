@@ -62,6 +62,7 @@
   <div class="card">
     <h2>Le bras et ses ombres</h2>
     <svg id="sv" viewBox="0 0 760 480" role="img" aria-label="Bras articulé, plan C(Z) quadrillé, et ombres sur les axes inter et intra">
+      <defs><marker id="mk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#000"/></marker></defs>
       <polygon id="floor" fill="#da9132" fill-opacity="0.08" stroke="#da9132" stroke-opacity="0.45" stroke-width="1"/>
       <g id="grid" stroke="#da9132" stroke-opacity="0.25" stroke-width="0.8"></g>
       <text id="tFloor" font-size="13" fill="#b06e1e">sous-espace 𝒞(Z) (dim. g)</text>
@@ -77,6 +78,15 @@
         <line id="sW" stroke="#008080" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
         <line id="sI1" stroke="#da9132" stroke-width="7" stroke-linecap="round" opacity="0.55"/>
         <line id="sI2" stroke="#008080" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
+      </g>
+      <g id="gMes">
+        <line id="kI1" stroke="#000" stroke-width="0.8" stroke-dasharray="2 3"/>
+        <line id="kI2" stroke="#000" stroke-width="0.8" stroke-dasharray="2 3"/>
+        <line id="kW1" stroke="#000" stroke-width="0.8" stroke-dasharray="2 3"/>
+        <line id="aI" stroke="#000" stroke-width="1.8" marker-start="url(#mk)" marker-end="url(#mk)"/>
+        <line id="aW" stroke="#000" stroke-width="1.8" marker-start="url(#mk)" marker-end="url(#mk)"/>
+        <text id="tAI" font-size="13" fill="#000" text-anchor="middle">√SC<tspan font-size="10" dy="3">serre</tspan></text>
+        <text id="tAW" font-size="13" fill="#000" text-anchor="end">√SC<tspan font-size="10" dy="3">rés</tspan></text>
       </g>
       <g id="gMoy">
         <line id="mD1" stroke="#143c1e" stroke-width="1" stroke-dasharray="2 3"/>
@@ -110,6 +120,7 @@
     <p class="muted">Glisser : tourner la vue en 3D. Maj + glisser, ou clic droit : déplacer. Molette ou pincement à deux doigts : zoom.</p>
     <label class="chk"><input type="checkbox" id="kProj" checked onchange="redraw()"> projection de Zu sur la direction inter</label>
     <label class="chk"><input type="checkbox" id="kMoy" checked onchange="redraw()"> estimation de la moyenne ȳ1</label>
+    <label class="chk"><input type="checkbox" id="kMes" checked onchange="redraw()"> flèches noires : longueurs mesurables</label>
     <label class="chk"><input type="checkbox" id="kShadow" checked onchange="redraw()"> ombres sur les axes</label>
   </div>
 
@@ -119,6 +130,7 @@
       <p><b>Mesuré</b> : le vecteur y, donc sa projection ȳ1 sur la direction 1 (l'estimation de la moyenne) et ses ombres complètes sur la strate inter et sur la strate intra, c'est-à-dire SC<sub>serre</sub> et SC<sub>rés</sub>. Elles ne dépendent pas de μ, qui n'a de part que sur la direction 1.</p>
       <p><b>Inconnus</b> : le point μ1 et le coude, donc le bras Zu et l'avant-bras ε, et la part de chacun dans l'ombre inter. La simulation les montre parce qu'elle les tire au sort ; dans une vraie expérience, on ne les voit pas.</p>
       <p><b>Cherché</b> : σ² et τ², les variances des deux bâtons (curseurs ci-dessous), à estimer à partir des seules ombres mesurées.</p>
+      <p class="muted">Sur le schéma, les flèches noires montrent les deux longueurs mesurables : √SC<sub>serre</sub> sur l'axe inter et √SC<sub>rés</sub> sur l'axe intra.</p>
       <p class="muted">Le dessin est centré sur μ1, comme si μ = 0. Changer μ déplacerait tout le schéma le long de la direction 1, sans changer SC<sub>serre</sub> ni SC<sub>rés</sub> : seule la position de ȳ1 bougerait.</p>
     </div>
     <div class="card">
@@ -188,7 +200,7 @@ function axes() {
     b0 = Math.min(b0, yb - pad, Zb - pad); b1 = Math.max(b1, yb + pad, Zb + pad); }
   const f = [P(a0, b0, 0), P(a1, b0, 0), P(a1, b1, 0), P(a0, b1, 0)];
   document.getElementById('floor').setAttribute('points', f.map(p => p.x + ',' + p.y).join(' '));
-  T('tFloor', P(a1, b0, 0), -170, 18);
+  T('tFloor', P(a0, b0, 0), -20, 20);
   const gr = document.getElementById('grid'); let st = 1; while (st * S * cam.zoom < 22) st *= 2;
   let h = '';
   for (let a = Math.ceil(a0 / st) * st; a <= a1; a += st) { if (Math.abs(a) < 1e-9) continue; const p = P(a, b0, 0), q = P(a, b1, 0); h += `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}"/>`; }
@@ -207,6 +219,14 @@ function redraw() {
   T('tZ', { x: (s.x + e.x) / 2, y: (s.y + e.y) / 2 }, -6, -8); T('tE', { x: (e.x + h.x) / 2, y: (e.y + h.y) / 2 }, 8, 0);
   const showS = document.getElementById('kShadow').checked, showP = document.getElementById('kProj').checked;
   document.getElementById('gMoy').style.display = document.getElementById('kMoy').checked ? '' : 'none';
+  document.getElementById('gMes').style.display = document.getElementById('kMes').checked ? '' : 'none';
+  { const off = 26 / S, ya2 = Za + ea;
+    const i0 = P(0, -off, 0), i1 = P(ya2, -off, 0);
+    L('kI1', P(0, 0, 0), P(0, -off * 1.25, 0)); L('kI2', P(ya2, 0, 0), P(ya2, -off * 1.25, 0)); L('aI', i0, i1);
+    T('tAI', { x: (i0.x + i1.x) / 2, y: (i0.y + i1.y) / 2 }, 0, 20);
+    const w0 = P(0, -off, 0), w1 = P(0, -off, ec);
+    L('kW1', P(0, 0, ec), P(0, -off * 1.25, ec)); L('aW', w0, w1);
+    T('tAW', { x: w0.x + (w1.x - w0.x) * 0.7, y: w0.y + (w1.y - w0.y) * 0.7 }, -8, 4); }
   const ya = Za + ea, yb = Zb + eb, Fp = P(ya, yb, 0), Fm = P(0, yb, 0);
   L('mD1', h, Fp); L('mD2', Fp, Fm); L('mSeg', s, Fm); C('cMoy', Fm); T('tMoy', Fm, -28, -8);
   { const r = 10 / S, da = ya > 0 ? r : -r, db = 0; const q1 = P(0, yb + (yb > 0 ? -r : r), 0), q2 = P(da, yb + (yb > 0 ? -r : r), 0), q3 = P(da, yb, 0);
