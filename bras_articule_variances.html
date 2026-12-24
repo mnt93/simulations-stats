@@ -121,6 +121,7 @@
     <label class="chk"><input type="checkbox" id="kProj" checked onchange="redraw()"> projection de Zu sur la direction inter</label>
     <label class="chk"><input type="checkbox" id="kMoy" checked onchange="redraw()"> estimation de la moyenne ȳ1</label>
     <label class="chk"><input type="checkbox" id="kMes" checked onchange="redraw()"> flèches noires : longueurs mesurables</label>
+    <label class="chk"><input type="checkbox" id="kPersp" checked onchange="cam.persp = this.checked; redraw()"> perspective</label>
     <label class="chk"><input type="checkbox" id="kShadow" checked onchange="redraw()"> ombres sur les axes</label>
   </div>
 
@@ -168,14 +169,17 @@
 <script>
 const O0 = { x: 360, y: 300 };
 let S = 40;
-const cam = { yaw: 30, pitch: 20, zoom: 1, px: 0, py: 0 };
+const cam = { yaw: 30, pitch: 20, zoom: 1, px: 0, py: 0, persp: true };
+const DCAM = 900;
 const fmt = v => (Math.abs(v) < 1e-9 ? '0' : v.toFixed(2).replace('.', ','));
 function P(a, b, c) {
   const t = cam.yaw * Math.PI / 180, f = cam.pitch * Math.PI / 180;
   const x1 = a * Math.cos(t) - b * Math.sin(t), y1 = a * Math.sin(t) + b * Math.cos(t);
   const up = c * Math.cos(f) + y1 * Math.sin(f);
+  const depth = y1 * Math.cos(f) - c * Math.sin(f);
   const k = S * cam.zoom;
-  return { x: O0.x + cam.px + x1 * k, y: O0.y + cam.py - up * k };
+  const g = cam.persp ? DCAM / (DCAM + depth * S) : 1;
+  return { x: O0.x + cam.px + x1 * k * g, y: O0.y + cam.py - up * k * g };
 }
 function vueInit() { cam.yaw = 30; cam.pitch = 20; cam.zoom = 1; cam.px = 0; cam.py = 0; redraw(); }
 function L(id, p, q) { const e = document.getElementById(id); e.setAttribute('x1', p.x); e.setAttribute('y1', p.y); e.setAttribute('x2', q.x); e.setAttribute('y2', q.y); }
